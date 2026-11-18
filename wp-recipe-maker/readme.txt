@@ -5,7 +5,7 @@ Tags: recipe, recipes, food, cooking, schema
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 10.9.2
+Stable tag: 10.9.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,6 +141,12 @@ Please report security bugs found in the source code of the WP Recipe Maker plug
 7. Our Template Editor allows you to completely customize the look and feel.
 
 == Changelog ==
+
+= 10.9.3 =
+* Fix: Harden tooltip handling to prevent stored cross-site scripting (thanks to Santh through Patchstack for reporting)
+* Fix: Properly respect membership restrictions for recipe data, metadata, embeds, and favorites (thanks to Benjamin Kincses (Dextheking1) through Patchstack for reporting)
+* Fix: Potential "headers already sent" warnings on print page
+* Fix: PublishPress Revisions copies could become a recipe's parent post
 
 = 10.9.2 =
 * Fix: Prevent unauthorized disclosure of password-protected recipe content (thanks to wellknown.info for reporting)
@@ -676,6 +682,9 @@ Please report security bugs found in the source code of the WP Recipe Maker plug
 For earlier versions, please refer to [our full changelog](https://help.bootstrapped.ventures/article/124-wp-recipe-maker-changelog).
 
 == Upgrade notice ==
+= 10.9.3 =
+Security fixes for tooltips and membership restrictions, plus print page and PublishPress Revisions fixes.
+
 = 10.9.2 =
 Security fixes for password-protected recipes and Custom Fields edits, plus several bug fixes.
 

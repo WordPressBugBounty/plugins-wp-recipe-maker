@@ -318,27 +318,8 @@ class WPRM_List_Saver {
 			return;
 		}
 
-		// Skip Revisionize revisions.
-		$revisionize = get_post_meta( $post_id, '_post_revision_of', true );
-		if ( $revisionize && is_plugin_active( 'revisionize/revisionize.php' ) && get_post_status( $revisionize ) ) {
-			return;
-		}
-
-		// Skip Revision Manager TMC revisions.
-		$rm_tmc = get_post_meta( $post_id, 'linked_post_id', true );
-		if ( $rm_tmc && is_plugin_active( 'revision-manager-tmc/revision-manager-tmc.php' ) && get_post_status( $rm_tmc ) ) {
-			return;
-		}
-
-		// Skip Revisionary / PublishPress revisions.
-		$revisionary = get_post_meta( $post_id, '_rvy_base_post_id', true );
-		if ( $revisionary && is_plugin_active( 'revisionary/revisionary.php' ) && get_post_status( $revisionary ) ) {
-			return;
-		}
-
-		// Skip Yoast Duplicate Posts Rewrite.
-		$yoast_dp = get_post_meta( $post_id, '_dp_is_rewrite_republish_copy', true );
-		if ( $yoast_dp && is_plugin_active( 'duplicate-post/duplicate-post.php' ) ) {
+		// Copies that revision plugins keep of a post never sync to its lists.
+		if ( WPRM_Recipe_Saver::is_revision_copy( $post ) ) {
 			return;
 		}
 

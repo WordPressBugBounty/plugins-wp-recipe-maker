@@ -105,7 +105,7 @@ function wprm_maybe_redirect_to_parent_post( $output ) {
 
 		echo '<div id="wprm-print-content" class="' . esc_attr( implode( ' ', $classes ) ) . '">';
 
-		$html = do_shortcode( $output['html'] );
+		$html = isset( $output['html'] ) ? do_shortcode( $output['html'] ) : '';
 		echo apply_filters( 'wprm_print_output_html', $html );
 
 		echo '</div>';

@@ -127,6 +127,11 @@ class WPRM_Tools_Find_Parents {
 				continue;
 			}
 
+			// Revision plugin copies hold unpublished changes and must not become a parent post.
+			if ( WPRM_Recipe_Saver::is_revision_copy( $post ) ) {
+				continue;
+			}
+
 			$content = WPRM_Shortcode::replace_imported_shortcodes( $post->post_content );
 
 			if ( $content !== $post->post_content ) {

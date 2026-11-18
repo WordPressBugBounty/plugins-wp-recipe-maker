@@ -767,7 +767,8 @@ class WPRM_Shortcode {
 			}
 
 			if ( 'amp' === $type || 'single' === $type ) {
-				if ( 'recipe' === WPRM_Settings::get( 'metadata_location' ) && ! WPRM_Metadata::use_yoast_seo_integration() && WPRM_Metadata::should_output_metadata_for( $recipe->id() ) && WPRM_Metadata::page_allows_metadata( $public_post_id ) ) {
+				$recipe_allows_metadata = $atts['preview'] || current_user_can( 'edit_post', $recipe->id() ) || WPRM_Access::can_access( $recipe->id(), $recipe, $public_post_id );
+				if ( 'recipe' === WPRM_Settings::get( 'metadata_location' ) && ! WPRM_Metadata::use_yoast_seo_integration() && WPRM_Metadata::should_output_metadata_for( $recipe->id() ) && WPRM_Metadata::page_allows_metadata( $public_post_id ) && $recipe_allows_metadata ) {
 					$metadata = WPRM_Metadata::get_sanitized_metadata( $recipe );
 					$metadata_output = WPRM_Metadata::get_metadata_output( $recipe, $metadata );
 

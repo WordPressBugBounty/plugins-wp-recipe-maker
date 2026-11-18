@@ -63,6 +63,8 @@ window.WPRecipeMaker.tooltip = {
                 const appendOutside = fadedNotes && ( ! actionElement || fadedNotes.contains( actionElement ) ) ? fadedNotes : actionElement;
 
                 tippy( container, {
+                    // Page content must not override safe options through data-tippy-*.
+                    ignoreAttributes: true,
                     theme: 'wprm',
                     content,
                     allowHTML: false,

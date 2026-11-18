@@ -909,6 +909,35 @@ class WPRM_Recipe_Manager {
 	}
 
 	/**
+	 * Check passwords and membership restrictions before returning recipe data publicly.
+	 *
+	 * Recipe editors retain access even when they are not members themselves.
+	 *
+	 * @since 10.9.3
+	 * @param int         $recipe_id     Recipe ID.
+	 * @param string|null $password      Optional password supplied for the recipe itself.
+	 * @param mixed       $recipe        Optional already loaded recipe.
+	 */
+	public static function recipe_allows_public_read( $recipe_id, $password = null, $recipe = false ) {
+		$recipe_id = intval( $recipe_id );
+
+		if ( ! $recipe instanceof WPRM_Recipe || intval( $recipe->id() ) !== $recipe_id ) {
+			$recipe = self::get_recipe( $recipe_id );
+		}
+
+		if ( ! $recipe ) {
+			return false;
+		}
+
+		if ( current_user_can( 'edit_post', $recipe_id ) ) {
+			return true;
+		}
+
+		return self::recipe_passwords_allow_read( $recipe_id, $password )
+			&& WPRM_Access::can_access( $recipe_id, $recipe );
+	}
+
+	/**
 	 * Check the recipe's own password and its recorded parent's password before
 	 * public output. Only refuses: callers still need the ordinary accessor.
 	 *

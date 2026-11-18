@@ -208,9 +208,23 @@ class WPRM_Metadata {
 	public static function get_recipe_ids_to_output() {
 		$recipe_ids_to_output_metadata_for = array();
 
-		// Password-protected content should not leak through its metadata.
+		// Protected content should not leak through its metadata.
 		if ( is_singular() && self::page_allows_metadata() ) {
 			$recipe_ids = WPRM_Recipe_Manager::get_recipe_ids_from_post();
+			$post_id = get_the_ID();
+			$recipe_ids = array_values( array_filter( (array) $recipe_ids, function( $recipe_id ) use ( $post_id ) {
+				$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id, $post_id );
+				if ( ! $recipe ) {
+					return false;
+				}
+
+				if ( current_user_can( 'edit_post', $recipe->id() ) ) {
+					return true;
+				}
+
+				$public_post_id = intval( $post_id ) !== intval( $recipe->id() ) ? $post_id : 0;
+				return WPRM_Access::can_access( $recipe->id(), $recipe, $public_post_id );
+			} ) );
 
 			if ( $recipe_ids ) {
 				if ( ! WPRM_Settings::get( 'metadata_only_show_for_first_recipe' ) ) {
@@ -232,14 +246,19 @@ class WPRM_Metadata {
 
 	/**
 	 * Check whether the page being rendered shows its content, so its recipe metadata can be output.
-	 * Checked on every output instead of cached, because it depends on the visitor's password cookie.
+	 * Checked on every output instead of cached because access depends on the current visitor.
 	 *
 	 * @since	10.9.2
 	 * @param	mixed $post_id Optional post being rendered. Defaults to the current post.
 	 */
 	public static function page_allows_metadata( $post_id = false ) {
 		$post_id = $post_id ? $post_id : get_the_ID();
-		return ! $post_id || ! post_password_required( $post_id );
+		if ( ! $post_id ) {
+			return true;
+		}
+
+		return ! post_password_required( $post_id )
+			&& ( current_user_can( 'edit_post', $post_id ) || WPRM_Access::can_access( $post_id ) );
 	}
 
 	/**

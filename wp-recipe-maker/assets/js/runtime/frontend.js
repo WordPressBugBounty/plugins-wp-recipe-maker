@@ -5,6 +5,10 @@ import animateScrollTo from 'animated-scroll-to';
 import { __wprm } from '../shared/Translations';
 import { installLegacyRuntime } from './legacy-loader';
 
+// Public markup can contain untrusted data-tippy-* attributes. Apply the same
+// protection to Premium and legacy bundles using this shared Tippy instance.
+tippy.setDefaultProps( { ignoreAttributes: true } );
+
 window.WPRMRuntime = window.WPRMRuntime || {};
 const runtime = window.WPRMRuntime.v1 = window.WPRMRuntime.v1 || {};
 runtime.frontend = runtime.frontend || { Tippy, animateScrollTo };

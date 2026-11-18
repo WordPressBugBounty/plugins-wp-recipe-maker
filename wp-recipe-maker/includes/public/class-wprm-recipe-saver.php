@@ -692,6 +692,7 @@ class WPRM_Recipe_Saver {
 	 *
 	 * Only a locked parent post can update its recipe. Without a lock, another post
 	 * can only take over when its status does not rank lower than the current parent's.
+	 * A parent that is a revision or a revision plugin's copy of a post never keeps the recipe.
 	 *
 	 * @since	10.9.0
 	 * @param	int     $recipe_id Recipe that could get updated.
@@ -699,6 +700,11 @@ class WPRM_Recipe_Saver {
 	 * @return	bool
 	 */
 	public static function post_can_sync_recipe( $recipe_id, $post ) {
+		// A revision plugin's copy of a post never takes over, so two copies can't pass the recipe back and forth.
+		if ( self::is_revision_copy( $post ) ) {
+			return false;
+		}
+
 		$parent_id = intval( get_post_meta( $recipe_id, 'wprm_parent_post_id', true ) );
 
 		if ( ! $parent_id || $parent_id === intval( $post->ID ) ) {
@@ -711,11 +717,72 @@ class WPRM_Recipe_Saver {
 			return true;
 		}
 
+		// Neither does a revision, such as an approved PublishPress revision, or a revision plugin's copy of a post.
+		if ( 'revision' === get_post_type( $parent_id ) || self::is_revision_copy( $parent_id ) ) {
+			return true;
+		}
+
 		if ( WPRM_Settings::get( 'parent_post_autolock' ) ) {
 			return false;
 		}
 
 		return self::post_status_rank( $post->post_status ) >= self::post_status_rank( $parent_status );
+	}
+
+	/**
+	 * Check if a post is a copy that a revision plugin keeps of another post.
+	 *
+	 * These copies hold changes that are not approved or published yet, so they
+	 * should never sync to, or become the parent post of, a recipe or list.
+	 *
+	 * @since	10.9.3
+	 * @param	int|WP_Post $post Post to check.
+	 * @return	bool
+	 */
+	public static function is_revision_copy( $post ) {
+		$post = get_post( $post );
+
+		if ( ! $post ) {
+			return false;
+		}
+
+		$post_id = intval( $post->ID );
+
+		// PublishPress Revisions stores its revisions as posts with one of these mime types and the base post ID in comment_count.
+		if ( in_array( $post->post_mime_type, array( 'draft-revision', 'pending-revision', 'future-revision' ), true ) ) {
+			$base_post_id = intval( get_post_meta( $post_id, '_rvy_base_post_id', true ) );
+			$base_post_id = $base_post_id ? $base_post_id : intval( $post->comment_count );
+
+			if ( $base_post_id && $base_post_id !== $post_id && get_post_status( $base_post_id ) ) {
+				return true;
+			}
+		}
+
+		// is_plugin_active() is only loaded in admin requests.
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		$copy_of_meta = array(
+			'_post_revision_of' => 'revisionize/revisionize.php',
+			'linked_post_id' => 'revision-manager-tmc/revision-manager-tmc.php',
+			'_rvy_base_post_id' => 'revisionary/revisionary.php',
+		);
+
+		foreach ( $copy_of_meta as $meta_key => $plugin ) {
+			$original_post_id = get_post_meta( $post_id, $meta_key, true );
+
+			if ( $original_post_id && is_plugin_active( $plugin ) && get_post_status( $original_post_id ) && intval( $original_post_id ) !== $post_id ) {
+				return true;
+			}
+		}
+
+		// Yoast Duplicate Post Rewrite & Republish copies.
+		if ( get_post_meta( $post_id, '_dp_is_rewrite_republish_copy', true ) && is_plugin_active( 'duplicate-post/duplicate-post.php' ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -752,27 +819,8 @@ class WPRM_Recipe_Saver {
 			return;
 		}
 
-		// Skip Revisionize revisions.
-		$revisionize = get_post_meta( $post_id, '_post_revision_of', true );
-		if ( $revisionize && is_plugin_active( 'revisionize/revisionize.php' ) && get_post_status( $revisionize ) && intval( $revisionize ) !== $post_id ) {
-			return;
-		}
-
-		// Skip Revision Manager TMC revisions.
-		$rm_tmc = get_post_meta( $post_id, 'linked_post_id', true );
-		if ( $rm_tmc && is_plugin_active( 'revision-manager-tmc/revision-manager-tmc.php' ) && get_post_status( $rm_tmc ) && intval( $rm_tmc ) !== $post_id ) {
-			return;
-		}
-
-		// Skip Revisionary / PublishPress revisions.
-		$revisionary = get_post_meta( $post_id, '_rvy_base_post_id', true );
-		if ( $revisionary && is_plugin_active( 'revisionary/revisionary.php' ) && get_post_status( $revisionary ) && intval( $revisionary ) !== $post_id ) {
-			return;
-		}
-
-		// Skip Yoast Duplicate Posts Rewrite.
-		$yoast_dp = get_post_meta( $post_id, '_dp_is_rewrite_republish_copy', true );
-		if ( $yoast_dp && is_plugin_active( 'duplicate-post/duplicate-post.php' ) ) {
+		// Copies that revision plugins keep of a post never sync to its recipes.
+		if ( self::is_revision_copy( $post ) ) {
 			return;
 		}
 

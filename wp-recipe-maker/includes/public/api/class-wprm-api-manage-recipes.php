@@ -103,7 +103,7 @@ class WPRM_Api_Manage_Recipes {
 
 		$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 
-		if ( 'frontend' === $format && ( ! $recipe || ! WPRM_Recipe_Manager::recipe_passwords_allow_read( $recipe_id ) ) ) {
+		if ( 'frontend' === $format && ( ! $recipe || ! WPRM_Recipe_Manager::recipe_allows_public_read( $recipe_id, null, $recipe ) ) ) {
 			// The page rendering the recipe can still provide its frontend data, after
 			// checking that it is accessible and actually contains the recipe.
 			$context = isset( $params['public_render_context'] ) ? $params['public_render_context'] : array();

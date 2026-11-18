@@ -72,9 +72,9 @@ class WPRM_Api_Recipe{
 			return array();
 		}
 
-		// Core only unlocks its own content fields for a matching password, so check the recipe and its parent here.
+		// Core does not know about recipe membership rules or the parent's password, so apply the complete public-read policy here.
 		$password = $request instanceof WP_REST_Request ? $request['password'] : null;
-		if ( ! WPRM_Recipe_Manager::recipe_passwords_allow_read( $recipe->id(), $password ) ) {
+		if ( ! WPRM_Recipe_Manager::recipe_allows_public_read( $recipe->id(), $password, $recipe ) ) {
 			return array();
 		}
 
@@ -89,8 +89,8 @@ class WPRM_Api_Recipe{
 	}
 
 	/**
-	 * Hide the recipe summary in the core content field when the recipe or its parent is password protected.
-	 * Core only checks the recipe's own password there.
+	 * Hide the recipe summary in the core content field when public access is restricted.
+	 * Core only checks the recipe's own password and does not know about membership rules.
 	 *
 	 * @since 10.9.2
 	 * @param WP_REST_Response $response Response to filter.
@@ -108,7 +108,7 @@ class WPRM_Api_Recipe{
 		if ( $fields ) {
 			$password = $request instanceof WP_REST_Request ? $request['password'] : null;
 
-			if ( ! WPRM_Recipe_Manager::recipe_passwords_allow_read( $post->ID, $password ) ) {
+			if ( ! WPRM_Recipe_Manager::recipe_allows_public_read( $post->ID, $password ) ) {
 				foreach ( $fields as $field ) {
 					$data[ $field ] = array(
 						'rendered' => '',

@@ -68,7 +68,7 @@ class WPRM_Api_Utilities {
 						'validate_callback' => array( __CLASS__, 'api_validate_numeric' ),
 					),
 				),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( __CLASS__, 'api_permissions_author' ),
 			));
 			register_rest_route( 'wp-recipe-maker/v1', '/utilities/sanitize', array(
 				'callback' => array( __CLASS__, 'api_sanitize' ),
@@ -342,7 +342,7 @@ class WPRM_Api_Utilities {
 		// Get recipe.
 		$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 
-		if ( $recipe ) {
+		if ( $recipe && current_user_can( 'read_post', $recipe_id ) && WPRM_Recipe_Manager::recipe_allows_public_read( $recipe_id, null, $recipe ) ) {
 			$template = false;
 
 			if ( $template_slug ) {

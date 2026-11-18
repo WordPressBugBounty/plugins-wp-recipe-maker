@@ -207,7 +207,9 @@ class WPRM_Print {
 				// Load print template file.
 				header( 'HTTP/1.1 200 OK' );
 				require( $print_file );
-				flush();
+
+				// No flush() here: it sends headers early (mod_php, and PHP-FPM since PHP 8.4), which
+				// breaks output buffer callbacks that still set headers. Exit flushes all buffers.
 				exit;
 			} else {
 				// Redirect to homepage.
@@ -410,7 +412,7 @@ class WPRM_Print {
 		// Printing a list of recipes.
 		if ( 'recipes' === $args[0] ) {
 			$recipes = array();
-			$recipe_ids = self::decode_ids( $args[1] );
+			$recipe_ids = isset( $args[1] ) ? self::decode_ids( $args[1] ) : array();
 
 			if ( $recipe_ids ) {
 				$all_recipes = array();
@@ -496,11 +498,14 @@ class WPRM_Print {
 					}
 				}
 			}
-			
-			// Add options to header.
-			$output['header'] = self::print_header_images();
-			$output['type'] = 'recipes';
-			$output['recipes'] = $recipes;
+
+			// Only claim the page if a recipe was found, so invalid links redirect like single recipes do.
+			if ( $recipes ) {
+				// Add options to header.
+				$output['header'] = self::print_header_images();
+				$output['type'] = 'recipes';
+				$output['recipes'] = $recipes;
+			}
 		}
 
 		return $output;

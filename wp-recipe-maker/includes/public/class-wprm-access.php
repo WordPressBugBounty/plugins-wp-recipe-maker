@@ -54,12 +54,9 @@ class WPRM_Access {
 		// Default checks.
 		$membership_plugin = self::membership_plugin();
 
-		// No membership plugin active? Don't check anything.
-		if ( false === $membership_plugin ) {
-			return true;
-		}
-
 		// Only return false here, not true as we might have to check parent post as well.
+		// Even without a built-in integration, continue to the parent so custom
+		// wprm_can_access filters can protect recipes through their containing post.
 		switch ( $membership_plugin ) {
 			case 'paidmembershipspro':
 				if ( ! pmpro_has_membership_access( $post_id ) ) {

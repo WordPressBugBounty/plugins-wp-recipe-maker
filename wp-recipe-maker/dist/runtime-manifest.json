@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "package": "wp-recipe-maker",
-  "version": "10.9.2",
+  "version": "10.9.3",
   "runtime": 1,
   "families": {
     "free-public": {
@@ -16,11 +16,11 @@
             },
             {
               "name": "public-legacy.js",
-              "size": 97871
+              "size": 97935
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 113223,
+          "assetsSize": 113287,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -33,11 +33,11 @@
             },
             {
               "name": "public-modern.js",
-              "size": 97427
+              "size": 97491
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 156907,
+          "assetsSize": 156971,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -107,11 +107,11 @@
           "assets": [
             {
               "name": "public-modern-split.js",
-              "size": 87157
+              "size": 87221
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 87157,
+          "assetsSize": 87221,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -210,11 +210,11 @@
             },
             {
               "name": "admin-faq.js",
-              "size": 514109
+              "size": 514129
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 603676,
+          "assetsSize": 603696,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -244,11 +244,11 @@
             },
             {
               "name": "admin-template.js",
-              "size": 1130877
+              "size": 1130897
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1244594,
+          "assetsSize": 1244614,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -353,8 +353,8 @@
       "sha256": "86d45cdbc87f62f943bb8b014b29d10c0407f2bf3a93a46807623555429271ac"
     },
     "admin-faq.js": {
-      "bytes": 514109,
-      "sha256": "703a02f11411a5789f0189a303b0388b601b7e8b3366892f03a82091610814a9"
+      "bytes": 514129,
+      "sha256": "835fee10b186c58035d39f2f00c769ff87c7d70c7c48d806ed432b1ea6007a6a"
     },
     "admin-manage.css": {
       "bytes": 32578,
@@ -385,8 +385,8 @@
       "sha256": "205d5c79037737cfc05f79e85ab951dd013192a1e9df84e912785e1b8ab09864"
     },
     "admin-template.js": {
-      "bytes": 1130877,
-      "sha256": "57f8a67a49c896099349c1afb03e651a852c2dd393bfac13327a9e7f77d6d719"
+      "bytes": 1130897,
+      "sha256": "d976f05c4e398a0f57aff5ca1b972f7aa5518d9ead2cba0e3b5e58037a4f95b3"
     },
     "admin.css": {
       "bytes": 31392,
@@ -481,20 +481,20 @@
       "sha256": "24d40b7975160bc75dde66b76d069b901a5350311fce429b5a0e643fad87c436"
     },
     "public-legacy.js": {
-      "bytes": 97871,
-      "sha256": "5eca02b106df1c478133dc2f41903ecb641b85643e43aa6ca7cd9f052604fb63"
+      "bytes": 97935,
+      "sha256": "c2276c0ba509decee5805e5193d6b20bca5a48f37ad11cdad2fb3c7174e9f47b"
     },
     "public-modern-split.js": {
-      "bytes": 87157,
-      "sha256": "5c20ca152a672eb5c64cf46ca4d66186ac607914147092452822612afd1ab9a5"
+      "bytes": 87221,
+      "sha256": "0d1a59ef4b3ec408b1dc0b079aca93434cbb497fbc21e3617992fa507130c33a"
     },
     "public-modern.css": {
       "bytes": 59480,
       "sha256": "f8dc4f018123f9c016bee3eaf1ad3e3e79ad4c697eab3e7b6a031f3404dd5aad"
     },
     "public-modern.js": {
-      "bytes": 97427,
-      "sha256": "714df3e44d4343b23e79a0955cf48eef42b30f31df464e421ccd080db27a9b19"
+      "bytes": 97491,
+      "sha256": "cf06e9dded232f2a29b31815b830a019bd2dcfdf9a43ec72dfff52ec9812dc56"
     },
     "shared.js": {
       "bytes": 529797,
