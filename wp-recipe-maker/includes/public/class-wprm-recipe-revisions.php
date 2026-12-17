@@ -44,9 +44,10 @@ class WPRM_Recipe_Revisions {
 			$parent = WPRM_Recipe_Manager::get_recipe( $parent_id );
 
 			if ( $parent ) {
-				// Store current recipe values with revision.
-				$data = $parent->get_data();
-				add_metadata( 'post', $id, 'wprm_recipe', $data );
+				// Store current recipe values with revision. Meta storage expects slashed values, like update_post_meta().
+				// Fields that can't be read are left out, so restoring the revision leaves them untouched.
+				$data = self::revision_data_for( $parent );
+				WPRM_Meta_Storage::update( $id, 'wprm_recipe', wp_slash( $data ) );
 			}
 		}
 	}
@@ -64,13 +65,38 @@ class WPRM_Recipe_Revisions {
 			$recipe = WPRM_Recipe_Manager::get_recipe( $post );
 
 			if ( $recipe ) {
-				$data = $recipe->get_data();
-				$revision_data = get_post_meta( $last_revision->ID, 'wprm_recipe', true );
+				$data = self::revision_data_for( $recipe );
+				$revision_data = self::stored_revision_data( $last_revision->ID );
 
 				$post_has_changed = serialize( $data ) !== serialize( $revision_data );
 			}
 		}
 		return $post_has_changed;
+	}
+
+	/**
+	 * Get the recipe data a revision stores, without the fields whose stored value can't be read.
+	 *
+	 * @since	20.0.0
+	 * @param	WPRM_Recipe $recipe Recipe.
+	 * @return	array
+	 */
+	public static function revision_data_for( $recipe ) {
+		return $recipe->without_unreadable_data( $recipe->get_data() );
+	}
+
+	/**
+	 * Get the recipe data stored with a revision. Recipe tags are stored as term objects.
+	 *
+	 * @since	20.0.0
+	 * @param	int $revision_id Revision ID.
+	 * @return	array Recipe data, empty when the revision holds none or it can't be read.
+	 */
+	public static function stored_revision_data( $revision_id ) {
+		$issue = null;
+		return WPRM_Meta_Storage::read_post_meta_array( $revision_id, 'wprm_recipe', 'revision', $issue, array(
+			'allowed_classes' => array( 'WP_Term', 'stdClass' ),
+		) );
 	}
 }
 

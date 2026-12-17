@@ -12,16 +12,20 @@ export default class Item extends Component {
     render() {
         return (
             <div className="wprm-admin-dashboard-health-check-item">
-                <div
+                <button
+                    type="button"
                     className="wprm-admin-dashboard-health-check-header"
+                    aria-expanded={ this.state.open }
                     onClick={ () => {
                         this.setState({
                             open: ! this.state.open,
                         });
                     } }
                 >
+                    <span className={ 'dashicons dashicons-' + this.props.icon } aria-hidden="true" />
                     { this.props.header }
-                </div>
+                    <span className={ 'dashicons dashicons-arrow-' + ( this.state.open ? 'up' : 'down' ) + '-alt2' } aria-hidden="true" />
+                </button>
                 {
                     this.state.open
                     &&

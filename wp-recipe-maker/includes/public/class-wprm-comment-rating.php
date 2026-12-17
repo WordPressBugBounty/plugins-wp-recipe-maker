@@ -338,7 +338,7 @@ class WPRM_Comment_Rating {
 	 * @since    1.1.0
 	 */
 	public static function add_rating_field_to_admin_comments() {
-		add_meta_box( 'wprm-comment-rating', __( 'Recipe Rating', 'wp-recipe-maker' ), array( __CLASS__, 'add_rating_field_to_admin_comments_form' ), 'comment', 'normal', 'high' );
+		add_meta_box( 'wprm-comment-rating', __( 'Recipe rating', 'wp-recipe-maker' ), array( __CLASS__, 'add_rating_field_to_admin_comments_form' ), 'comment', 'normal', 'high' );
 	}
 
 	/**
@@ -371,14 +371,14 @@ class WPRM_Comment_Rating {
 			$new_columns[ $id ] = $label;
 
 			if ( ! $added && 'comment' === $id ) {
-				$new_columns['wprm_rating'] = __( 'Recipe Rating', 'wp-recipe-maker' );
+				$new_columns['wprm_rating'] = __( 'Recipe rating', 'wp-recipe-maker' );
 				$added = true;
 			}
 		}
 
 		// Make sure the column is always added.
 		if ( ! $added ) {
-			$new_columns['wprm_rating'] = __( 'Recipe Rating', 'wp-recipe-maker' );
+			$new_columns['wprm_rating'] = __( 'Recipe rating', 'wp-recipe-maker' );
 		}
 
 		return $new_columns;
@@ -435,7 +435,7 @@ class WPRM_Comment_Rating {
 			wp_nonce_field( 'wprm-comment-rating-nonce', 'wprm-comment-rating-nonce', false );
 			require( WPRM_DIR . 'templates/public/comment-rating-form.php' );
 
-			echo '<a href="#" class="wprm-rating-change-save" data-comment-id="' . esc_attr( $comment_id ) . '" role="button" onclick="WPRecipeMaker.comments.save(this)">' . esc_html( __( 'Save changed rating', 'wp-recipe-maker' ) ) . '<span class="wprm-rating-change"></span></a>';
+			echo '<button type="button" class="button button-small wprm-rating-change-save" data-comment-id="' . esc_attr( $comment_id ) . '" onclick="WPRecipeMaker.comments.save(this)">' . esc_html( __( 'Save rating', 'wp-recipe-maker' ) ) . '<span class="wprm-rating-change"></span></button>';
 		}
 
 		return $column;

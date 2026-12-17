@@ -39,6 +39,22 @@ class WPRM_Tools_Find_Ratings {
 	}
 
 	/**
+	 * Effective values used to explain and check each batch of the scan.
+	 *
+	 * @since 20.0.0
+	 * @return array
+	 */
+	private static function scan_settings() {
+		$public = 'public' === WPRM_Settings::get( 'post_type_structure' );
+		return array(
+			'features_comment_ratings' => (bool) WPRM_Settings::get( 'features_comment_ratings' ),
+			'features_user_ratings' => WPRM_Rating::counts_user_ratings(),
+			'public_recipe_pages' => $public,
+			'post_type_comments' => $public && WPRM_Settings::get( 'post_type_comments' ),
+		);
+	}
+
+	/**
 	 * Get the template for the finding ratings page.
 	 *
 	 * @since    2.2.0
@@ -70,6 +86,7 @@ class WPRM_Tools_Find_Ratings {
 			'args' => array(),
 		));
 
+		$scan_settings = self::scan_settings();
 		require_once( WPRM_DIR . 'templates/admin/menu/tools/finding-ratings.php' );
 	}
 
@@ -81,6 +98,16 @@ class WPRM_Tools_Find_Ratings {
 	public static function ajax_finding_ratings() {
 		if ( check_ajax_referer( 'wprm', 'security', false ) ) {
 			if ( current_user_can( WPRM_Settings::get( 'features_tools_access' ) ) ) {
+				// Changes go through Settings. Never rebuild a batch with different rating sources.
+				foreach ( self::scan_settings() as $id => $enabled ) {
+					if ( isset( $_POST[ $id ] ) && ( $enabled ? '1' : '0' ) !== $_POST[ $id ] ) {
+						wp_send_json_error( array(
+							'message' => __( 'The rating settings have changed. Reload this page to review them before starting a new scan.', 'wp-recipe-maker' ),
+							'restart' => true,
+						) );
+					}
+				}
+
 				$posts = isset( $_POST['posts'] ) ? json_decode( wp_unslash( $_POST['posts'] ) ) : array(); // Input var okay.
 
 				$posts_left = array();

@@ -52,6 +52,15 @@ class WPRM_Seo_Checker {
 	private static $attachment_recipe_ids = array();
 
 	/**
+	 * Whether messages name the post a recipe is in. Off while checking for somebody who may not read that post.
+	 *
+	 * @since	20.0.0
+	 * @access  private
+	 * @var     bool $name_parent_post Whether to use the title of the parent post.
+	 */
+	private static $name_parent_post = true;
+
+	/**
 	 * Register actions and filters.
 	 *
 	 * @since	10.9.0
@@ -85,6 +94,10 @@ class WPRM_Seo_Checker {
 
 				update_post_meta( $recipe_id, 'wprm_seo', $result );
 				update_post_meta( $recipe_id, 'wprm_seo_priority', $result['priority'] );
+				do_action( 'wprm_recipe_checked', $recipe, $result );
+
+				// Checks that could not be made before (Manage page) are made now.
+				delete_post_meta( $recipe_id, 'wprm_seo_failed' );
 
 				// The cached recipe loaded its meta before this update.
 				WPRM_Recipe_Manager::invalidate_recipe( $recipe_id );
@@ -142,11 +155,12 @@ class WPRM_Seo_Checker {
 	 * @since    1.15.0
 	 * @param    mixed $recipe Recipe to check the SEO for.
 	 */
-	public static function check_recipe( $recipe ) {
+	public static function check_recipe( $recipe, $args = array() ) {
+		$editor = isset( $args['context'] ) && 'editor' === $args['context'];
 		if ( 'food' === $recipe->type() ) {
-			$result = self::check_food_recipe( $recipe );
+			$result = self::check_food_recipe( $recipe, $editor );
 		} else if ( 'howto' === $recipe->type() ) {
-			$result = self::check_howto_recipe( $recipe );
+			$result = self::check_howto_recipe( $recipe, $editor );
 		} else {
 			$result = array(
 				'type' => 'other',
@@ -154,6 +168,24 @@ class WPRM_Seo_Checker {
 				'issues' => array(),
 				'notes' => array(),
 			);
+		}
+
+		if ( $editor ) {
+			$editor_result = array(
+				'issues' => $result['issues'],
+				'not_checked' => 'other' === $recipe->type() ? array() : array(
+					array( 'id' => 'eligibility', 'message' => __( 'Publication and metadata eligibility are checked after saving.', 'wp-recipe-maker' ) ),
+					array( 'id' => 'rating', 'message' => __( 'Ratings are checked on the saved recipe.', 'wp-recipe-maker' ) ),
+					array( 'id' => 'video', 'message' => __( 'Video metadata is checked after saving.', 'wp-recipe-maker' ) ),
+				),
+			);
+			if ( 'other' !== $recipe->type() && $recipe->image_id() ) {
+				$dimensions = $recipe->image_dimensions();
+				if ( ! $dimensions['width'] || ! $dimensions['height'] ) {
+					$editor_result['not_checked'][] = array( 'id' => 'image_size', 'message' => __( 'Image dimensions are unavailable. Remote images are not fetched by editor checks.', 'wp-recipe-maker' ) );
+				}
+			}
+			return $editor_result;
 		}
 
 		// Convert type to priority number.
@@ -180,6 +212,29 @@ class WPRM_Seo_Checker {
 	}
 
 	/**
+	 * Get the SEO data of a recipe for somebody who may not read the post it is in.
+	 *
+	 * The stored result names that post in its messages, so the check runs again
+	 * with messages that leave the title out. Nothing is stored.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $recipe Recipe to get the SEO data for.
+	 * @return	array SEO data, like WPRM_Recipe::seo().
+	 */
+	public static function get_seo_without_parent_title( $recipe ) {
+		$previous = self::$name_parent_post;
+		self::$name_parent_post = false;
+
+		try {
+			$seo = self::check_recipe( $recipe );
+		} finally {
+			self::$name_parent_post = $previous;
+		}
+
+		return $seo;
+	}
+
+	/**
 	 * Get SEO data for recipe where it hasn't been generated for.
 	 *
 	 * @since	8.0.0
@@ -188,7 +243,7 @@ class WPRM_Seo_Checker {
 		return array(
 			'priority' => 0,
 			'type' => 'missing',
-			'message' => __( 'Run a Health Check through the WP Recipe Maker > Dashboard page to get SEO data', 'wp-recipe-maker' ),
+			'message' => __( 'Open WP Recipe Maker > Manage to refresh the checks for this recipe.', 'wp-recipe-maker' ),
 		);
 	}
 
@@ -198,13 +253,13 @@ class WPRM_Seo_Checker {
 	 * @since    5.2.0
 	 * @param    mixed $recipe Recipe to check the SEO for.
 	 */
-	public static function check_food_recipe( $recipe ) {
+	public static function check_food_recipe( $recipe, $editor = false ) {
 		$notes = array();
-		$issues = self::check_eligibility( $recipe, $notes );
+		$issues = $editor ? array() : self::check_eligibility( $recipe, $notes );
 
 		// Recipe ratings.
 		$rating = $recipe->rating();
-		if ( 0 === intval( $rating['count'] ) ) {
+		if ( ! $editor && 0 === intval( $rating['count'] ) ) {
 			if ( self::ratings_enabled() ) {
 				$issues[] = array(
 					'id' => 'rating',
@@ -244,9 +299,9 @@ class WPRM_Seo_Checker {
 		$issues = array_merge( $issues, self::check_image_size( $recipe ) );
 
 		// Recipe video.
-		$issues = array_merge( $issues, self::check_video( $recipe, $notes ) );
+		if ( ! $editor ) { $issues = array_merge( $issues, self::check_video( $recipe, $notes ) ); }
 
-		return self::build_result( $issues, $notes );
+		return self::build_result( $issues, $notes, $editor );
 	}
 
 	/**
@@ -255,9 +310,9 @@ class WPRM_Seo_Checker {
 	 * @since    5.2.0
 	 * @param    mixed $recipe Recipe to check the SEO for.
 	 */
-	public static function check_howto_recipe( $recipe ) {
+	public static function check_howto_recipe( $recipe, $editor = false ) {
 		$notes = array();
-		$issues = self::check_eligibility( $recipe, $notes );
+		$issues = $editor ? array() : self::check_eligibility( $recipe, $notes );
 
 		// Recommended fields.
 		if ( ! $recipe->summary() ) { $issues[] = self::field_issue( 'summary', 'Description', 'recommended', 'general' ); }
@@ -274,9 +329,9 @@ class WPRM_Seo_Checker {
 		if ( 0 === count( $recipe->instructions_without_groups() ) ) { $issues[] = self::field_issue( 'instructions', 'Instructions', 'required', 'instructions' ); }
 
 		// Recipe video.
-		$issues = array_merge( $issues, self::check_video( $recipe, $notes ) );
+		if ( ! $editor ) { $issues = array_merge( $issues, self::check_video( $recipe, $notes ) ); }
 
-		return self::build_result( $issues, $notes );
+		return self::build_result( $issues, $notes, $editor );
 	}
 
 	/**
@@ -316,7 +371,7 @@ class WPRM_Seo_Checker {
 
 		if ( 'publish' !== $parent_post->post_status ) {
 			/* translators: %s: title of the post the recipe is in. */
-			$notes[] = sprintf( __( 'Metadata will be output once "%s" is published.', 'wp-recipe-maker' ), $parent_post_title );
+			$notes[] = self::$name_parent_post ? sprintf( __( 'Metadata will be output once "%s" is published.', 'wp-recipe-maker' ), $parent_post_title ) : __( 'Metadata will be output once the post this recipe is in is published.', 'wp-recipe-maker' );
 		}
 
 		if ( WPRM_Settings::get( 'metadata_only_show_for_first_recipe' ) ) {
@@ -330,7 +385,7 @@ class WPRM_Seo_Checker {
 					'level' => 'required',
 					'target' => 'settings_metadata',
 					/* translators: %s: title of the post the recipe is in. */
-					'message' => sprintf( __( 'No metadata is output for this recipe because it isn\'t the first recipe in "%s" and the "Only show metadata for first recipe" setting is enabled.', 'wp-recipe-maker' ), $parent_post_title ),
+					'message' => self::$name_parent_post ? sprintf( __( 'No metadata is output for this recipe because it isn\'t the first recipe in "%s" and the "Only show metadata for first recipe" setting is enabled.', 'wp-recipe-maker' ), $parent_post_title ) : __( 'No metadata is output for this recipe because it isn\'t the first recipe in its parent post and the "Only show metadata for first recipe" setting is enabled.', 'wp-recipe-maker' ),
 				);
 			}
 		}
@@ -418,7 +473,8 @@ class WPRM_Seo_Checker {
 		$seo = $recipe->seo();
 		$issues = isset( $seo['issues'] ) && is_array( $seo['issues'] ) ? $seo['issues'] : array();
 
-		// Should match the settings targets in assets/js/admin-manage/recipes/SeoTarget.js.
+		// Should match the settings targets in assets/js/admin-manage/recipes/SeoTarget.js and
+		// assets/js/admin-modal/recipe/checks/settings-targets.js.
 		$setting_targets = array(
 			'settings_metadata' => 'metadata_only_show_for_first_recipe',
 			'settings_ratings' => 'features_comment_ratings',
@@ -433,7 +489,7 @@ class WPRM_Seo_Checker {
 			}
 
 			if ( isset( $setting_targets[ $target ] ) ) {
-				$urls[ $target ] = admin_url( 'admin.php?page=wprm_settings#' . $setting_targets[ $target ] );
+				$urls[ $target ] = WPRM_Settings_Page::get_url( $setting_targets[ $target ] );
 			} elseif ( 'add_to_post' === $target ) {
 				$urls[ $target ] = add_query_arg( array(
 					'page' => 'wprm_manage',
@@ -473,7 +529,7 @@ class WPRM_Seo_Checker {
 		}
 
 		// Use the stored metadata directly, as video_metadata() would schedule a refresh.
-		$videos_metadata = $has_video ? get_post_meta( $recipe->id(), 'wprm_video_metadata', true ) : false;
+		$videos_metadata = $has_video ? WPRM_Meta_Storage::read_post_meta_array( $recipe->id(), 'wprm_video_metadata', 'video_metadata' ) : false;
 		$metadata = is_array( $videos_metadata ) && isset( $videos_metadata['main'] ) && is_array( $videos_metadata['main'] ) ? $videos_metadata['main'] : false;
 
 		if ( $metadata ) {
@@ -529,7 +585,18 @@ class WPRM_Seo_Checker {
 	 * @param	array $issues Issues found for the recipe.
 	 * @param	array $notes  Informational notes that don't affect the result type.
 	 */
-	private static function build_result( $issues, $notes ) {
+	private static function build_result( $issues, $notes, $editor = false ) {
+		if ( $editor ) {
+			return array( 'issues' => array_map( function( $issue ) {
+				return array(
+					'id' => $issue['id'],
+					'level' => $issue['level'],
+					'group' => in_array( $issue['id'], array( 'course', 'cuisine', 'keyword', 'image_size' ), true ) ? 'improvements' : 'information',
+					'message' => isset( $issue['message'] ) ? $issue['message'] : sprintf( __( 'Add %s to your recipe information.', 'wp-recipe-maker' ), $issue['label'] ),
+					'target' => $issue['target'],
+				);
+			}, $issues ) );
+		}
 		$severity = array(
 			'rating' => 1,
 			'recommended' => 2,

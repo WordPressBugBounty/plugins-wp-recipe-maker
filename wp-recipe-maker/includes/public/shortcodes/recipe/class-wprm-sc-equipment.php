@@ -442,6 +442,14 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', $checkbox_atts );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', $advanced_list_atts );
 
+		// Equipment has no groups, so there is no stripe sequence to restart.
+		$list_rows_atts = WPRM_Shortcode_Reusable_List_Rows::get_atts( array(
+			'id' => 'display_style',
+			'value' => 'list',
+		) );
+		unset( $list_rows_atts['list_row_stripes_restart'] );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'bottom_border_color', $list_rows_atts );
+
 		self::$attributes = $atts;
 
 		parent::init();
@@ -467,6 +475,12 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 			'wprm-block-text-' . $atts['text_style'],
 		);
 
+		// Optional full width rows, only for the list display style.
+		$list_rows = 'list' === $atts['display_style'] && WPRM_Shortcode_Reusable_List_Rows::is_enabled( $atts );
+		if ( $list_rows ) {
+			$classes[] = WPRM_Shortcode_Reusable_List_Rows::get_container_class( $atts );
+		}
+
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
@@ -488,6 +502,9 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 
 		// Custom style.
 		$css_variables = 'checkbox' === $atts['list_style'] ? parent::get_inline_css_variables( 'list', $atts, array( 'checkbox_size', 'checkbox_left_position', 'checkbox_top_position', 'checkbox_background', 'checkbox_border_width', 'checkbox_border_style', 'checkbox_border_color', 'checkbox_border_radius', 'checkbox_check_width', 'checkbox_check_color' ) ) : '';
+		if ( $list_rows ) {
+			$css_variables .= WPRM_Shortcode_Reusable_List_Rows::get_css_variables( $atts );
+		}
 		$style = WPRM_Shortcode_Helper::get_inline_style( $css_variables );
 
 		$output = '<div id="recipe-' . esc_attr( $recipe->id() ) . '-equipment" class="' . esc_attr( implode( ' ', $classes ) ) . '" data-recipe="' . esc_attr( $recipe->id() ) . '"' . $style . '>';
@@ -503,6 +520,7 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 
 		if ( 'list' === $atts['display_style'] ) {
 			$output .= '<ul class="wprm-recipe-equipment wprm-recipe-equipment-list">';
+			$row_index = 0;
 			foreach ( $recipe->equipment() as $index => $equipment ) {
 				$list_style_type = 'checkbox' === $atts['list_style'] || 'advanced' === $atts['list_style'] ? 'none' : $atts['list_style'];
 				$style = 'list-style-type: ' . $list_style_type . ';';
@@ -512,12 +530,17 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 					// Only if this is not the last item.
 					if ( $index !== count( $recipe->equipment() ) - 1 ) {
 						$style .= 'border-bottom: ' . esc_attr( $atts['bottom_border_width'] ) . ' ' . esc_attr( $atts['bottom_border_style'] ) . ' ' . esc_attr( $atts['bottom_border_color'] ) . ';';
-						$style .= 'padding-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
-						$style .= 'margin-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+
+						// Full width rows use their own vertical padding instead of the gap.
+						if ( ! $list_rows ) {
+							$style .= 'padding-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+							$style .= 'margin-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+						}
 					}
 				}
 
-				if ( (bool) $atts['force_item_position'] ) {
+				// Full width rows handle the item position through a CSS variable.
+				if ( (bool) $atts['force_item_position'] && ! $list_rows ) {
 					$style .= 'margin-left: ' . esc_attr( $atts['list_item_position'] ) . ';';	
 				}
 
@@ -557,7 +580,13 @@ class WPRM_SC_Equipment extends WPRM_Template_Shortcode {
 				}
 
 				// Build the complete <li>...</li> structure
-				$li_attributes = 'class="wprm-recipe-equipment-item" style="' . esc_attr( $style ) . '"';
+				$li_classes = 'wprm-recipe-equipment-item';
+				if ( $list_rows ) {
+					$li_classes .= ' ' . WPRM_Shortcode_Reusable_List_Rows::get_row_class( $atts, $row_index );
+					$row_index++;
+				}
+
+				$li_attributes = 'class="' . esc_attr( $li_classes ) . '" style="' . esc_attr( $style ) . '"';
 				$equipment_line = '<li ' . $li_attributes . '>' . $equipment_output . '</li>';
 				
 				// Apply filter to the complete equipment line

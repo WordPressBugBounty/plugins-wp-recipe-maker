@@ -32,8 +32,57 @@
     }
 }
 
+// Inline button with only an icon (for example an icon-only favorite): the icon is centered in the button box
+// instead of sitting on the text line, so equal paddings give a round or square button.
+.wprm-recipe-link.wprm-recipe-link-inline-button.wprm-recipe-link-icon-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+
+    .wprm-recipe-icon {
+        display: flex;
+    }
+
+    .wprm-recipe-icon svg {
+        margin-top: 0;
+    }
+}
+
+// Icon Gap property: the space after the icon is left out of the markup and replaced by this logical margin.
+.wprm-recipe-link.wprm-recipe-link-icon-gap > .wprm-recipe-icon {
+    margin-inline-end: var(--wprm-recipe-link-icon-gap);
+}
+
 .rtl .wprm-recipe-link {
     &.wprm-recipe-link-inline-button {
         margin: 0 0 5px 5px;
     }
+}
+// Link-style buttons that are real <button> elements (like "Email Me the Recipe"): look like the links.
+button.wprm-recipe-link {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    margin: 0;
+    padding: 0;
+    text-align: inherit;
+    text-transform: inherit;
+
+    // A <button> is as wide as its text unless told otherwise.
+    &.wprm-recipe-link-wide-button {
+        box-sizing: border-box;
+        width: 100%;
+    }
+}
+// Shown when the email form could not be loaded.
+.wprm-recipe-email-me-notice {
+    display: block;
+    font-size: 0.9em;
+    margin: 5px 0;
 }

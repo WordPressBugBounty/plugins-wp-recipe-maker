@@ -15,7 +15,7 @@ $recipe_snippets = array(
 	'name' => __( 'Recipe Snippets', 'wp-recipe-maker' ),
 	'subGroups' => array(
 		array(
-			'description' => __( 'Use the [wprm-recipe-snippet] shortcode or automatically add a snippet at the top of your post with the setting. Can be used for the Jump to Recipe and Print Recipe buttons, for example.', 'wp-recipe-maker' ),
+			'description' => __( 'Add them anywhere with the [wprm-recipe-snippet] shortcode, or automatically at the start of every post with a recipe.', 'wp-recipe-maker' ),
 			'documentation' => 'https://help.bootstrapped.ventures/article/28-recipe-snippets',
 			'dependency' => array(
 				'id' => 'recipe_template_mode',
@@ -85,7 +85,7 @@ $recipe_snippets = array(
 			),
 		),
 		array(
-			'description' => __( 'Use the [wprm-recipe-snippet] shortcode or automatically add a snippet at the top of your post with the setting. Can be used for the Jump to Recipe and Print Recipe buttons, for example.', 'wp-recipe-maker' ),
+			'description' => __( 'Add them anywhere with the [wprm-recipe-snippet] shortcode, or automatically at the start of every post with a recipe.', 'wp-recipe-maker' ),
 			'documentation' => 'https://help.bootstrapped.ventures/article/28-recipe-snippets',
 			'dependency' => array(
 				'id' => 'recipe_template_mode',

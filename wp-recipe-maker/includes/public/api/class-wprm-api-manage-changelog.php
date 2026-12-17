@@ -86,23 +86,32 @@ class WPRM_Api_Manage_Changelog {
 				$value = $filter['value'];
 				switch( $filter['id'] ) {
 					case 'created_at':
-						$args['filter'][] = 'DATE_FORMAT(created_at, "%Y-%m-%d %T") LIKE "%' . esc_sql( $wpdb->esc_like( esc_attr( $value ) ) ) . '%"';
+						$args['filter'][] = WPRM_Manage_Date_Filter::where( 'created_at', $value );
 						break;
 					case 'type':
 						$args['filter'][] = 'type LIKE "%' . esc_sql( $wpdb->esc_like( $value ) ) . '%"';
 						break;
 					case 'object_id':
-						$args['filter'][] = 'object_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ). '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'object_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 					case 'user_id':
-						$args['filter'][] = 'user_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'user_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 				}
 			}
 
-			if ( $args['filter'] ) {
-				$args['where'] = implode( ' AND ', $args['filter'] );
-			}
+		}
+
+		// A link to the rows of one recipe, post or user, like #/rating/recipe_id=12: exactly those.
+		$fixed = isset( $params['filter'] ) && is_array( $params['filter'] ) && 2 === count( $params['filter'] ) ? array_values( $params['filter'] ) : false;
+		if ( $fixed && in_array( $fixed[0], array( 'object_id', 'user_id' ), true ) ) {
+			$args['filter'][] = $fixed[0] . ' = ' . intval( $fixed[1] );
+		}
+
+		if ( $args['filter'] ) {
+			$args['where'] = implode( ' AND ', $args['filter'] );
 		}
 		
 		$query = WPRM_Changelog_Database::get( $args );

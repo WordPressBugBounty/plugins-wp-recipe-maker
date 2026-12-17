@@ -259,8 +259,9 @@ class WPRM_Import_Create extends WPRM_Import {
 		}
 
 		// Ingredients.
-		$mv_published = (array) json_decode( $mv_recipe['published'] );
-		$mv_ingredients = 'food' === $recipe['type'] ? (array) $mv_published['ingredients'] : (array) $mv_published['materials'];
+		$mv_published = (array) json_decode( $mv_recipe['published'] ?? '' );
+		$ingredient_key = 'food' === $recipe['type'] ? 'ingredients' : 'materials';
+		$mv_ingredients = isset( $mv_published[ $ingredient_key ] ) ? (array) $mv_published[ $ingredient_key ] : array();
 		$ingredients = array();
 		$has_ingredient_links = false;
 
@@ -322,7 +323,7 @@ class WPRM_Import_Create extends WPRM_Import {
 
 		// Products if tools are not set.
 		if ( ! $equipment ) {
-			$mv_products = (array) $mv_published['products'];
+			$mv_products = isset( $mv_published['products'] ) ? (array) $mv_published['products'] : array();
 
 			foreach ( $mv_products as $mv_product ) {
 				$text = trim( $mv_product->title );
@@ -332,8 +333,8 @@ class WPRM_Import_Create extends WPRM_Import {
 						'name' => $text,
 					);
 
-					// Import link and image if not already set.
-					$equipment_id = WPRM_Recipe_Sanitizer::get_equipment_id( $text );
+					// Import link and image if not already set. Not while describing: nothing is written then.
+					$equipment_id = $this->describing ? false : WPRM_Recipe_Sanitizer::get_equipment_id( $text );
 
 					if ( $equipment_id ) {
 						$link = $mv_product->link;
@@ -404,7 +405,7 @@ class WPRM_Import_Create extends WPRM_Import {
 		// Nutrition Facts.
 		$recipe['nutrition'] = array();
 
-		$mv_nutrition = (array) $mv_published['nutrition'];
+		$mv_nutrition = isset( $mv_published['nutrition'] ) ? (array) $mv_published['nutrition'] : array();
 
 		// Serving size.
 		$mv_serving_size = isset( $mv_nutrition['serving_size'] ) ? trim( $mv_nutrition['serving_size'] ) : '';
@@ -443,7 +444,7 @@ class WPRM_Import_Create extends WPRM_Import {
 		}
 
 		// Recipe Notes.
-		$notes = $mv_recipe['notes'];
+		$notes = $mv_recipe['notes'] ?? '';
 
 		// Find any images.
 		preg_match_all( '/\[mv_img[^\]]*\]/i', $notes, $img_shortcodes );
@@ -503,9 +504,12 @@ class WPRM_Import_Create extends WPRM_Import {
 			wp_die( 'Could not find the MV table or recipe.' );
 		}
 
-		// Get all associated posts.
-		$post_ids = json_decode( $mv_recipe['associated_posts'] );
-		foreach ( $post_ids as $post_id ) {
+		// The posts the card is in (since 20.0.0 the one list that describe_extras() shows and the
+		// conversion on Home checks), and only those that conversion checked and locked.
+		foreach ( $this->get_write_posts( $id ) as $post_id ) {
+			if ( null !== $this->write_limit && ! in_array( $post_id, $this->write_limit, true ) ) {
+				continue;
+			}
 			$post = get_post( $post_id );
 			$content = $post->post_content;
 
@@ -603,6 +607,75 @@ class WPRM_Import_Create extends WPRM_Import {
 	}
 
 	/**
+	 * The posts converting this card writes to: its associated posts that exist and are not a
+	 * revision. The one list for what the comparison shows and checks and what replace_recipe()
+	 * writes. A post in the trash is converted too, as before 20.0.0, so the card is right when
+	 * the post is restored.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $id ID of the Create card.
+	 * @return int[]
+	 */
+	public function get_write_posts( $id ) {
+		global $wpdb;
+		$table = $wpdb->prefix . 'mv_creations';
+		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+			return array();
+		}
+
+		$associated = $wpdb->get_var( $wpdb->prepare( "SELECT associated_posts FROM `{$table}` WHERE id = %d", intval( $id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the prefix.
+		$post_ids = json_decode( (string) $associated );
+		$posts = array();
+		foreach ( is_array( $post_ids ) ? $post_ids : array() as $post_id ) {
+			$post = get_post( intval( $post_id ) );
+			if ( $post && 'revision' !== $post->post_type && ! in_array( $post->ID, $posts, true ) ) {
+				$posts[] = intval( $post->ID );
+			}
+		}
+		return $posts;
+	}
+
+	/**
+	 * Create can be described without saving (see WPRM_Import::describe_recipe()).
+	 *
+	 * @since 20.0.0
+	 * @return bool
+	 */
+	public function can_describe() {
+		return true;
+	}
+
+	/**
+	 * The posts this Create card is in (replace_recipe() puts the new card in its place) and the
+	 * ratings that come along.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $id     ID of the Create card.
+	 * @param array $recipe Import array.
+	 * @return array See WPRM_Import::describe_extras().
+	 */
+	public function describe_extras( $id, $recipe ) {
+		global $wpdb;
+		$extras = parent::describe_extras( $id, $recipe );
+		$extras['place'] = 'same';
+
+		foreach ( $this->get_write_posts( $id ) as $post_id ) {
+			$extras['posts'][ $post_id ] = get_post( $post_id )->post_title;
+		}
+
+		$table = $wpdb->prefix . 'mv_reviews';
+		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) AS count, AVG(CEIL(rating)) AS average FROM `{$table}` WHERE creation = %d", intval( $id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from the prefix.
+			if ( $row ) {
+				$extras['ratings'] = intval( $row->count );
+				$extras['average'] = round( floatval( $row->average ), 1 );
+			}
+		}
+
+		return $extras;
+	}
+
+	/**
 	 * Blob to array.
 	 *
 	 * @since    5.4.0
@@ -616,7 +689,7 @@ class WPRM_Import_Create extends WPRM_Import {
 		);
 
 		// Split in different parts.
-		$blob = preg_replace( '/<ol(\s[^>]*>|>)/mi', '$0' . PHP_EOL, $blob );
+		$blob = preg_replace( '/<ol(\s[^>]*>|>)/mi', '$0' . PHP_EOL, (string) $blob );
 		$blob = str_ireplace( '</li>', '</li>' . PHP_EOL, $blob );
 		$blob = str_ireplace( '</ol>', '</ol>' . PHP_EOL, $blob );
 		$blob = str_ireplace( '</h3>', '</h3>' . PHP_EOL, $blob );

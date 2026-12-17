@@ -140,6 +140,9 @@ class WPRM_Api_Ingredient_Units {
 				)
 			);
 	
+			// Plural forms are only used when explicitly configured.
+			$plural = get_term_meta( $term->term_id, 'wprm_ingredient_unit_plural', true );
+
 			$query = new WP_Query( $args );
 			$posts = $query->posts;
 			foreach ( $posts as $post ) {
@@ -147,53 +150,22 @@ class WPRM_Api_Ingredient_Units {
 				if ( ! $recipe ) {
 					continue;
 				}
-	
-				$new_ingredients = array();
-				foreach ( $recipe->ingredients() as $ingredient_group ) {
-					$new_ingredient_group = $ingredient_group;
-					$new_ingredient_group['ingredients'] = array();
-	
-					foreach ( $ingredient_group['ingredients'] as $ingredient ) {
-						if ( isset( $ingredient['unit_id'] ) && intval( $ingredient['unit_id'] ) === $term->term_id ) {
-							$new_name = $term->name;
 
-							// Check if we need to use plural.
-							if ( 1.0 !== floatval( $ingredient['amount'] ) ) {
-								$plural = get_term_meta( $term->term_id, 'wprm_ingredient_unit_plural', true );
-
-								if ( $plural ) {
-									$new_name = $plural;
-								}
-							}
-							$ingredient['unit'] = $new_name;
-						}
-
-						// Check converted as well.
-						if ( isset( $ingredient['converted'] ) ) {
-							foreach ( $ingredient['converted'] as $system => $conversion ) {
-								if ( isset( $ingredient['converted'][ $system ]['unit_id'] ) && intval( $ingredient['converted'][ $system ]['unit_id'] ) === $term->term_id ) {
-									$new_name = $term->name;
-
-									// Check if we need to use plural.
-									if ( 1.0 !== floatval( $ingredient['converted'][ $system ]['amount'] ) ) {
-										$plural = get_term_meta( $term->term_id, 'wprm_ingredient_unit_plural', true );
-
-										if ( $plural ) {
-											$new_name = $plural;
-										}
-									}
-									$ingredient['converted'][ $system ]['unit'] = $new_name;
-								}
-							}
-						}
-
-						$new_ingredient_group['ingredients'][] = $ingredient;
-					}
-	
-					$new_ingredients[] = $new_ingredient_group;
+				// Rewriting a list that can't be read would replace it.
+				if ( $recipe->has_unrecoverable_meta( 'ingredients' ) ) {
+					continue;
 				}
 
-				update_post_meta( $recipe->id(), 'wprm_ingredients', $new_ingredients );
+				$new_ingredients = WPRM_Recipe_Parser::replace_ingredient_unit_term(
+					$recipe->ingredients(),
+					$term->term_id,
+					$term->term_id,
+					$term->name,
+					$plural
+				);
+
+				// update_post_meta() unslashes, so slash first to keep literal backslashes.
+				WPRM_Meta_Storage::update( $recipe->id(), 'wprm_ingredients', wp_slash( $new_ingredients ) );
 			}
 		}
 	}

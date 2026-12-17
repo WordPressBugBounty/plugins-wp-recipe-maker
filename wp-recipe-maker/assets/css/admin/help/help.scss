@@ -1,0 +1,672 @@
+// Help (mockups s-help and s-check): the look of Home (css/admin/dashboard/home.scss), repeated
+// here as Help is its own page.
+
+@use '../onboarding/tick-row' as tick;
+
+.wprm-help {
+    --wprm-help-text: #1e1e1e;
+    --wprm-help-muted: #646970;
+    --wprm-help-border: #dcdcde;
+    --wprm-help-border-light: #f0f0f1;
+    // The accent follows WordPress's admin colour (css/admin/shared/accent.scss).
+    --wprm-help-accent: var(--wprm-admin-accent, #2271b1);
+    --wprm-help-accent-light: color-mix(in srgb, var(--wprm-help-accent) 6%, #fff);
+    --wprm-help-good: #00a32a;
+    --wprm-help-warning: #996800;
+
+    max-width: 1240px;
+    padding-top: 8px;
+    // Room under the last card for the floating support button in the bottom right corner.
+    padding-bottom: 96px;
+    color: var(--wprm-help-text);
+    font-size: 14px;
+
+    h1 {
+        margin: 0;
+        padding: 0;
+        font-size: 23px;
+        font-weight: 400;
+        line-height: 1.3;
+    }
+
+    h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    h1:focus,
+    h2:focus {
+        outline: none;
+    }
+
+    p {
+        margin: 6px 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+}
+
+.wprm-help-muted {
+    color: var(--wprm-help-muted);
+}
+
+.wprm-help-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.wprm-help-page .wprm-help-header {
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.wprm-help-card {
+    margin: 0 0 16px;
+    border: 1px solid var(--wprm-help-border);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.wprm-help-card-pad {
+    padding: 16px 18px;
+}
+
+.wprm-help-card-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--wprm-help-border-light);
+}
+
+.wprm-help-card-footer {
+    padding: 0 16px 12px;
+}
+
+.wprm-help-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+    margin: 0 0 20px;
+
+    label {
+        grid-column: 1 / -1;
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+
+    input[type="search"] {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .button {
+        margin: 0;
+    }
+}
+
+.wp-core-ui .wprm-help-search > button.button {
+    gap: 6px;
+    padding-inline: clamp(10px, 3vw, 18px);
+    font-size: 16px;
+    line-height: 1.25;
+
+    > .dashicons {
+        font-size: 20px;
+    }
+}
+
+.wprm-help-results {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+
+    &:has([role="status"]:not(:empty)) {
+        margin-top: 8px;
+        padding: 16px 18px;
+        background: #fff;
+    }
+
+    [role="status"]:not(:empty) {
+        font-weight: 600;
+    }
+
+    ul {
+        margin: 4px 0 12px;
+    }
+
+    li {
+        margin: 0;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--wprm-help-border-light);
+    }
+
+    p {
+        margin: 3px 0 0;
+        color: #50575e;
+    }
+}
+
+.wprm-help-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+    align-items: start;
+
+    @media (max-width: 960px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+
+        // Keep the main tasks, support and signup ahead of the longer FAQ on mobile.
+        .wprm-help-main,
+        .wprm-help-aside {
+            display: contents;
+        }
+
+        .wprm-help-ask {
+            order: -3;
+            margin-bottom: 16px;
+        }
+
+        .wprm-help-talk {
+            order: -2;
+        }
+
+        .wprm-faq-signup-form {
+            order: -1;
+        }
+    }
+}
+
+.wprm-help-ask {
+    background: #fff;
+
+    @media (min-width: 961px) {
+        padding-bottom: 4px;
+    }
+}
+
+.wprm-help-screenshots {
+    summary {
+        cursor: pointer;
+        color: var(--wprm-admin-accent-dark, #135e96);
+    }
+
+    img {
+        display: block;
+        max-width: 100%;
+        margin-top: 8px;
+    }
+}
+
+.wprm-help-answer-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.wprm-help-tag {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--wprm-help-accent-light);
+    color: var(--wprm-help-accent);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.wprm-help-answer-others {
+    color: var(--wprm-help-muted);
+    font-size: 12px;
+
+    .button-link {
+        font-size: 12px;
+    }
+}
+
+.wprm-help-steps {
+    margin: 8px 0 14px;
+    padding-inline-start: 22px;
+    list-style: decimal;
+
+    li {
+        margin-bottom: 8px;
+        line-height: 1.55;
+    }
+}
+
+.wprm-help-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.wprm-help-list {
+    margin-top: 8px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 16px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--wprm-help-border-light);
+
+        span {
+            grid-column: 1;
+            color: var(--wprm-help-muted);
+        }
+
+        .button {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+    }
+}
+
+.wprm-help-finding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    align-items: center;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    background: #fcf9e8;
+
+    span {
+        grid-column: 1;
+        color: #50575e;
+    }
+
+    .button {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+}
+
+.wprm-help-report {
+    margin: 16px 0;
+    background: #fff;
+    overflow-wrap: anywhere;
+
+    > summary {
+        padding: 14px 18px;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] > summary .dashicons {
+        transform: rotate(180deg);
+    }
+}
+
+.wprm-help-checks {
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+
+    > li {
+        position: relative;
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+        margin: 0;
+        padding: 12px 0 12px 28px;
+        border-bottom: 1px solid var(--wprm-help-border-light);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &::before {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        > div:first-of-type {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            line-height: 1.4;
+
+            > span {
+                color: var(--wprm-help-muted);
+            }
+        }
+    }
+}
+
+.wprm-help-check-ok::before {
+    content: "✓";
+    color: var(--wprm-help-good);
+}
+
+.wprm-help-check-look::before {
+    content: "!";
+    color: var(--wprm-help-warning);
+}
+
+.wprm-help-check-action {
+    flex: none;
+}
+
+@media (max-width: 600px) {
+    .wprm-help-checks > li {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+}
+
+.wprm-help-health-items {
+    margin-top: 8px;
+    padding: 0;
+}
+
+@media (max-width: 600px) {
+    .wprm-help-list li,
+    .wprm-help-finding {
+        grid-template-columns: minmax(0, 1fr);
+
+        .button {
+            grid-area: auto;
+            justify-self: start;
+            margin-top: 6px;
+            white-space: normal;
+        }
+    }
+}
+
+// The side.
+.wprm-help-talk {
+    margin-bottom: 16px;
+    background: #fff;
+}
+
+.wprm-help-aside {
+    overflow-wrap: anywhere;
+
+    h2 {
+        margin-bottom: 6px;
+    }
+}
+
+.wprm-help-check-line {
+    margin: 10px 0 0;
+    font-size: 13px;
+    @include tick.wprm-tick-row( 18px, 8px );
+}
+
+.wprm-help-details {
+    margin-top: 10px;
+    font-size: 12px;
+
+    dl {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 10px;
+        margin: 8px 0 0;
+    }
+
+    dt {
+        color: var(--wprm-help-muted);
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.wprm-help-learn {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+
+    li {
+        margin: 0;
+    }
+
+    a {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr) 16px;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        text-decoration: none;
+        line-height: 1.4;
+
+        &:hover, &:focus-visible {
+            .wprm-help-resource-label {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    .dashicons {
+        color: var(--wprm-help-muted);
+        font-size: 18px;
+        width: auto;
+        height: auto;
+
+        &.dashicons-external {
+            font-size: 15px;
+        }
+    }
+}
+
+.wprm-faq-signup-form {
+    margin-bottom: 16px;
+    background: #fff;
+
+    .wprm-drip-form {
+        margin-top: 12px;
+    }
+
+    input[type="email"] {
+        width: 100%;
+        margin: 0;
+    }
+
+    .button {
+        margin-top: 12px;
+        white-space: normal;
+    }
+}
+
+// "This feature is available in …" in the old answers: quiet, like the plan labels on Home.
+.wprm-help-plan-note {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--wprm-help-border);
+    border-radius: 10px;
+    background: #f6f7f7;
+    color: var(--wprm-help-muted);
+    font-size: 13px !important;
+
+    a {
+        color: inherit;
+    }
+}
+
+// Views under Help.
+.wprm-help-article {
+    box-sizing: border-box;
+    max-width: 760px;
+
+    section {
+        padding: 6px 0 12px;
+        border-bottom: 1px solid var(--wprm-help-border-light);
+
+        &:last-of-type {
+            border-bottom: 0;
+        }
+    }
+
+    h2 {
+        margin: 8px 0 6px;
+    }
+
+    ul {
+        margin: 6px 0 0 20px;
+        list-style: disc;
+
+        li {
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+    }
+}
+
+.wprm-help-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    max-width: 760px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    border-radius: 4px;
+    background: var(--wprm-help-accent-light);
+
+    code {
+        overflow-wrap: anywhere;
+    }
+}
+
+// Report controls and the time of the last check.
+.wprm-help-check-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    justify-content: space-between;
+
+    .wprm-help-actions {
+        gap: 8px;
+        margin-top: 0;
+    }
+}
+
+.wprm-help-copy {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--wprm-help-border-light);
+    background: #f6f7f7;
+
+    p {
+        margin: 0 0 8px;
+    }
+
+    pre {
+        max-height: 220px;
+        margin: 0 0 10px;
+        padding: 10px;
+        overflow: auto;
+        border: 1px solid var(--wprm-help-border-light);
+        background: #fff;
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+}
+
+// Help › What's new (help/WhatsNew.js, mockup m6).
+.wprm-help-releases {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-help-release {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr) auto;
+    gap: 12px 32px;
+    margin: 0 0 12px;
+
+    @media (max-width: 782px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    h2 {
+        margin: 0;
+        font-size: 18px;
+    }
+
+    h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+    }
+
+    ul {
+        margin: 0;
+        padding-left: 18px;
+        list-style: disc;
+
+        li {
+            margin: 0 0 4px;
+        }
+    }
+}
+
+.wprm-help-release-major {
+    border-color: var(--wprm-admin-accent, #2271b1);
+}
+
+.wprm-help-release-pictures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+
+    img {
+        width: 120px;
+        height: 75px;
+        object-fit: cover;
+        object-position: top left;
+        border: 1px solid #c3c4c7;
+        border-radius: 3px;
+    }
+}
+
+.wprm-help-release-details {
+    margin-top: 12px;
+
+    summary {
+        cursor: pointer;
+        color: var(--wprm-admin-accent, #2271b1);
+    }
+
+    h4 {
+        margin: 12px 0 4px;
+    }
+}
+
+.wprm-help-release-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+
+    @media (max-width: 782px) {
+        align-items: flex-start;
+    }
+}

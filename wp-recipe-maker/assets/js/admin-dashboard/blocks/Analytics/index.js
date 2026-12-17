@@ -5,7 +5,6 @@ import '../../../../css/admin/dashboard/analytics.scss';
 import { __wprm } from 'Shared/Translations';
 import Api from 'Shared/Api';
 
-import Block from '../../layout/Block';
 import EnableAnalytics from './EnableAnalytics';
 import Charts from './Charts';
 
@@ -20,9 +19,12 @@ export default class Analytics extends Component {
 
     render() {
         return (
-            <Block
-                title={ __wprm( 'Analytics' ) }
-            >
+            <section className="wprm-home-card wprm-home-analytics">
+                <div className="wprm-home-card-header">
+                    <h2>{ this.state.analyticsEnabled ? __wprm( 'This week' ) : __wprm( 'Analytics' ) }</h2>
+                    { wprm_admin_dashboard.settings.reports_url &&
+                        <a className="wprm-home-card-header-action" href={ wprm_admin_dashboard.settings.reports_url }>{ __wprm( 'View reports' ) }</a> }
+                </div>
                 {                
                     this.state.analyticsEnabled
                     ?
@@ -32,19 +34,20 @@ export default class Analytics extends Component {
                     :
                     <EnableAnalytics
                         onEnable={() => {
-                            // Save setting.
+                            // Save setting, and show the charts once it is saved (a failed save shows its own notice).
                             Api.settings.save({
                                 analytics_enabled: true,
-                            });
-
-                            // Update component.
-                            this.setState({
-                                analyticsEnabled: true,
-                            });
+                            }).then( ( result ) => {
+                                if ( result ) {
+                                    this.setState({
+                                        analyticsEnabled: true,
+                                    });
+                                }
+                            } );
                         }}
                     />
                 }
-            </Block>
+            </section>
         );
     }
 }

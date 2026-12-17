@@ -1,0 +1,45 @@
+// The help icon after a label: a question mark on a soft gray disc, so it doesn't compete with
+// the label. It darkens on hover and focus, which also show the tooltip.
+.wprm-admin-help-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-inline-start: 4px;
+    border-radius: 50%;
+    background: #e6e7e9;
+    color: #50575e;
+
+    // Centred on the capitals of the label at any font size: half their height above the
+    // baseline, less half the icon.
+    vertical-align: calc(0.36em - 8px);
+
+    svg {
+        display: block;
+        width: 16px;
+        height: 16px;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--wprm-modal-color-border, #dcdcde);
+        color: var(--wprm-modal-color-text, #1e1e1e);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+        outline-offset: 1px;
+    }
+}
+
+// After a field's label the icon stays with the last word when the label wraps. The text keeps
+// the room for it and the icon sits in that room, so it takes no width of its own and never
+// ends up alone on a line.
+.wprm-admin-modal-field-label {
+    .wprm-admin-modal-field-label-text-with-help {
+        padding-inline-end: 20px;
+    }
+
+    .wprm-admin-help-icon {
+        margin-inline-start: -16px;
+    }
+}

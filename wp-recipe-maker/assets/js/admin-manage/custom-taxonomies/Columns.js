@@ -4,6 +4,8 @@ import he from 'he';
 import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import { __wprm } from 'Shared/Translations';
+import { confirmDelete } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 export default {
     getColumns( datatable ) {
@@ -19,6 +21,7 @@ export default {
                     <Icon
                         type="pencil"
                         title={ __wprm( 'Edit Taxonomy' ) }
+                        label={ actionLabel( __wprm( 'Edit Taxonomy' ), row.original.name || `wprm_${ row.original.key }` ) }
                         onClick={() => {
                             WPRM_Modal.open( 'taxonomy', {
                                 taxonomy: row.original,
@@ -32,11 +35,12 @@ export default {
                         <Icon
                             type="trash"
                             title={ __wprm( 'Delete Taxonomy' ) }
-                            onClick={() => {
-                                if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "wprm_${row.original.key}"?` ) ) {
+                            label={ actionLabel( __wprm( 'Delete Taxonomy' ), row.original.name || `wprm_${ row.original.key }` ) }
+                            onClick={ async () => {
+                                if ( await confirmDelete( { title: __wprm( 'Delete Taxonomy' ), name: `wprm_${ row.original.key }`, note: __wprm( 'Its terms are no longer shown with recipes.' ) } ) ) {
                                     Api.customTaxonomy.delete(row.original.key).then(() => datatable.refreshData());
                                 }
-                            }}
+                            } }
                         />
                     }
                 </div>
@@ -45,6 +49,9 @@ export default {
             Header: __wprm( 'Key' ),
             id: 'key',
             accessor: 'key',
+            exportValue: ( key ) => ( key ? `wprm_${ key }` : '' ),
+            width: 200,
+            className: 'wprm-manage-td-nowrap',
             sortable: false,
             filterable: false,
             Cell: row => (<div>wprm_{ row.value }</div>),

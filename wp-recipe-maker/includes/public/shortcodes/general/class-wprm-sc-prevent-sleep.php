@@ -64,6 +64,7 @@ class WPRM_SC_Prevent_Sleep extends WPRM_Template_Shortcode {
 		);
 
 		$atts = array_merge( WPRM_Shortcode_Helper::get_toggle_switch_atts(), $atts );
+		$atts['visibility'] = WPRM_Shortcode_Reusable_Control_Options::get_visibility_att();
 		self::$attributes = $atts;
 		
 		parent::init();

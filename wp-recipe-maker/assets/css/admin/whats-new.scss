@@ -1,0 +1,403 @@
+// The splash after a major update (WPRM_Whats_New::render(), mockup m1).
+
+// The splash takes the place of a page whose own styles hide everything in #wpbody-content but
+// its app (Settings, Home). Those rules carry two or three ids, hence !important here.
+body.wprm-whats-new-page #wpbody-content > #wprm-whats-new-splash {
+    display: block !important;
+}
+
+// The same for the space around it: Manage pulls every .wrap to the edge of the window
+// (#wpcontent .wrap in manage/shell.scss).
+body.wprm-whats-new-page #wpcontent #wprm-whats-new-splash {
+    margin: 24px 40px 40px 60px;
+
+    @media (max-width: 960px) {
+        margin: 16px 12px 32px;
+    }
+}
+
+// Notices, like the one of the two plugins not both on 20, sit on top of the splash.
+.wprm-whats-new-splash > .notice {
+    margin: 0 0 24px;
+}
+
+.wprm-whats-new-splash {
+    max-width: 1120px;
+    color: #1e1e1e;
+    font-size: 14px;
+
+    .wprm-whats-new-eyebrow {
+        margin: 0 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #50575e;
+    }
+
+    h1 {
+        margin: 0 0 10px;
+        padding: 0;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.2;
+
+        // Focused by the script only (tabindex -1, not reachable with Tab): no focus box.
+        &:focus,
+        &:focus-visible {
+            outline: none;
+        }
+    }
+
+    .wprm-whats-new-intro {
+        margin: 0 0 16px;
+        font-size: 16px;
+        color: #3c434a;
+    }
+}
+
+.wprm-whats-new-kept {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #edfaef;
+        color: #005c12;
+    }
+}
+
+.wprm-whats-new-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 16px;
+    border-bottom: 1px solid #dcdcde;
+
+    &[hidden] {
+        display: none;
+    }
+
+    [role="tab"] {
+        margin: 0 0 -1px;
+        padding: 10px 14px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: #3c434a;
+        font-size: 15px;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--wprm-admin-accent, #2271b1);
+        }
+        &[aria-selected="true"] {
+            border-bottom-color: var(--wprm-admin-accent, #2271b1);
+            color: #1e1e1e;
+            font-weight: 600;
+        }
+        &:focus-visible {
+            outline: 2px solid var(--wprm-admin-accent, #2271b1);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.wprm-whats-new-panel {
+    margin: 0 0 24px;
+
+    &[hidden] {
+        display: none;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 4px;
+    }
+}
+
+.wprm-whats-new-panel-heading {
+    margin: 0 0 12px;
+    font-size: 18px;
+}
+
+// As tabs the tab names the screen.
+.wprm-whats-new-tabbed .wprm-whats-new-panel-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(1px, 1px, 1px, 1px);
+    white-space: nowrap;
+}
+
+.wprm-whats-new-pictures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+
+    @media (max-width: 782px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    figure {
+        position: relative;
+        margin: 0;
+        border: 1px solid #c3c4c7;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #f6f7f7;
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        object-position: top left;
+    }
+}
+
+.wprm-whats-new-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: #1e1e1e;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.wprm-whats-new-badge-now {
+    background: var(--wprm-admin-accent, #2271b1);
+}
+
+.wprm-whats-new-highlights {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 782px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    li {
+        position: relative;
+        margin: 0;
+        padding-left: 22px;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 7px;
+            left: 2px;
+            width: 6px;
+            height: 6px;
+            border-top: 2px solid var(--wprm-admin-accent, #2271b1);
+            border-right: 2px solid var(--wprm-admin-accent, #2271b1);
+            transform: rotate(45deg);
+        }
+    }
+
+    strong {
+        display: block;
+        font-size: 14px;
+    }
+    span {
+        color: #3c434a;
+    }
+}
+
+.wprm-whats-new-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #dcdcde;
+}
+
+.wprm-whats-new-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    .button {
+        min-height: 40px;
+        padding: 4px 18px;
+        font-size: 15px;
+        line-height: 30px;
+    }
+}
+
+.wprm-whats-new-go-back {
+    margin: 0;
+    text-align: right;
+    color: #3c434a;
+
+    a {
+        display: block;
+    }
+}
+
+.wprm-whats-new-again {
+    margin: 8px 0 0;
+    color: #50575e;
+}
+
+.wprm-whats-new-templates {
+    margin-bottom: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #dcdcde;
+
+    h2 {
+        margin: 0 0 16px;
+        font-size: 18px;
+        line-height: 1.35;
+    }
+
+    ul {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 16px;
+        margin: 0 0 16px;
+        padding: 0;
+        list-style: none;
+
+        @media (max-width: 1080px) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        @media (max-width: 520px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 8px;
+        margin: 0;
+        overflow-wrap: anywhere;
+
+        span {
+            color: #50575e;
+            font-size: 12px;
+        }
+    }
+
+    img {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: auto;
+        margin-bottom: 4px;
+        border: 1px solid #c3c4c7;
+        border-radius: 6px;
+    }
+}
+
+.wprm-whats-new-browse {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+
+    .button {
+        white-space: normal;
+    }
+    p {
+        flex: 1 1 300px;
+        margin: 0;
+        color: #3c434a;
+    }
+}
+
+// The notice on top of Help (admin-faq/help/RolloutNotice.js): what changed and the way back.
+.wprm-help-rollout-notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+    margin: 0 0 16px;
+    padding: 14px 18px;
+    border: 1px solid color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 26%, #fff);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+    color: #1e1e1e;
+
+    .wprm-help-rollout-notice-text {
+        flex: 1 1 320px;
+        min-width: 0;
+
+        h2 {
+            margin: 0 0 2px;
+            padding: 0;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        p {
+            margin: 0;
+            font-size: 13px;
+            color: #3c434a;
+        }
+    }
+
+    .wprm-help-rollout-notice-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+    }
+
+    .wprm-help-rollout-notice-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: #50575e;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(0, 0, 0, 0.07);
+            color: #1e1e1e;
+        }
+    }
+
+    // Narrow: the close button keeps its corner instead of dropping to a line of its own.
+    @media (max-width: 600px) {
+        position: relative;
+
+        .wprm-help-rollout-notice-text {
+            padding-right: 30px;
+        }
+        .wprm-help-rollout-notice-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+        }
+    }
+}

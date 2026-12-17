@@ -52,44 +52,80 @@ textarea.wprm-setting-input {
     }
 }
 
+// Shared by the Kitchen page and its Settings row.
 .wprm-setting-kitchen-connection {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 
     .wprm-setting-kitchen-status {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        padding: 12px;
-        border-left: 4px solid #787c82;
+        padding: 12px 16px;
+        background: #f6f7f7;
+        border-radius: 4px;
+
+        strong::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-inline-end: 8px;
+            border-radius: 50%;
+            background: #787c82;
+            vertical-align: 1px;
+        }
+    }
+
+    .wprm-setting-kitchen-status-connected strong::before {
+        background: #00a32a;
+    }
+
+    .wprm-setting-kitchen-status-error strong::before {
+        background: #d63638;
+    }
+
+    .wprm-setting-kitchen-status-awaiting_kitchen,
+    .wprm-setting-kitchen-status-awaiting_approval,
+    .wprm-setting-kitchen-status-callback_received,
+    .wprm-setting-kitchen-status-completing {
+        strong::before {
+            background: #dba617;
+        }
+    }
+
+    .wprm-setting-kitchen-notice {
+        color: #646970;
+    }
+
+    .wprm-setting-kitchen-message {
+        padding: 8px 12px;
+        border-inline-start: 4px solid var(--wprm-admin-accent, #2271b1);
         background: #f6f7f7;
     }
 
-    .wprm-setting-kitchen-status-connected {
-        border-left-color: #00a32a;
-    }
-
-    .wprm-setting-kitchen-status-error {
-        border-left-color: #d63638;
-    }
-
-    .wprm-setting-kitchen-status-awaiting-kitchen,
-    .wprm-setting-kitchen-status-awaiting-approval,
-    .wprm-setting-kitchen-status-callback-received {
-        border-left-color: #dba617;
-    }
-
-    .wprm-setting-kitchen-notice,
-    .wprm-setting-kitchen-message {
-        padding: 8px 10px;
-        background: #fff8e5;
+    .wprm-setting-kitchen-message-error {
+        border-color: #d63638;
     }
 
     .wprm-setting-kitchen-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+
+        .button {
+            margin: 0;
+            max-width: 100%;
+            white-space: normal;
+        }
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 2px;
     }
 }
 

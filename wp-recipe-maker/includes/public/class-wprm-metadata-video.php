@@ -168,7 +168,7 @@ class WPRM_MetadataVideo {
 			if ( $state && isset( $state['signature'] ) ) {
 				self::clear_retry_event( $recipe_id, $state['signature'] );
 			}
-			$saved = self::store_metadata( $recipe, self::get_video_metadata_for_recipe( $recipe, false ) );
+			$saved = true === self::store_metadata( $recipe, self::get_video_metadata_for_recipe( $recipe, false ) );
 			if ( $saved ) {
 				self::$locally_refreshed_recipes[ $recipe_id ] = true;
 			}
@@ -409,9 +409,10 @@ class WPRM_MetadataVideo {
 			return 'stale';
 		}
 
-		if ( ! self::store_metadata( $current_recipe, $metadata ) ) {
+		$stored = self::store_metadata( $current_recipe, $metadata );
+		if ( true !== $stored ) {
 			self::release_recipe_lock( $recipe_id, $lock );
-			return self::record_refresh_failure( $recipe_id, $signature, array( self::diagnostic( 'storage', 'save_failed', 'Video metadata could not be verified in storage.' ) ) );
+			return self::record_refresh_failure( $recipe_id, $signature, array( $stored ) );
 		}
 
 		delete_post_meta( $recipe_id, self::REFRESH_STATE_META, $state );
@@ -572,9 +573,15 @@ class WPRM_MetadataVideo {
 	/**
 	 * Store refreshed metadata and preserve the existing cache invalidation behavior.
 	 *
+	 * When the database character set cannot store some characters (for example emoji
+	 * on utf8mb3, or non-Latin text on latin1), video names and descriptions are stored
+	 * with numeric HTML entities instead. WPRM_Recipe::videos_metadata() decodes them
+	 * again, so nothing is lost.
+	 *
 	 * @since 10.9.0
 	 * @param object $recipe   Recipe object.
 	 * @param array  $metadata Video metadata.
+	 * @return true|array True when verified in storage, failure diagnostic otherwise.
 	 */
 	private static function store_metadata( $recipe, $metadata ) {
 		global $wp_embed;
@@ -584,17 +591,135 @@ class WPRM_MetadataVideo {
 			$wp_embed->delete_oembed_caches( $parent_post );
 		}
 
-		update_post_meta( $recipe->id(), 'wprm_video_metadata', wp_slash( $metadata ) );
-		if ( get_post_meta( $recipe->id(), 'wprm_video_metadata', true ) !== $metadata ) {
-			return false;
+		$previous = self::snapshot_metadata( $recipe->id() );
+		if ( ! self::write_metadata( $recipe->id(), $metadata ) ) {
+			// update_post_meta() also returns false for unchanged values, so only the read-back decides.
+			$failure = self::store_encoded_metadata( $recipe->id(), $metadata );
+			if ( $failure ) {
+				self::restore_metadata( $recipe->id(), $previous );
+				return $failure;
+			}
 		}
+
 		$updated_at = time();
 		update_post_meta( $recipe->id(), 'wprm_video_metadata_updated', $updated_at );
 
 		if ( class_exists( 'WPRM_Metadata' ) ) {
 			WPRM_Metadata::invalidate_metadata_for_recipe( $recipe->id() );
 		}
-		return $updated_at === intval( get_post_meta( $recipe->id(), 'wprm_video_metadata_updated', true ) );
+		if ( $updated_at !== intval( get_post_meta( $recipe->id(), 'wprm_video_metadata_updated', true ) ) ) {
+			return self::diagnostic( 'storage', 'save_failed', 'Video metadata could not be verified in storage.' );
+		}
+		return true;
+	}
+
+	/**
+	 * Save metadata with non-ASCII characters in video names and descriptions as entities.
+	 *
+	 * Entities are plain ASCII, so they can be stored in any database character set.
+	 * Only retried when encoding changes something, so other failures fail after one write.
+	 *
+	 * @since 20.0.0
+	 * @param int   $recipe_id Recipe ID.
+	 * @param array $metadata  Video metadata that failed verification.
+	 * @return array|false Failure diagnostic, false when saved and verified.
+	 */
+	private static function store_encoded_metadata( $recipe_id, $metadata ) {
+		$encoded = self::encode_characters( $metadata );
+		if ( $encoded !== $metadata && self::write_metadata( $recipe_id, $encoded ) ) {
+			return false;
+		}
+
+		// Entities would break URLs and other structural values, so those are never encoded.
+		if ( 1 === preg_match( '/[^\x00-\x7F]/', serialize( $encoded ) ) ) {
+			return self::diagnostic( 'storage', 'unsupported_characters', 'Video metadata could not be saved. Its URLs or other details may contain characters the database character set cannot store. Convert the database table and connection to utf8mb4.' );
+		}
+		return self::diagnostic( 'storage', 'save_failed', 'Video metadata could not be verified in storage.' );
+	}
+
+	/**
+	 * Snapshot the stored metadata rows as hex, so a rollback restores the exact bytes.
+	 *
+	 * @since 20.0.0
+	 * @param int $recipe_id Recipe ID.
+	 * @return array|false Snapshot from WPRM_Meta_Storage::snapshot().
+	 */
+	private static function snapshot_metadata( $recipe_id ) {
+		return WPRM_Meta_Storage::snapshot( $recipe_id, array( 'wprm_video_metadata' ) );
+	}
+
+	/**
+	 * Put back the metadata stored before a failed save.
+	 *
+	 * @since 20.0.0
+	 * @param int         $recipe_id Recipe ID.
+	 * @param array|false $previous  Snapshot from snapshot_metadata().
+	 */
+	private static function restore_metadata( $recipe_id, $previous ) {
+		WPRM_Meta_Storage::restore( $recipe_id, $previous, 'wprm_video_metadata' );
+	}
+
+	/**
+	 * Write video metadata and verify the exact value reads back.
+	 *
+	 * @since 20.0.0
+	 * @param int   $recipe_id Recipe ID.
+	 * @param array $metadata  Video metadata.
+	 * @return bool Whether the stored value matches.
+	 */
+	private static function write_metadata( $recipe_id, $metadata ) {
+		update_post_meta( $recipe_id, 'wprm_video_metadata', wp_slash( $metadata ) );
+		return get_post_meta( $recipe_id, 'wprm_video_metadata', true ) === $metadata;
+	}
+
+	/**
+	 * Encode non-ASCII characters as entities in video names and descriptions.
+	 *
+	 * Runs on the unserialized value: changing bytes in a serialized string would
+	 * break its stored lengths.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $metadata Video metadata.
+	 * @return mixed
+	 */
+	private static function encode_characters( $metadata ) {
+		if ( ! is_array( $metadata ) ) {
+			return $metadata;
+		}
+		foreach ( $metadata as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$metadata[ $key ] = self::encode_characters( $value );
+			} elseif ( is_string( $value ) && in_array( $key, array( 'name', 'description' ), true ) ) {
+				// Invalid UTF-8 is kept as is, so the save fails visibly.
+				$metadata[ $key ] = WPRM_Db_Charset::encode_non_ascii( $value );
+			}
+		}
+		return $metadata;
+	}
+
+	/**
+	 * Decode the entities encode_characters() stored in video names and descriptions.
+	 *
+	 * Only non-ASCII lowercase hexadecimal entities are decoded, as the shared storage codec
+	 * creates no others. Other HTML entities are left for the recipe metadata output,
+	 * which decodes them exactly once (WPRM_Metadata::decode_metadata_entities()).
+	 *
+	 * @since 20.0.0
+	 * @param mixed $metadata Stored video metadata.
+	 * @return mixed
+	 */
+	public static function decode_metadata( $metadata ) {
+		if ( ! is_array( $metadata ) ) {
+			return $metadata;
+		}
+		foreach ( $metadata as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$metadata[ $key ] = self::decode_metadata( $value );
+			} elseif ( is_string( $value ) && in_array( $key, array( 'name', 'description' ), true ) && false !== strpos( $value, '&#x' ) ) {
+				$metadata[ $key ] = WPRM_Db_Charset::decode_non_ascii_entities( $value, true );
+			}
+		}
+		return $metadata;
 	}
 
 	/**
@@ -717,7 +842,8 @@ class WPRM_MetadataVideo {
 			return false;
 		}
 
-		$updated = update_post_meta( $recipe->id(), 'wprm_video_embed', $updated_embed_code, $embed_code );
+		// The new value is slashed, because WordPress removes one level of slashes from it. Not from the previous value.
+		$updated = update_post_meta( $recipe->id(), 'wprm_video_embed', wp_slash( $updated_embed_code ), $embed_code );
 		if ( $updated && class_exists( 'WPRM_Recipe_Manager' ) ) {
 			WPRM_Recipe_Manager::invalidate_recipe( $recipe->id() );
 		}
@@ -1180,7 +1306,7 @@ class WPRM_MetadataVideo {
 
 				if ( $embed_code !== $metadata_disabled_embed_code ) {
 					if ( $recipe && $update_recipe ) {
-						update_post_meta( $recipe->id(), 'wprm_video_embed', $metadata_disabled_embed_code );
+						update_post_meta( $recipe->id(), 'wprm_video_embed', wp_slash( $metadata_disabled_embed_code ) );
 					}
 				}
 			}

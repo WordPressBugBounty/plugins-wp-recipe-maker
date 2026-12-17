@@ -948,7 +948,7 @@
                 $image_data = ob_get_contents();
                 ob_end_clean();
 
-                ImageDestroy($image);
+                if ( PHP_VERSION_ID < 80000 ) { ImageDestroy($image); } // Customized: deprecated since PHP 8.5, no effect since 8.0.
                 return $image_data;
             }
             
@@ -965,7 +965,7 @@
                 }
             }
             
-            ImageDestroy($image);
+            if ( PHP_VERSION_ID < 80000 ) { ImageDestroy($image); } // Customized: deprecated since PHP 8.5, no effect since 8.0.
         }
     
         //----------------------------------------------------------------------
@@ -980,7 +980,7 @@
                 ImageJpeg($image, $filename, $q);            
             }
             
-            ImageDestroy($image);
+            if ( PHP_VERSION_ID < 80000 ) { ImageDestroy($image); } // Customized: deprecated since PHP 8.5, no effect since 8.0.
         }
     
         //----------------------------------------------------------------------
@@ -1009,7 +1009,7 @@
             
             $target_image =ImageCreate($imgW * $pixelPerPoint, $imgH * $pixelPerPoint);
             ImageCopyResized($target_image, $base_image, 0, 0, 0, 0, $imgW * $pixelPerPoint, $imgH * $pixelPerPoint, $imgW, $imgH);
-            ImageDestroy($base_image);
+            if ( PHP_VERSION_ID < 80000 ) { ImageDestroy($base_image); } // Customized: deprecated since PHP 8.5, no effect since 8.0.
             
             return $target_image;
         }

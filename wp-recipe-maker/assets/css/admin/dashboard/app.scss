@@ -57,34 +57,3 @@
         margin-bottom: 10px;
     }
 }
-
-// Needed for react-masonry-css
-.wprm-admin-dashboard-blocks-grid {
-    display: flex;
-    margin-left: -20px;
-    width: auto;
-}
-.wprm-admin-dashboard-blocks-grid-column {
-    padding-left: 20px;
-    background-clip: padding-box;
-}
-
-
-// .wprm-admin-dashboard-blocks {
-//     // display: flex;
-//     margin: -20px;
-//     margin-top: 0;
-//     // flex-wrap: wrap;
-
-    
-// }
-
-// @media all and (max-width: 600px) {
-//     .wprm-admin-dashboard-blocks {
-//         display: block;
-
-//         .wprm-admin-dashboard-block-container {
-//             min-width: 0;
-//         }
-//     }
-// }

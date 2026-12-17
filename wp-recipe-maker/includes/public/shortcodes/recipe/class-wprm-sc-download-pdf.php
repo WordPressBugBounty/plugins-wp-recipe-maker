@@ -27,8 +27,10 @@ class WPRM_SC_Download_PDF extends WPRM_Template_Shortcode {
 			),
 			'template' => array(
 				'default' => '',
-				'type' => 'text',
-				'help' => __( 'Set a specific template to use for this PDF button. Use template slug. Leave blank for default PDF template as defined in the settings.', 'wp-recipe-maker' ),
+				'type' => 'template',
+				'template_type' => 'recipe',
+				'follow' => __( 'Follow the PDF setting', 'wp-recipe-maker' ),
+				'help' => __( 'The template the PDF uses for this button. "Follow the PDF setting" uses the PDF template chosen for the recipe type in the settings.', 'wp-recipe-maker' ),
 			),
 			'style' => array(
 				'default' => 'text',

@@ -1,0 +1,116 @@
+// The recipe editor's dialog frame for windows that App.js opens (react-modal), at any level:
+// content with a static `dialogFrame` gets `.wprm-admin-modal-frame` next to the editor's own
+// dialog classes (recipe/dialog.scss) and draws general/DialogContents.js. The editor's tokens
+// are set for it in recipe/shell.scss, as the window is outside `.wprm-recipe-editor`.
+.wprm-admin-modal.wprm-admin-modal-frame.wprm-recipe-editor-dialog {
+    width: min(560px, 94%);
+    max-height: 92%;
+    // Over the old window's black border, whatever order the stylesheets load in.
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    color: var(--wprm-modal-color-text);
+    font-family: var(--wprm-modal-font);
+    overflow-wrap: anywhere;
+
+    &.wprm-admin-modal-frame-wide {
+        width: min(880px, 94%);
+    }
+
+    .wprm-recipe-editor-dialog-footer {
+        justify-content: flex-end;
+    }
+
+    // The panel's own heading style (recipe/shell.scss) is for its title, not for headings
+    // that content brings along.
+    .wprm-recipe-editor-dialog-body {
+        h2,
+        h3 {
+            display: block;
+            margin-top: 1em;
+        }
+
+        > :first-child,
+        > :first-child > :first-child {
+            margin-top: 0;
+        }
+    }
+
+    // Anchored near the top instead of centred, so a window that grows or shrinks, like
+    // Bulk Edit between its steps, only moves its bottom edge.
+    @media (min-width: 782px) {
+        align-self: flex-start;
+        margin-top: min(8vh, 80px);
+        max-height: calc(100% - 2 * min(8vh, 80px));
+    }
+
+    // Phones and small tablets: the window fills the screen.
+    @media (max-width: 781px) {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        max-height: 100%;
+        border: 0;
+        border-radius: 0;
+
+        &.wprm-admin-modal-frame-wide {
+            width: 100%;
+        }
+
+        .wprm-recipe-editor-dialog-footer .button {
+            white-space: normal;
+        }
+
+        // 44px touch target, as in the editor's phone layout (recipe/layouts.scss).
+        .wprm-recipe-editor-panel-close {
+            min-width: 44px;
+            height: 44px;
+        }
+    }
+}
+
+// With an on-screen keyboard open the `select` window fits what is still in sight, as the
+// recipe editor does (recipe/layouts.scss, set by general/useKeyboardViewport.js), so its
+// buttons are not under the keyboard: at the top of what is visible and no taller, on a phone
+// held sideways or a tablet too. Only this window follows the keyboard.
+html.wprm-modal-keyboard-open .wprm-admin-modal.wprm-admin-modal-frame.wprm-recipe-editor-dialog.wprm-admin-modal-select {
+    align-self: flex-start;
+    max-height: var(--wprm-modal-viewport-height, 100%);
+    margin-top: var(--wprm-modal-viewport-top, 0px);
+
+    // Filling the screen on a phone, it fills what is visible.
+    @media (max-width: 781px) {
+        height: var(--wprm-modal-viewport-height, 100dvh);
+    }
+
+    // Little height is left, on a phone held sideways only some 190px: tighter bars leave
+    // room for the search field the keyboard is typing in. The buttons keep their size.
+    .wprm-recipe-editor-dialog-header,
+    .wprm-recipe-editor-dialog-footer {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    .wprm-recipe-editor-dialog-body {
+        padding-top: var(--wprm-modal-space-2);
+    }
+
+    // The results keep room for about two rows instead of shrinking away under the search
+    // field. When that does not fit, the body (which scrolls already) scrolls as a whole, so a
+    // result can be brought into sight and tapped with the buttons still below it. Where
+    // there is room, the picker and its results still fill the body as before.
+    .wprm-picker {
+        flex: 1 0 auto;
+    }
+
+    .wprm-picker .wprm-picker-results {
+        flex: 1 0 104px;
+    }
+}
+
+// As for the recipe editor (recipe/layouts.scss): a wide Manage table behind the window must
+// not make a phone's layout viewport bigger than the screen, which would push the footer out.
+html:has(.wprm-admin-modal-frame),
+body:has(.wprm-admin-modal-frame) {
+    overflow: hidden;
+}

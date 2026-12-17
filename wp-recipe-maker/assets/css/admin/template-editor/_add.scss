@@ -1,0 +1,1767 @@
+@use 'tokens' as *;
+
+// Adding and moving blocks: the Add window (cards, pictures, the place bar), the place picker
+// shared with "Move to…", and the places on the canvas.
+
+// The window: as large as the screen allows, the place bar on top, groups and cards below.
+.wprm-te-dialog.wprm-te-add-dialog {
+	width: min(1100px, 100%);
+	height: min(800px, calc(100vh - 48px));
+
+	.wprm-te-dialog-header {
+		padding-bottom: 12px;
+	}
+
+	.wprm-te-dialog-body {
+		display: flex;
+		flex-direction: column;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.wprm-te-dialog-actions {
+		flex-wrap: nowrap;
+		padding-top: 10px;
+		padding-bottom: 12px;
+	}
+}
+
+// Where the block goes, in the names of the blocks around it. Always in view.
+.wprm-te-place-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 24px;
+	border-top: 1px solid $te-line;
+	border-bottom: 1px solid $te-line;
+	background: $te-accent-tint;
+
+	.button {
+		flex: none;
+		margin-left: auto;
+	}
+}
+
+.wprm-te-place-bar-icon {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: $te-accent;
+	color: #fff;
+}
+
+.wprm-te-place-bar-text {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+	line-height: 1.35;
+}
+
+.wprm-te-place-bar-where {
+	font-size: 14px;
+	overflow-wrap: anywhere;
+
+	b {
+		font-weight: 600;
+	}
+}
+
+.wprm-te-place-bar-detail {
+	color: #50575e;
+	font-size: 12px;
+}
+
+// Groups at the left, the search and the cards at the right; each scrolls on its own.
+.wprm-te-add-browse {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr);
+}
+
+.wprm-te-add-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 8px;
+	border-right: 1px solid $te-line;
+	background: #f6f7f7;
+	overflow-y: auto;
+
+	button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 7px 10px;
+		border: 0;
+		border-radius: 3px;
+		background: none;
+		color: $te-ink;
+		font: inherit;
+		line-height: 1.3;
+		text-align: left;
+		cursor: pointer;
+
+		&:hover {
+			background: #fff;
+		}
+
+		// The group in view: a tint and weight, no bar at the side (round 6).
+		&.is-on {
+			background: $te-accent-soft;
+			color: $te-accent-ink;
+			font-weight: 600;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $te-accent;
+			outline-offset: -2px;
+		}
+	}
+}
+
+.wprm-te-add-count {
+	color: $te-muted;
+	font-weight: 400;
+	font-size: 12px;
+}
+
+.wprm-te-add-main {
+	min-width: 0;
+	padding: 0 20px 20px;
+	overflow-y: auto;
+}
+
+.wprm-te-add-top {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 -20px 4px;
+	padding: 14px 20px 10px;
+	background: #fff;
+
+	.wprm-te-search {
+		flex: 1;
+		margin: 0;
+	}
+}
+
+.wprm-te-add-empty {
+	margin: 16px 0;
+	color: $te-muted;
+}
+
+// Round 6: every group in one list. A group's heading stays under the search bar while its cards
+// scroll by.
+.wprm-te-add-group {
+	& + & {
+		margin-top: 20px;
+	}
+
+	h3 {
+		position: sticky;
+		top: var(--wprm-te-add-top, 0px);
+		z-index: 1;
+		margin: 0 -20px 10px;
+		padding: 6px 20px;
+		background: #fff;
+		box-shadow: 0 1px 0 $te-line;
+		font-size: 14px;
+		font-weight: 600;
+
+		&:focus {
+			outline: none;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $te-accent;
+			outline-offset: -2px;
+		}
+	}
+}
+
+.wprm-te-add-subgroup {
+	& + & {
+		margin-top: 14px;
+	}
+
+	h4 {
+		margin: 0 0 8px;
+		color: #50575e;
+		font-size: 12px;
+		font-weight: 600;
+	}
+}
+
+.wprm-te-add-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+// Ready-made sections are whole parts of a card: two to a row with a larger picture, so their
+// text can be read.
+.wprm-te-add-group.is-sections {
+
+	.wprm-te-add-cards {
+		grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+	}
+
+	.wprm-te-card-picture {
+		height: 200px;
+	}
+}
+
+.wprm-te-add-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin: 0;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	background: #fff;
+	overflow: hidden;
+	transition: border-color 0.1s, box-shadow 0.1s;
+
+	&:hover,
+	&:focus-within {
+		border-color: $te-accent;
+		box-shadow: 0 0 0 1px $te-accent;
+	}
+
+	&.is-locked .wprm-te-card-picture {
+		opacity: 0.55;
+	}
+
+	&.is-added {
+		border-color: $te-live;
+		box-shadow: 0 0 0 1px $te-live;
+	}
+
+	// "What is this?" in the block settings marks its feature for a moment.
+	&.is-highlighted {
+		border-color: $te-accent;
+		box-shadow: 0 0 0 3px color-mix(in srgb, $te-accent 25%, transparent);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.wprm-te-add-card-main {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 10px 12px 12px;
+
+	// One line of text: beside the button.
+	&.is-simple {
+		flex-direction: row;
+		align-items: flex-end;
+		gap: 10px;
+
+		> .wprm-te-add-card-text {
+			flex: 1;
+			align-self: flex-start;
+		}
+	}
+}
+
+.wprm-te-add-card-text {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+// The last line of the card's text next to its button, at the bottom of the card.
+.wprm-te-add-card-foot {
+	display: flex;
+	align-items: flex-end;
+	gap: 10px;
+	margin-top: auto;
+
+	.wprm-te-add-card-text {
+		flex: 1;
+		align-self: flex-start;
+	}
+}
+
+.wprm-te-add-card-name {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+	line-height: 1.35;
+
+	b {
+		font-weight: 600;
+	}
+}
+
+// Blocks the template already has.
+.wprm-te-on-card {
+	padding: 0 7px;
+	border: 1px solid $te-line-strong;
+	border-radius: 999px;
+	color: #50575e;
+	font-size: 11px;
+	line-height: 17px;
+	white-space: nowrap;
+}
+
+.wprm-te-add-card-name button.wprm-te-on-card {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 24px;
+	font-size: 11px;
+	background: #fff;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		border-color: $te-accent;
+		background: $te-accent-tint;
+		color: $te-accent-ink;
+	}
+}
+
+.wprm-te-add-card-about {
+	color: #50575e;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.wprm-te-add-card-note {
+	color: $te-muted;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.wprm-te-add-card-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	margin-top: 6px;
+	font-size: 12px;
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 31px;
+		color: $te-muted;
+		text-decoration: none;
+
+		// Centre the icon on the letters, above the space for descenders.
+		.wprm-te-icon {
+			transform: translateY(-1px);
+		}
+
+		&:hover,
+		&:focus-visible {
+			color: $te-accent-ink;
+			text-decoration: underline;
+		}
+	}
+}
+
+.wprm-te-add-card-action {
+	flex: none;
+
+	.button {
+		min-width: 52px;
+	}
+}
+
+.wprm-te-add-card-button {
+	color: $te-accent-ink;
+	border-color: $te-accent;
+}
+
+.wprm-te-add-card-added {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: $te-live;
+	font-weight: 600;
+	white-space: nowrap;
+
+	.button-link {
+		margin-left: 6px;
+		font-weight: 400;
+	}
+}
+
+// "Keep open to add more", at the left of the window's bottom bar.
+.wprm-te-keep-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+
+	input[type='checkbox'] {
+		margin: 0;
+	}
+}
+
+// The pictures of the cards (round 5): one size for every card, the block drawn at about the same
+// text size on each, in the middle with room around it.
+.wprm-te-card-picture {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	height: 136px;
+	border-bottom: 1px solid $te-line;
+	background: #fff;
+	overflow: hidden;
+	color: #333;
+
+	&.is-live {
+		display: block;
+	}
+}
+
+.wprm-te-card-frame {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border: 0;
+	transform-origin: 0 0;
+	pointer-events: none;
+	visibility: hidden;
+
+	.is-ready > & {
+		visibility: visible;
+	}
+}
+
+.wprm-te-card-picture-icon {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	background: #fff;
+	color: #c3c4c7;
+	font-size: 11px;
+}
+
+// Fixed drawings (CardSketches.js): modelled on what the block renders, at the size of the live
+// pictures (13px text, the way a card's 16px text shows at TEXT_SCALE), in a card's plain colours.
+.wprm-te-card-picture.is-sketch {
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px;
+}
+
+.wprm-te-sk {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 100%;
+	min-width: 0;
+	color: #333;
+	font-size: 13px;
+	line-height: 1.4;
+	text-align: left;
+
+	b {
+		font-weight: 700;
+	}
+
+	i {
+		font-style: normal;
+	}
+}
+
+.wprm-te-sk-svg {
+	flex: none;
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.wprm-te-sk-linkbutton {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+
+	&.is-bold {
+		font-weight: 700;
+	}
+}
+
+.wprm-te-sk-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 7px 14px;
+	border-radius: 4px;
+	background: #333;
+	color: #fff;
+	white-space: nowrap;
+
+	.wprm-te-sk-svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	&.is-outline {
+		border: 1px solid #333;
+		background: #fff;
+		color: #333;
+	}
+
+	&.is-round {
+		border-color: #dadce0;
+		border-radius: 999px;
+	}
+
+	&.is-small {
+		padding: 4px 9px;
+		font-size: 11px;
+
+		.wprm-te-sk-svg {
+			width: 12px;
+			height: 12px;
+			filter: invert(1);
+		}
+	}
+
+	&.is-instacart {
+		border-radius: 999px;
+		background: #003d29;
+		font-weight: 600;
+	}
+
+	&.is-emeals {
+		padding: 10px 18px;
+		border-radius: 999px;
+		background: #0071ce;
+	}
+
+	&.is-chicory {
+		border-radius: 999px;
+		background: #00a7a0;
+
+		.wprm-te-sk-svg {
+			filter: invert(1);
+		}
+	}
+
+	&.is-cookpal {
+		border-radius: 999px;
+		background: #224a9a;
+	}
+}
+
+.wprm-te-sk-text {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	width: 200px;
+	max-width: 100%;
+
+	i {
+		display: block;
+		height: 7px;
+		border-radius: 4px;
+		background: #cfd2d6;
+	}
+
+	&.is-faded i {
+		background: #e4e6e8;
+	}
+}
+
+.wprm-te-sk-labeled {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 15px;
+	white-space: nowrap;
+}
+
+.wprm-te-sk-plain {
+	font-size: 15px;
+	white-space: nowrap;
+
+	.is-faded {
+		opacity: 0.35;
+	}
+
+	&.is-small {
+		font-size: 12px;
+	}
+}
+
+.wprm-te-sk-paragraph {
+	font-size: 15px;
+}
+
+.wprm-te-sk-textlink {
+	color: #333;
+	text-decoration: underline;
+}
+
+.wprm-te-sk-heading {
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.wprm-te-sk-stars {
+	display: inline-flex;
+	gap: 2px;
+}
+
+.wprm-te-sk-step {
+	display: flex;
+	gap: 6px;
+	max-width: 230px;
+
+	> b {
+		flex: none;
+		font-weight: 400;
+	}
+
+	abbr {
+		border-bottom: 1px dotted #333;
+		text-decoration: none;
+	}
+}
+
+.wprm-te-sk-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wprm-te-sk-faded-line {
+	padding-left: 18px;
+	color: #999;
+	font-size: 12px;
+}
+
+.wprm-te-sk-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-left: 16px;
+
+	> span {
+		display: list-item;
+		list-style: disc;
+	}
+
+	b {
+		font-weight: 400;
+	}
+
+	u {
+		text-decoration-thickness: 1px;
+		text-underline-offset: 2px;
+	}
+}
+
+.wprm-te-sk-photo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 74px;
+	height: 74px;
+	border-radius: 3px;
+	background: linear-gradient(135deg, #e6d3bf, #c99f7b);
+
+	span {
+		width: 36%;
+		height: 36%;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 35%, #fff6e8, #e9b989);
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+	}
+
+	&.is-wide {
+		width: 200px;
+		height: 110px;
+	}
+}
+
+.wprm-te-sk-toggles {
+	display: inline-flex;
+	border: 1px solid #333;
+	border-radius: 3px;
+	overflow: hidden;
+
+	> span {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 40px;
+		height: 28px;
+		padding: 0 8px;
+		background: #fff;
+		color: #333;
+
+		& + span {
+			border-left: 1px solid #333;
+		}
+
+		&.is-on {
+			background: #333;
+			color: #fff;
+
+			.wprm-te-sk-svg {
+				filter: invert(1);
+			}
+		}
+	}
+}
+
+.wprm-te-sk-pan {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 5px;
+	font-size: 15px;
+
+	u {
+		text-decoration: underline dotted;
+		text-underline-offset: 3px;
+	}
+}
+
+.wprm-te-sk-units {
+	font-size: 15px;
+	white-space: nowrap;
+}
+
+.wprm-te-sk-switch {
+	display: inline-grid;
+	grid-template-columns: auto auto;
+	align-items: center;
+	column-gap: 8px;
+
+	i {
+		grid-row: span 2;
+		position: relative;
+		width: 40px;
+		height: 22px;
+		border-radius: 999px;
+		background: #333;
+
+		&::after {
+			content: '';
+			position: absolute;
+			top: 3px;
+			right: 3px;
+			width: 16px;
+			height: 16px;
+			border-radius: 50%;
+			background: #fff;
+		}
+	}
+
+	span {
+		font-weight: 700;
+	}
+
+	small {
+		color: #777;
+		font-size: 12px;
+	}
+}
+
+.wprm-te-sk-tip {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	max-width: 230px;
+	padding: 8px 10px;
+	border-left: 4px solid #2b6cb0;
+	background: #f1f6fb;
+}
+
+.wprm-te-sk-timer,
+.wprm-te-sk-temp {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 0 4px;
+	border-radius: 3px;
+	background: #f3f3f3;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.wprm-te-sk-timer {
+	text-decoration: underline;
+}
+
+.wprm-te-sk-glossary {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+}
+
+.wprm-te-sk-tooltip {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: #333;
+	color: #fff;
+	font-size: 11px;
+}
+
+.wprm-te-sk-terms {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 15px;
+
+	> span {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+
+		.wprm-te-sk-svg {
+			padding: 3px;
+			border-radius: 50%;
+			background: #f0e6da;
+		}
+	}
+}
+
+.wprm-te-sk-columns {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+	width: 220px;
+
+	> span {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-height: 70px;
+		padding: 10px;
+		border: 1px dashed #b5bcc2;
+		border-radius: 3px;
+
+		.wprm-te-sk-text {
+			width: 100%;
+		}
+	}
+
+	&.is-plain > span {
+		border: 0;
+		padding: 0;
+	}
+}
+
+.wprm-te-sk-section {
+	display: block;
+	width: 210px;
+	padding: 16px;
+	border: 1px solid #b5bcc2;
+	border-radius: 4px;
+	background: #f6f7f7;
+
+	.wprm-te-sk-text {
+		width: 100%;
+	}
+}
+
+.wprm-te-sk-spacer {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	width: 200px;
+
+	.wprm-te-sk-gap {
+		position: relative;
+		height: 34px;
+		margin: 6px 0;
+		border-top: 1px dashed #b5bcc2;
+		border-bottom: 1px dashed #b5bcc2;
+		background: repeating-linear-gradient(45deg, transparent 0 5px, #eef0f2 5px 7px);
+	}
+}
+
+.wprm-te-sk-expand {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.wprm-te-sk-meta {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+
+	.wprm-te-sk-labeled {
+		font-size: 14px;
+	}
+}
+
+.wprm-te-sk-iconline {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 200px;
+
+	i {
+		flex: 1;
+		height: 0;
+		border-top: 1px solid #9b9b9b;
+	}
+}
+
+.wprm-te-sk-sections {
+	display: flex;
+	gap: 14px;
+	font-size: 13px;
+
+	span {
+		padding-bottom: 2px;
+		border-bottom: 2px solid #333;
+	}
+}
+
+.wprm-te-sk-qr {
+	display: grid;
+	grid-template-columns: repeat(4, 16px);
+	gap: 2px;
+	padding: 6px;
+	border: 1px solid #ddd;
+
+	i {
+		width: 16px;
+		height: 16px;
+
+		&.is-on {
+			background: #111;
+		}
+	}
+}
+
+.wprm-te-sk-cta {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	max-width: 240px;
+
+	> span {
+		display: flex;
+		flex-direction: column;
+	}
+
+	b {
+		font-size: 15px;
+	}
+}
+
+.wprm-te-sk-bio {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.wprm-te-sk-avatar {
+	flex: none;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: linear-gradient(135deg, #d9dde1, #aeb5bc);
+}
+
+.wprm-te-sk-video {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 190px;
+	height: 107px;
+	border-radius: 3px;
+	background: #1e1e1e;
+
+	i {
+		display: block;
+		width: 0;
+		height: 0;
+		margin-left: 4px;
+		border-top: 12px solid transparent;
+		border-bottom: 12px solid transparent;
+		border-left: 20px solid #fff;
+	}
+}
+
+.wprm-te-sk-label {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 180px;
+	padding: 6px 8px;
+	border: 1px solid #333;
+	font-size: 11px;
+
+	> b {
+		font-size: 18px;
+		line-height: 1.1;
+	}
+
+	.is-rule {
+		height: 6px;
+		background: #333;
+	}
+
+	> span:not(.is-rule) {
+		display: flex;
+		justify-content: space-between;
+		border-bottom: 1px solid #ccc;
+	}
+}
+
+.wprm-te-sk-modal {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 14px;
+	border-radius: 6px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.wprm-te-sk-input {
+	display: inline-block;
+	min-width: 140px;
+	padding: 5px 8px;
+	border: 1px solid #ccc;
+	border-radius: 3px;
+	color: #999;
+	font-size: 12px;
+}
+
+.wprm-te-sk-popup {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+}
+
+.wprm-te-sk-popup-menu {
+	display: flex;
+	gap: 10px;
+	padding: 6px 10px;
+	border-radius: 4px;
+	background: #333;
+
+	.wprm-te-sk-svg {
+		filter: invert(1);
+	}
+}
+
+.wprm-te-sk-swf {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.wprm-te-sk-swf-logo {
+	padding: 5px 10px;
+	border-radius: 999px;
+	background: #00b67a;
+	color: #fff;
+	font-weight: 700;
+}
+
+.wprm-te-sk-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 4px;
+	background: #f3f3f3;
+}
+
+.wprm-te-sk-form-row {
+	display: flex;
+	gap: 6px;
+}
+
+.wprm-te-sk-form-button {
+	padding: 5px 10px;
+	border-radius: 3px;
+	background: #333;
+	color: #fff;
+	font-size: 12px;
+}
+
+.wprm-te-sk-round-icons {
+	display: flex;
+	gap: 8px;
+
+	span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background: #333;
+
+		.wprm-te-sk-svg {
+			filter: invert(1);
+		}
+	}
+}
+
+.wprm-te-sk-snippet {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: 220px;
+
+	.wprm-te-sk-text {
+		width: 100%;
+	}
+}
+
+.wprm-te-sk-snippet-buttons {
+	display: flex;
+	gap: 6px;
+}
+
+.wprm-te-sk-roundup {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	> span:last-child {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		width: 130px;
+
+		.wprm-te-sk-text {
+			width: 100%;
+		}
+	}
+}
+
+.wprm-te-sk-timesbar {
+	display: flex;
+	border-top: 1px dotted #666;
+	border-bottom: 1px dotted #666;
+
+	span {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 5px 10px;
+		font-size: 12px;
+
+		& + span {
+			border-left: 1px dotted #666;
+		}
+	}
+}
+
+.wprm-te-sk-overlay {
+	position: relative;
+
+	b {
+		position: absolute;
+		bottom: 8px;
+		left: 8px;
+		padding: 3px 8px;
+		background: #fff;
+		font-size: 13px;
+	}
+}
+
+
+// "Where should it go?" in the window and in Move to….
+.wprm-te-add-place {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 14px 24px 16px;
+}
+
+.wprm-te-add-place-head {
+	flex: none;
+
+	h3 {
+		margin: 0 0 4px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	p {
+		margin: 0 0 12px;
+		color: #50575e;
+	}
+}
+
+.wprm-te-place-picker {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
+	gap: 20px;
+}
+
+.wprm-te-place-list {
+	min-height: 0;
+	padding: 6px 0;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow-y: auto;
+}
+
+.wprm-te-place-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 24px;
+	padding-right: 10px;
+	color: $te-ink;
+	line-height: 1.3;
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.wprm-te-icon {
+		flex: none;
+		color: $te-muted;
+	}
+}
+
+// A place: a thin dashed line that turns blue when pointed at. The selected one is tinted with a
+// tag ("Goes here", "Moves here"); the place the block has now says "Here now" while another is
+// selected (round 5: a tint and a tag, no side bar).
+.wprm-te-place-spot {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 12px;
+	padding: 0 8px 0 0;
+	border: 0;
+	border-radius: 3px;
+	background: none;
+	cursor: pointer;
+
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		box-shadow: inset 0 0 0 2px $te-accent;
+	}
+
+	&.is-current,
+	&.is-selected {
+		height: 22px;
+		margin: 1px 0;
+	}
+
+	&.is-selected {
+		background: $te-accent-soft;
+	}
+}
+
+.wprm-te-place-line {
+	flex: 1;
+	height: 0;
+	border-top: 1px dashed $te-accent-faint;
+
+	.is-pointed > & {
+		border-top: 2px solid $te-accent-mid;
+	}
+
+	.is-current > & {
+		border-top: 2px solid $te-accent-mid;
+	}
+
+	.is-selected > & {
+		border-top: 2px solid $te-accent;
+	}
+}
+
+.wprm-te-place-tag {
+	flex: none;
+	padding: 0 6px;
+	border-radius: 2px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	white-space: nowrap;
+
+	&.is-selected {
+		background: $te-accent;
+		color: #fff;
+	}
+
+	&.is-current {
+		border: 1px solid $te-accent-mid;
+		background: #fff;
+		color: $te-accent-ink;
+		line-height: 14px;
+	}
+}
+
+.wprm-te-canvas-spot span {
+	padding: 0 6px;
+	border-radius: 2px;
+	background: $te-accent;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+.wprm-te-place-card {
+	min-height: 0;
+	min-width: 0;
+	padding: 16px;
+	border-radius: 4px;
+	background: $te-bg;
+	overflow: auto;
+
+	.wprm-te-canvas-scaler {
+		margin: 0 auto;
+	}
+}
+
+// Places on the canvas: the line the pointer is near (with the plus), and in the picker the place
+// chosen now ("Here") and the one pointed at.
+.wprm-te-canvas-spot {
+	position: absolute;
+	height: 2px;
+	margin-top: -1px;
+	background: $te-accent;
+	border-radius: 2px;
+
+	span {
+		position: absolute;
+		right: 0;
+		top: 50%;
+		transform: translateY(-50%) scale(var(--wprm-te-unscale, 1));
+		transform-origin: right center;
+	}
+
+	&.is-pointed {
+		opacity: 0.5;
+	}
+
+	// The place the block has now, while another one is selected.
+	&.is-current {
+		background: $te-accent-mid;
+
+		span {
+			border: 1px solid $te-accent-mid;
+			background: #fff;
+			color: $te-accent-ink;
+		}
+	}
+
+	&.is-vertical {
+		width: 2px;
+		height: auto;
+		margin: 0 0 0 -1px;
+
+		span {
+			right: auto;
+			top: auto;
+			bottom: calc(100% + 4px);
+			left: 50%;
+			transform: translateX(-50%) scale(var(--wprm-te-unscale, 1));
+			transform-origin: center bottom;
+		}
+	}
+}
+
+.wprm-te-canvas-plus-layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.wprm-te-canvas-plus {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: $te-accent;
+	color: #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+	transform: translate(-50%, -50%) scale(var(--wprm-te-unscale, 1));
+	pointer-events: auto;
+	cursor: pointer;
+
+	&:hover {
+		background: $te-accent-hover;
+	}
+}
+
+// The outline's head: its title, "Add block" and the fold button.
+.wprm-te-outline-head {
+	gap: 8px;
+	padding: 8px 4px 8px 12px;
+}
+
+.wprm-te-outline-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.button.wprm-te-add-block {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+	color: $te-accent-ink;
+	border-color: $te-accent;
+	white-space: nowrap;
+}
+
+.wprm-te-panel-head.wprm-te-outline-head > .wprm-te-fold {
+	margin: 0;
+}
+
+// The message after adding or moving, with Undo and Move to….
+.wprm-te-toast.has-actions {
+	.wprm-te-icon:first-child {
+		flex: none;
+		color: #8ed1a0;
+	}
+
+	.wprm-te-toast-action {
+		white-space: nowrap;
+	}
+}
+
+// Under the editor's smallest widths: the groups above the cards, the list above the card.
+@media (max-width: 900px) {
+	.wprm-te-add-browse {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	.wprm-te-add-nav {
+		flex-direction: row;
+		flex-wrap: wrap;
+		max-height: 96px;
+		border-right: 0;
+		border-bottom: 1px solid $te-line;
+
+		button {
+			padding: 4px 8px;
+		}
+	}
+
+	.wprm-te-place-picker {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.wprm-te-place-bar {
+		flex-wrap: wrap;
+		padding: 8px 16px;
+	}
+}
+
+// A small tile (Ask AI's "About" chip).
+.wprm-te-chip {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 5px;
+	width: 100%;
+	min-width: 0;
+	min-height: 72px;
+	padding: 9px 2px 7px;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: #fff;
+	color: $te-ink;
+	font-size: 12px;
+	line-height: 1.3;
+	cursor: pointer;
+	text-align: center;
+
+	&:hover,
+	&:focus-visible {
+		border-color: $te-accent;
+		color: $te-accent;
+		outline: none;
+		box-shadow: 0 0 0 1px $te-accent;
+	}
+
+	&.is-locked {
+		color: $te-muted;
+		cursor: default;
+
+		&:hover {
+			border-color: $te-line;
+			box-shadow: none;
+		}
+
+		.wprm-te-chip-picture {
+			opacity: 0.6;
+		}
+	}
+
+	.wprm-te-icon {
+		flex: none;
+		color: $te-ink;
+	}
+
+	&:hover .wprm-te-icon,
+	&:focus-visible .wprm-te-icon {
+		color: $te-accent;
+	}
+}
+
+
+// The one Free / Premium / Pro / Elite label: a soft pill beside a name, never on a picture.
+.wprm-te-plan {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	padding: 0 7px;
+	border-radius: 999px;
+	background: #fcf0dc;
+	color: #7a4a00;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 18px;
+	white-space: nowrap;
+	vertical-align: middle;
+
+	&.wprm-te-plan-free {
+		background: #e3f1e6;
+		color: #1a5e2b;
+	}
+
+	&.wprm-te-plan-pro {
+		background: #ece8fb;
+		color: #4b3a9a;
+	}
+
+	&.wprm-te-plan-elite {
+		background: #e9e2f5;
+		color: #3c2370;
+	}
+}
+
+
+.wprm-te-new-badge {
+	display: inline-block;
+	padding: 0 5px;
+	border-radius: 8px;
+	background: $te-accent;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 15px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+
+// A feature of another kind of template, in its own place.
+.wprm-te-feature-example {
+	position: relative;
+	height: min(520px, 60vh);
+	border: 1px solid $te-line;
+	background: $te-bg;
+	overflow: hidden;
+}
+
+
+.wprm-te-add-filter {
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 1px solid $te-line;
+	border-radius: 999px;
+	background: #fff;
+	padding: 1px 9px;
+	font-size: 12px;
+	color: $te-muted;
+	cursor: pointer;
+
+	&:hover {
+		border-color: $te-line-strong;
+		color: $te-ink;
+	}
+
+	&.is-on {
+		border-color: $te-accent;
+		background: $te-accent-soft;
+		color: $te-accent-ink;
+	}
+
+	&:focus-visible {
+		outline: 2px solid $te-accent;
+		outline-offset: 1px;
+	}
+}
+
+
+// Review 13: the moved block's own row in "Move to…": tinted, with "Now here". Picking it leaves
+// the block where it is.
+.wprm-te-place-now {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 28px;
+	margin: 2px 0;
+	padding-right: 8px;
+	border: 0;
+	border-radius: 3px;
+	background: none;
+	color: $te-ink;
+	font: inherit;
+	line-height: 1.3;
+	text-align: left;
+	cursor: pointer;
+
+	// Selected: the block stays where it is.
+	&.is-selected {
+		background: $te-accent-soft;
+	}
+
+	.wprm-te-icon {
+		flex: none;
+		color: $te-accent-ink;
+	}
+
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		box-shadow: inset 0 0 0 2px $te-accent;
+	}
+}
+
+.wprm-te-place-now-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wprm-te-place-now-tag {
+	flex: none;
+	padding: 0 6px;
+	border-radius: 2px;
+	background: $te-accent;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+.wprm-te-place-none {
+	margin: 8px 12px;
+	color: $te-muted;
+}
+
+// Search results from the other kind of template, under their own small heading.
+.wprm-te-add-group.is-elsewhere h3 {
+	margin-bottom: 2px;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.wprm-te-add-group-note {
+	margin: 0 0 10px;
+	color: $te-muted;
+	font-size: 12px;
+}
+
+// A tall live drawing fades out at the bottom, in the background it sits on.
+.wprm-te-card-fade {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 36px;
+	pointer-events: none;
+}
+
+// A block that shows nothing here: its fixed drawing with a quiet note under it.
+.wprm-te-card-picture-note {
+	color: $te-muted;
+	font-size: 11px;
+	line-height: 1.3;
+	text-align: center;
+}
+
+
+// Phones: the groups on one line that scrolls sideways, so the cards keep the room (round 6).
+@media (max-width: 600px) {
+	.wprm-te-add-nav {
+		flex-wrap: nowrap;
+		max-height: none;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: thin;
+
+		button {
+			flex: none;
+			white-space: nowrap;
+		}
+	}
+}

@@ -171,6 +171,15 @@ class WPRM_Template_Shortcodes {
 		self::$current_print_recipe = $for_print;
 	}
 
+	/**
+	 * Whether the active recipe template is being rendered for print.
+	 *
+	 * @since 20.0.0
+	 */
+	public static function is_print_template() {
+		return self::$current_print_recipe;
+	}
+
 	/** Preserve all template context when rendering nested templates or snippets. */
 	public static function get_recipe_context() {
 		return array( self::$current_recipe_id, self::$current_public_post_id, self::$current_print_recipe );
@@ -359,6 +368,7 @@ class WPRM_Template_Shortcodes {
 								'tooltip' => 'Tooltip Slider' . $premium_only,
 								'text' => 'Text Field' . $premium_only,
 								'text-buttons' => 'Text Field with Buttons' . $premium_only,
+								'editor' => 'Pop-up with Field and Buttons' . $premium_only,
 							);
 							break;
 						case 'custom_fields':

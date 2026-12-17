@@ -1,0 +1,65 @@
+.wprm-recipe-shared-notice {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #c3d5df;
+    background: #f0f6fa;
+    color: #1d2327;
+    font-size: 13px;
+    line-height: 1.5;
+    max-height: 30vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+
+    &:focus { outline: none; }
+    &:focus-visible { outline: 2px solid var(--wprm-admin-accent-dark, #135e96); outline-offset: -2px; }
+
+    .wprm-recipe-shared-body { flex: 1 1 auto; min-width: 0; }
+    .wprm-recipe-shared-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+    button { padding: 2px 0; border: 0; background: none; color: var(--wprm-admin-accent-dark, #135e96); cursor: pointer; text-decoration: underline; font: inherit; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--wprm-admin-accent-dark, #135e96); outline-offset: 2px; }
+    a { color: var(--wprm-admin-accent-dark, #135e96); }
+    ul { margin: 8px 0; padding-left: 20px; list-style: disc; }
+    p { margin: 8px 0 0; font-size: inherit; }
+
+    // The close icon centered in its hit area, like the editor's own close buttons. The area
+    // reaches into the padding so the icon lines up with the first line of text.
+    .wprm-recipe-shared-dismiss {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        margin: -4px -8px 0 0;
+        padding: 0;
+        border-radius: 4px;
+        color: #50575e;
+        text-decoration: none;
+
+        &:hover { background: #dce8f0; color: #1d2327; }
+
+        // Without the shared icon style's offset and fade.
+        .wprm-admin-icon { display: block; margin: 0; opacity: 1; }
+        svg { display: block; width: 14px; height: 14px; }
+    }
+}
+
+// The dismissed notice: a label after the recipe's name.
+.wprm-recipe-shared-chip {
+    flex: none;
+    padding: 2px var(--wprm-modal-space-2, 8px);
+    border: 1px solid #c3d5df;
+    border-radius: 999px;
+    background: #f0f6fa;
+    color: var(--wprm-admin-accent-dark, #135e96);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover { background: #dce8f0; }
+    &:focus-visible { outline: 2px solid var(--wprm-admin-accent-dark, #135e96); outline-offset: 2px; }
+}

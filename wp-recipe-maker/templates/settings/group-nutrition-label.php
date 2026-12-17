@@ -48,17 +48,17 @@ $nutrition_label = array(
 				array(
 					'id' => 'nutrition_label_style',
 					'name' => __( 'Nutrition Label Style', 'wp-recipe-maker' ),
-					'description' => __( 'Modern style was released in WP Recipe Maker 6.8.0 and the recommended option. Legacy style is around for backwards compatibility.', 'wp-recipe-maker' ),
+					'description' => __( 'Choose Editable to customize the full label. Legacy keeps the original fixed layout.', 'wp-recipe-maker' ),
 					'type' => 'dropdown',
 					'options' => array(
 						'legacy' => __( 'Legacy - Fixed layout', 'wp-recipe-maker' ),
-						'modern' => __( 'Modern - Editable layout', 'wp-recipe-maker' ),
+						'modern' => __( 'Editable', 'wp-recipe-maker' ),
 					),
 					'default' => 'modern',
 				),
 				array(
 					'name' => __( 'Nutrition Label Layout', 'wp-recipe-maker' ),
-					'description' => __( 'This is the layout that will get used if "Modern" nutrition label style is selected above.', 'wp-recipe-maker' ),
+					'description' => __( 'Used by all Nutrition Label blocks with the Label style. Simple Text, Grouped, Compact and Macros are configured in the Template Editor.', 'wp-recipe-maker' ),
 					'type' => 'button',
 					'button' => __( 'Edit the Nutrition Label Layout', 'wp-recipe-maker' ),
 					'link' => admin_url( 'admin.php?page=wprmp_nutrition_label_layout' ),

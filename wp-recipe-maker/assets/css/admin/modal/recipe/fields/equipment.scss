@@ -10,7 +10,7 @@
 
         .wprm-admin-icon {
             margin: 0 5px;
-            cursor: move;
+            cursor: grab;
         }
     }
 }
@@ -58,20 +58,6 @@
                 margin-right: 0;
             }
         }
-    }
-}
-
-.wprm-admin-modal-field-equipment-actions {
-    margin-left: 26px;
-    margin-top: 10px;
-
-    .button {
-        margin-top: 5px;
-        margin-right: 5px;
-    }
-
-    p {
-        font-style: italic;
     }
 }
 

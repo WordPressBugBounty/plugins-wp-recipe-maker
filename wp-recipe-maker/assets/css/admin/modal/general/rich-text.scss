@@ -1,8 +1,21 @@
 .wprm-admin-modal-toolbar {
     flex: none;
-    background-color: #ebebeb;
-    border-top: 1px solid #999;
-    padding: 2px;
+    position: relative;
+    container: wprm-toolbar / inline-size;
+    background-color: #fbfbfc;
+    border-top: 1px solid #dcdcde;
+
+    // What belongs to the text at the cursor: its link, temperature or inline ingredient,
+    // and name suggestions. A row of its own above the buttons.
+    .wprm-admin-modal-toolbar-context {
+        padding: 2px 12px;
+        border-bottom: 1px solid #ebebec;
+        font-size: 13px;
+
+        &:empty {
+            display: none;
+        }
+    }
 
     .wprm-admin-modal-toolbar-link {
         display: flex;
@@ -64,18 +77,184 @@
         }
     }
 
+    // The buttons: one row, in groups. Buttons that mean something only in a recipe have
+    // their name next to the icon.
+    .wprm-admin-modal-toolbar-buttons {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 12px;
+    }
+
+    .wprm-admin-modal-toolbar-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 0 8px;
+        border-right: 1px solid #e2e4e7;
+
+        &:first-child {
+            padding-left: 0;
+        }
+
+        &:last-child {
+            border-right: 0;
+        }
+    }
+
+    // What a field doesn't take keeps its place, greyed out.
+    .wprm-admin-modal-toolbar-group-disabled,
+    .wprm-admin-modal-toolbar-button-disabled {
+        opacity: 0.35;
+        pointer-events: none;
+    }
+
+    .wprm-admin-modal-toolbar-quick-characters {
+        display: inline-flex;
+        gap: 2px;
+    }
+
+    .wprm-admin-modal-toolbar-button {
+        flex-shrink: 0;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+        min-width: 28px;
+        height: 28px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background-color: transparent;
+        color: #1e1e1e;
+        font-size: 12px;
+        cursor: pointer;
+
+        .wprm-admin-icon {
+            display: flex;
+            margin: 0;
+            opacity: 0.75;
+        }
+
+        .wprm-admin-modal-toolbar-button-character {
+            color: #1e1e1e;
+            font-size: 15px;
+        }
+
+        &:hover {
+            background-color: rgba(0, 0, 0, 0.06);
+
+            .wprm-admin-icon {
+                opacity: 1;
+            }
+        }
+
+        &.wprm-admin-modal-toolbar-button-labelled,
+        &.wprm-admin-modal-toolbar-button-text {
+            gap: 5px;
+            padding: 0 7px;
+            white-space: nowrap;
+        }
+
+        &.wprm-admin-modal-toolbar-button-active {
+            background-color: #e5f0fa;
+
+            .wprm-admin-icon {
+                opacity: 1;
+            }
+        }
+    }
+
+    .wprm-admin-modal-toolbar-button-at {
+        color: var(--wprm-admin-accent, #2271b1);
+        font-weight: 700;
+    }
+
+    // Greyed out like the rest of the button, as in the idle toolbar.
+    .wprm-admin-modal-toolbar-group-disabled .wprm-admin-modal-toolbar-button-at,
+    .wprm-admin-modal-toolbar-button-disabled .wprm-admin-modal-toolbar-button-at {
+        color: inherit;
+    }
+
+    .wprm-admin-modal-toolbar-caret {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid currentColor;
+        opacity: 0.6;
+    }
+
+    // Menus open away from the toolbar's edge of the modal: up by default, down where the
+    // toolbar sits under a header (`wprm-admin-modal-toolbar-below` around its container).
+    .wprm-admin-modal-toolbar-menu {
+        position: relative;
+        display: inline-flex;
+    }
+
+    .wprm-admin-modal-toolbar-popover {
+        position: absolute;
+        z-index: 10;
+        bottom: 100%;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        min-width: 200px;
+        padding: 4px;
+        border: 1px solid #c3c4c7;
+        border-radius: 4px;
+        background: #fff;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+
+        &[hidden] {
+            display: none;
+        }
+
+        .wprm-admin-modal-toolbar-button {
+            justify-content: flex-start;
+        }
+
+        &.wprm-admin-modal-toolbar-popover-grid {
+            flex-direction: row;
+            flex-wrap: wrap;
+            width: 204px;
+            min-width: 0;
+
+            .wprm-admin-modal-toolbar-button {
+                justify-content: center;
+            }
+        }
+    }
+
+    .wprm-admin-modal-toolbar-spacer {
+        display: inline-block;
+        width: 10px;
+        flex-shrink: 0;
+    }
+}
+
+// Name suggestions, in the toolbar and under the entry line of Ingredients and Equipment
+// (recipe/writing/QuickEntry.js).
+.wprm-admin-modal-toolbar,
+.wprm-recipe-editor-quick-entry-suggest {
+    // "Suggestions:" with what the keys do on one line, the suggestions under it. Only the
+    // suggestions scroll, so the line above them stays in view.
     .wprm-admin-modal-toolbar-suggest {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
         padding: 0 2px;
         min-height: 30px;
-        max-height: 85px;
-        overflow: scroll;
-
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
 
         strong {
             margin-right: 5px;
+        }
+
+        .wprm-admin-modal-toolbar-suggest-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .wprm-admin-modal-toolbar-suggestion {
@@ -93,7 +272,8 @@
                 color: #111111;
             }
 
-            &:hover {
+            &:hover,
+            &.wprm-admin-modal-toolbar-suggestion-active {
                 cursor: pointer;
                 border-color: black;
 
@@ -101,61 +281,114 @@
                     opacity: 1;
                 }
             }
+
+            // Chosen with the arrow keys.
+            &.wprm-admin-modal-toolbar-suggestion-active {
+                border-color: var(--wprm-admin-accent, #2271b1);
+                background-color: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+                box-shadow: 0 0 0 1px var(--wprm-admin-accent, #2271b1);
+            }
         }
-    }
 
-    .wprm-admin-modal-toolbar-buttons {
-        display: flex;
-        overflow: scroll;
-
-        & > span {
+        .wprm-admin-modal-toolbar-suggestions {
             display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            max-height: 85px;
+            overflow-y: auto;
+        }
+
+        // Two kinds of suggestions, the units and names of the entry line: a line each, led by
+        // what they are. Suggestions that wrap stay beside it.
+        .wprm-admin-modal-toolbar-suggestion-group {
+            display: flex;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        .wprm-admin-modal-toolbar-suggestion-group-label {
+            flex: none;
+            min-width: 38px;
+            margin-right: 4px;
+            color: #646970;
+            font-size: 11px;
+            // The height of a suggestion with its margins, for the first line of them.
+            line-height: 28px;
+        }
+
+        .wprm-admin-modal-toolbar-suggestion-group-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            min-width: 0;
+        }
+
+        // What the keys do, at the end of the line above the suggestions.
+        .wprm-admin-modal-toolbar-suggest-keys {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: auto;
+            color: #646970;
+            font-size: 11px;
+
+            kbd {
+                margin-left: 4px;
+                padding: 0 4px;
+                border: 1px solid #dcdcde;
+                border-radius: 3px;
+                background-color: #f6f7f7;
+                font-family: inherit;
+                font-size: 10px;
+                line-height: 16px;
+
+                &:first-child {
+                    margin-left: 0;
+                }
+            }
+
+            // No keyboard to speak of on a touch screen.
+            @media (hover: none) {
+                display: none;
+            }
         }
     }
+}
 
+.wprm-admin-modal-toolbar-below .wprm-admin-modal-toolbar .wprm-admin-modal-toolbar-popover {
+    top: 100%;
+    bottom: auto;
+}
+
+// On a narrow toolbar the quick characters fold into the Characters menu.
+@container wprm-toolbar (max-width: 840px) {
+    .wprm-admin-modal-toolbar-quick-characters {
+        display: none !important;
+    }
+}
+
+// The toolbar while no text field has the cursor (Toolbar/IdleToolbar.js).
+.wprm-admin-modal-toolbar-idle {
     .wprm-admin-modal-toolbar-button {
-        flex-shrink: 0;
-        display: inline-flex;
-        justify-content: center;
-        align-items: center;
-        width: 24px;
-        height: 24px;
-        margin: 2px;
+        color: #a7aaad;
+        cursor: default;
 
-        border: 1px solid #999;
-        border-radius: 4px;
+        .wprm-admin-icon {
+            opacity: 0.3;
+        }
 
-        background-color: white;
-
-        .wprm-admin-modal-toolbar-button-character {
-            opacity: 0.5;
-            color: #111111;
-            font-size: 14px;
+        .wprm-admin-modal-toolbar-button-character,
+        .wprm-admin-modal-toolbar-button-at {
+            color: #a7aaad;
         }
 
         &:hover {
-            cursor: pointer;
-            border-color: black;
-
-            .wprm-admin-modal-toolbar-button-character,
-            .wprm-admin-icon {
-                opacity: 1;
-            }
-        }
-
-        &.wprm-admin-modal-toolbar-button-active {
-            border-color: black;
+            background-color: transparent;
 
             .wprm-admin-icon {
-                opacity: 1;
+                opacity: 0.3;
             }
         }
-    }
-    
-    .wprm-admin-modal-toolbar-spacer {
-        display: inline-block;
-        width: 10px;
-        flex-shrink: 0;
     }
 }
 
@@ -164,16 +397,24 @@
     border-radius: 4px;
     padding: 0 10px;
 
-    // Fix placeholder positioning in Safari.
+    // Fix placeholder positioning in Safari. The space above is padding, not an offset:
+    // Slate sizes the empty field to the placeholder, so a placeholder that wraps on a
+    // narrow screen stays inside the field.
     span[data-slate-placeholder="true"] {
-        top: 1em !important;
+        top: 0 !important;
+        padding: 8px 0;
     }
     &.wprm-admin-modal-field-richtext-singleline span[data-slate-placeholder="true"] {
-        top: 10px !important;
+        top: 9px !important;
+        padding: 0;
     }
 
+    // A line of text is as tall as an input (40px, general/fields.scss): 22px lines with
+    // 8px above and below, and the 1px borders. One-line fields below.
     p {
+        margin: 8px 0;
         font-size: 14px;
+        line-height: 22px;
     }
 
     wprm-code {
@@ -193,7 +434,7 @@
     }
 
     wprm-ingredient {
-        color: #2271b1;
+        color: var(--wprm-admin-accent, #2271b1);
 
         &[removed="1"] {
             color: darkred;
@@ -201,10 +442,103 @@
         }
     }
 
+    // 20px with 9px above and below: 40px as well.
     &.wprm-admin-modal-field-richtext-singleline {
         p {
-            margin: 10px 0;
-            line-height: 16px;
+            margin: 9px 0;
+            line-height: 20px;
         }
+    }
+}
+
+// Under a field in the recipe editor (Toolbar/ToolbarContext.js) the suggestions open over the
+// rows below, so they can take the rows they need instead of scrolling after two.
+.wprm-admin-modal-toolbar-context-at-text .wprm-admin-modal-toolbar-suggest .wprm-admin-modal-toolbar-suggestions {
+    max-height: min(240px, 40vh);
+}
+
+// The compact toolbar at the field, in the windows outside the recipe editor
+// (Toolbar/FieldToolbar.js): just above the field on its right, on the empty end of its label
+// line or over the row above, as a small popover. It takes no room, so nothing moves.
+.wprm-admin-modal-toolbar.wprm-admin-modal-toolbar-at-field {
+    position: absolute;
+    z-index: 20;
+    // Sized by its buttons, not by a container.
+    container-type: normal;
+    box-sizing: border-box;
+    width: max-content;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background-color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+    .wprm-admin-modal-toolbar-buttons {
+        min-height: 0;
+        padding: 2px;
+    }
+
+    .wprm-admin-modal-toolbar-group {
+        gap: 1px;
+        padding: 0 3px;
+
+        &:first-child {
+            padding-left: 0;
+        }
+    }
+
+    .wprm-admin-modal-toolbar-button {
+        min-width: 26px;
+        height: 26px;
+    }
+
+    // Characters (Ω) and More (⋯): symbols, as big as the icons.
+    .wprm-admin-modal-toolbar-menu > .wprm-admin-modal-toolbar-button-text {
+        gap: 3px;
+        padding: 0 5px;
+        font-size: 15px;
+    }
+
+    // Menus open down over the field, from the toolbar's right edge.
+    .wprm-admin-modal-toolbar-popover {
+        top: calc(100% + 4px);
+        bottom: auto;
+        left: auto;
+        right: 0;
+        font-size: 13px;
+    }
+
+    // Headings for a List text item, in a row under the rest of "⋯".
+    .wprm-admin-modal-toolbar-menu-row {
+        display: flex;
+        gap: 2px;
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid #ebebec;
+
+        .wprm-admin-modal-toolbar-button {
+            justify-content: center;
+        }
+    }
+
+    // What belongs to the text at the cursor, like its link, opens at the text
+    // (Toolbar/ToolbarContext.js), placed within the toolbar. Until it is placed it takes no room.
+    .wprm-admin-modal-toolbar-context {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 30;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(560px, calc(100vw - 16px));
+        padding: 4px 8px;
+        border: 1px solid #c3c4c7;
+        border-radius: 4px;
+        background: #fff;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        visibility: hidden;
+    }
+
+    .wprm-admin-modal-toolbar-context-at-text {
+        visibility: visible;
     }
 }

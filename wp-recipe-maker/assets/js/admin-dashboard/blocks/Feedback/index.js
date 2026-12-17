@@ -1,96 +1,62 @@
-import React, { Component, Fragment } from 'react';
-
-import StarRatings from 'react-star-ratings';
+import React, { useState } from 'react';
 
 import '../../../../css/admin/dashboard/feedback.scss';
 
 import Api from 'Shared/Api';
 import { __wprm } from 'Shared/Translations';
 
-import Block from '../../layout/Block';
+const Feedback = () => {
+    const [ rating, setRating ] = useState( 0 );
+    const [ pending, setPending ] = useState( false );
+    const labels = [ __wprm( '1 star' ), __wprm( '2 stars' ), __wprm( '3 stars' ), __wprm( '4 stars' ), __wprm( '5 stars' ) ];
 
-export default class Feedback extends Component {
-    constructor(props) {
-        super(props);
-
-        this.state = {
-            rating: 0,
+    const rate = async ( value ) => {
+        if ( pending ) {
+            return;
         }
-    }
+        setPending( true );
+        if ( await Api.utilities.giveFeedback( value ) ) {
+            setRating( value );
+        }
+        setPending( false );
+    };
 
-    render() {
-        return (
-            <Block
-                title={ __wprm( 'Feedback' ) }
-            >
-                <div className="wprm-admin-dashboard-feedback-container">
-                    {
-                        0 === this.state.rating
-                        &&
-                        <Fragment>
-                            <label>{ __wprm( 'How would you rate WP Recipe Maker?' ) }</label>
-                            <div>
-                                <StarRatings
-                                    rating={ this.state.rating }
-                                    starDimension="25px"
-                                    starSpacing="0"
-                                    starHoverColor="#2271b1"
-                                    changeRating={ ( newRating ) => {
-                                        this.setState({
-                                            rating: newRating,
-                                        }, () => {
-                                            Api.utilities.giveFeedback( newRating );
-                                        });
-                                    } }
-                                    numberOfStars={5}
-                                    name='feedback'
-                                />
-                            </div>
-                        </Fragment>
-                    }
-                    {
-                        0 < this.state.rating
-                        && 3 >= this.state.rating
-                        &&
-                        <Fragment>
-                            <p>Sorry to hear you don't seem to be enjoying WP Recipe Maker as much as we want you to. It would be great if you could provide us with any feedback at all.</p>
-                            <p>Email <a href="mailto:support@bootstrapped.ventures" target="_blank">support@bootstrapped.ventures</a> with any problems, frustrations or suggestions and we'll be happy to help you out! We improve the plugin weekly based on customer feedback, so your thoughts can really make a difference.</p>
-                            <a
-                                className="button button-primary button-compact"
-                                href="mailto:support@bootstrapped.ventures"
-                                target="_blank"
-                            >Contact us now!</a>
-                        </Fragment>
-                    }
-                    {
-                        4 == this.state.rating
-                        &&
-                        <Fragment>
-                            <p>Happy to hear that you do seem to be enjoying WP Recipe Maker! We are aiming to be a 5-star plugin though, so it would be amazing if you could give us any feedback at all on how we can get there for you.</p>
-                            <p>Email <a href="mailto:support@bootstrapped.ventures" target="_blank">support@bootstrapped.ventures</a> with any problems, frustrations or suggestions and we'll be happy to help you out! We improve the plugin weekly based on customer feedback, so your thoughts can really make a difference.</p>
-                            <a
-                                className="button button-primary button-compact"
-                                href="mailto:support@bootstrapped.ventures"
-                                target="_blank"
-                            >Contact us now!</a>
-                        </Fragment>
-                    }
-                    {
-                        5 == this.state.rating
-                        &&
-                        <Fragment>
-                            <p>Very happy to hear you're enjoying WP Recipe Maker!</p>
-                            <p>It would be amazing if you could help spread the word and leave an honest <a href="https://wordpress.org/support/plugin/wp-recipe-maker/reviews/#new-post" target="_blank">review over at wordpress.org</a> for our plugin. This really helps with getting new users, which leads to more customers and more time we can spend improving WPRM.</p>
-                            <a
-                                className="button button-primary button-compact"
-                                href="https://wordpress.org/support/plugin/wp-recipe-maker/reviews/#new-post"
-                                target="_blank"
-                            >Leave a review!</a>
-                            <p>Already left a review? Thanks a lot for taking the time! If you have any further feedback at all, feel free to contact us at <a href="mailto:support@bootstrapped.ventures" target="_blank">support@bootstrapped.ventures</a>. We improve the plugin weekly based on customer feedback, so your thoughts can really make a difference.</p>
-                        </Fragment>
-                    }
+    return (
+        <section className="wprm-home-card wprm-admin-dashboard-feedback-container" aria-labelledby="wprm-feedback-title">
+            <div className="wprm-home-card-header">
+                <h2 id="wprm-feedback-title">{ __wprm( 'Feedback' ) }</h2>
+            </div>
+            <div className="wprm-feedback-body">
+                {
+                    ! rating &&
+                    <>
+                        <p id="wprm-feedback-question">{ __wprm( 'How would you rate WP Recipe Maker?' ) }</p>
+                        <div className="wprm-feedback-stars" role="group" aria-labelledby="wprm-feedback-question" aria-busy={ pending }>
+                            { labels.map( ( label, index ) => (
+                                <button key={ index } type="button" aria-label={ label } title={ label } aria-disabled={ pending } onClick={ () => rate( index + 1 ) }>
+                                    <span className="dashicons dashicons-star-filled" aria-hidden="true" />
+                                </button>
+                            ) ) }
+                        </div>
+                    </>
+                }
+                <div role="status">
+                    { rating > 0 && <p>{ __wprm( 'Thanks for your feedback!' ) }</p> }
+                    { rating > 0 && rating < 5 && <>
+                        <p>{ rating === 4 ? __wprm( 'What would make WP Recipe Maker even better for you?' ) : __wprm( 'What could we improve? Tell us what went wrong or share a suggestion.' ) }</p>
+                        <a className="button button-secondary button-compact" href="mailto:support@bootstrapped.ventures">{ __wprm( 'Contact support' ) }</a>
+                    </> }
+                    { rating === 5 && <>
+                        <p>{ __wprm( 'An honest review helps other recipe creators decide if WP Recipe Maker is right for them.' ) }</p>
+                        <div className="wprm-feedback-actions">
+                            <a className="button button-secondary button-compact" href="https://wordpress.org/support/plugin/wp-recipe-maker/reviews/#new-post" target="_blank" rel="noopener">{ __wprm( 'Review on WordPress.org' ) }</a>
+                            <a href="mailto:support@bootstrapped.ventures">{ __wprm( 'Contact support' ) }</a>
+                        </div>
+                    </> }
                 </div>
-            </Block>
-        );
-    }
-}
+            </div>
+        </section>
+    );
+};
+
+export default Feedback;

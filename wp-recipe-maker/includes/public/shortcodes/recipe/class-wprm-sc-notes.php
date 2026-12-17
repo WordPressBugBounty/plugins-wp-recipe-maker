@@ -45,13 +45,7 @@ class WPRM_SC_Notes extends WPRM_Template_Shortcode {
 			'tips_style' => array(
 				'default' => WPRM_Tip::DEFAULT_STYLE,
 				'type' => 'dropdown',
-				'options' => array(
-					'left-border-straight' => __( 'Left Border Straight', 'wp-recipe-maker' ),
-					'left-border-rounded' => __( 'Left Border Rounded', 'wp-recipe-maker' ),
-					'filled' => __( 'Filled', 'wp-recipe-maker' ),
-					'outline' => __( 'Outline', 'wp-recipe-maker' ),
-					'banner' => __( 'Banner', 'wp-recipe-maker' ),
-				),
+				'options' => WPRM_Tip::get_style_options(),
 			),
 			'tips_default_icon' => array(
 				'default' => WPRM_Tip::DEFAULT_ICON,

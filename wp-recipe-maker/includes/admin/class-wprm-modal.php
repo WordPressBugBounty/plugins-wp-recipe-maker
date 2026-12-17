@@ -37,6 +37,12 @@ class WPRM_Modal {
 	 * @since    8.10.0
 	 */
 	public static function load_public() {
+		// Previews only display a recipe. The original page query may still contain
+		// editable recipes when the admin bar or another integration calls this.
+		if ( WPRM_Preview::is_preview() ) {
+			return;
+		}
+
 		// Change context of modal.
 		self::$context = 'public';
 
@@ -184,6 +190,7 @@ class WPRM_Modal {
 		$empty_list = new WPRM_List_Shell();
 
 		$localize_data = apply_filters( 'wprm_admin_modal_localize', array(
+			'recipe_registry_version' => 1,
 			'idea' => array(
 				'name'              => '',
 				'summary'           => '',
@@ -197,6 +204,18 @@ class WPRM_Modal {
 			'list' => $empty_list->get_data(),
 			'recipe' => $empty_recipe->get_data(),
 			'editor_uid' => 0,
+			'user_id' => get_current_user_id(),
+			// A duplicate keeps the status and owner of the recipe it copies only for a user who
+			// may publish recipes and edit those of others (WPRM_Recipe_Saver::check_status_and_author()).
+			'can_publish_and_edit_others' => self::can_publish_and_edit_others(),
+			'can_create_recipes' => WPRM_Onboarding::can( 'create_recipes' ),
+			'can_view_revisions' => current_user_can( WPRM_Settings::get( 'features_manage_access' ) ),
+			'site_name' => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'preferences' => WPRM_Modal_Preferences::get( get_current_user_id() ),
+			'site_defaults' => WPRM_Modal_Site_Defaults::get(),
+			'can_manage_site_defaults' => current_user_can( 'manage_options' ),
+			// What Checks look at on this site, chosen by administrators.
+			'site_checks' => WPRM_Modal_Checks::get(),
 			'options' => array(
 				'post_status' => self::get_post_status_options(),
 				'post_author' => self::get_post_author_options(),
@@ -209,20 +228,68 @@ class WPRM_Modal {
 				'import_equipment_notes_identifier' => WPRM_Settings::get( 'import_equipment_notes_identifier' ),
 				'import_equipment_notes_remove_identifier' => WPRM_Settings::get( 'import_equipment_notes_remove_identifier' ),
 				'import_instructions_split' => WPRM_Settings::get( 'import_instructions_split' ),
+				// What the ingredient parser splits a line with, for the entry line to find the name in it.
+				'import_units' => array_values( array_map( 'strval', (array) WPRM_Settings::get( 'import_units' ) ) ),
+				'import_range_keyword' => (string) WPRM_Settings::get( 'import_range_keyword' ),
+				'import_notes_identifier' => WPRM_Settings::get( 'import_notes_identifier' ),
 			),
 			'multilingual' => WPRM_Compatibility::multilingual(),
 			'categories' => self::get_categories(),
 			'custom_fields' => false,
 			'nutrition' => WPRM_Nutrition::get_fields(),
+			'date' => self::get_date_settings(),
 			'unit_conversion' => false,
 			'notices' => WPRM_Notices::get_notices(),
 			'images' => array(
 				'video' => includes_url( 'images/media/video.png' ),
 			),
 			'icons' => WPRM_Icon::get_all(),
+			// How a tip with default options looks with the site's default templates.
+			'tip_defaults' => WPRM_Tip::get_template_defaults(),
+			// The same for a tip in the recipe's notes, from the templates' Notes block.
+			'tip_defaults_notes' => WPRM_Tip::get_template_defaults( 'wprm-recipe-notes' ),
 		) );
 
 		wp_localize_script( 'wprm-shared', 'wprm_admin_modal', $localize_data );
+	}
+
+	/**
+	 * How the site writes a date, for dates the editor shows itself (assets/js/shared/dates.js).
+	 *
+	 * @since 20.0.0
+	 * @return array format, timezone (the site's time zone: a name like Europe/Brussels, or an offset
+	 *               like +02:00), offset (seconds from UTC now, for a browser that can't use the
+	 *               name), months, monthsShort, weekdays and weekdaysShort (Sunday first) in the
+	 *               site's language.
+	 */
+	public static function get_date_settings() {
+		global $wp_locale;
+
+		$settings = array(
+			'format' => get_option( 'date_format' ),
+			'timezone' => wp_timezone_string(),
+			'offset' => wp_timezone()->getOffset( new DateTime( 'now' ) ),
+			'months' => array(),
+			'monthsShort' => array(),
+			'weekdays' => array(),
+			'weekdaysShort' => array(),
+		);
+
+		if ( $wp_locale ) {
+			for ( $month = 1; $month <= 12; $month++ ) {
+				$name = $wp_locale->get_month( $month );
+				$settings['months'][] = $name;
+				$settings['monthsShort'][] = $wp_locale->get_month_abbrev( $name );
+			}
+
+			for ( $day = 0; $day <= 6; $day++ ) {
+				$name = $wp_locale->get_weekday( $day );
+				$settings['weekdays'][] = $name;
+				$settings['weekdaysShort'][] = $wp_locale->get_weekday_abbrev( $name );
+			}
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -271,6 +338,8 @@ class WPRM_Modal {
 				'total_terms' => intval( $total_terms ),
 				'all_terms_loaded' => intval( $total_terms ) <= $preload_limit,
 				'creatable' => true,
+				// Renaming a term changes it for every recipe: only for who may edit the taxonomy's terms.
+				'can_rename' => self::can_rename_terms( $wprm_taxonomy ),
 			);
 
 			// Add optional help text.
@@ -284,6 +353,7 @@ class WPRM_Modal {
 				case 'suitablefordiet':
 					$categories[ $wprm_key ]['help'] = __( 'Used in the recipe metadata. This is a restricted list of diets whose label can be changed on the Manage > Recipe Fields page.', 'wp-recipe-maker' );
 					$categories[ $wprm_key ]['creatable'] = false;
+					$categories[ $wprm_key ]['can_rename'] = false;
 					break;
 				case 'keyword':
 					$categories[ $wprm_key ]['help'] = __( 'Used in the recipe metadata. Should describe the recipe, but not fit in "Courses" or "Cuisines". Examples: summer, quick, nutmeg crust', 'wp-recipe-maker' );
@@ -292,6 +362,29 @@ class WPRM_Modal {
 		}
 
 		return $categories;
+	}
+
+	/**
+	 * Whether the current user may rename the terms of a recipe taxonomy.
+	 *
+	 * @since    20.0.0
+	 * @param    string $taxonomy Taxonomy name.
+	 * @return   bool
+	 */
+	private static function can_rename_terms( $taxonomy ) {
+		$taxonomy_object = get_taxonomy( $taxonomy );
+
+		return $taxonomy_object && current_user_can( $taxonomy_object->cap->edit_terms );
+	}
+
+	/**
+	 * Whether the current user may publish recipes and edit those of other users.
+	 *
+	 * @since    20.0.0
+	 */
+	private static function can_publish_and_edit_others() {
+		$post_type = get_post_type_object( WPRM_POST_TYPE );
+		return $post_type && current_user_can( $post_type->cap->publish_posts ) && current_user_can( $post_type->cap->edit_others_posts );
 	}
 
 	/**
@@ -363,7 +456,7 @@ class WPRM_Modal {
 	 */
 	public static function get_author_options() {
 		$labels = array(
-			'disabled' => __( "Don't show", 'wp-recipe-maker' ),
+			'disabled' => __( 'Hide on recipe card', 'wp-recipe-maker' ),
 			'post_author' => __( 'Name of post author', 'wp-recipe-maker' ),
 			'custom' => __( 'Custom author name', 'wp-recipe-maker' ),
 			'same' => __( 'Same author for every recipe', 'wp-recipe-maker' ),

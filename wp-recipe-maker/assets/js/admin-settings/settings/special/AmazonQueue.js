@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import ApiWrapper from '../../../shared/ApiWrapper';
+import { alertDialog, confirmDialog } from '../../../shared/DialogRequest';
+import { __wprm } from '../../../shared/Translations';
 
 const getQueueEndpoint = () => {
     if ( 'object' === typeof window.wprmp_admin && window.wprmp_admin.endpoints && window.wprmp_admin.endpoints.amazon ) {
@@ -51,7 +53,10 @@ const AmazonQueue = (props) => {
 
     const canManageQueue = () => {
         if ( props.settingsChanged ) {
-            alert('Please save or cancel your settings changes before managing the Amazon queue.');
+            alertDialog( {
+                title: __wprm( 'Save your changes first' ),
+                message: __wprm( 'Save or cancel your settings changes before managing the Amazon queue.' ),
+            } );
             return false;
         }
 
@@ -83,8 +88,17 @@ const AmazonQueue = (props) => {
         runAction('resume', `${endpoint}/resume`);
     };
 
-    const clearQueue = () => {
-        if ( ! confirm('Clear all queued Amazon product update batches?') ) {
+    const clearQueue = async () => {
+        if ( ! canManageQueue() ) {
+            return;
+        }
+
+        if ( ! await confirmDialog( {
+            title: __wprm( 'Clear the queue?' ),
+            message: __wprm( 'All queued Amazon product update batches are removed.' ),
+            confirmLabel: __wprm( 'Clear queue' ),
+            destructive: true,
+        } ) ) {
             return;
         }
 

@@ -45,6 +45,14 @@ class WPRM_Changelog {
 			// Add/sanitize meta.
 			$sanitized_meta = array();
 
+			// Where the change came from, like an ability used by an AI agent.
+			if ( isset( $data['source'] ) && is_string( $data['source'] ) && '' !== $data['source'] ) {
+				$sanitized_meta['source'] = sanitize_key( $data['source'] );
+			}
+			if ( isset( $data['ability'] ) && is_string( $data['ability'] ) && '' !== $data['ability'] ) {
+				$sanitized_meta['ability'] = sanitize_text_field( $data['ability'] );
+			}
+
 			switch ( $type ) {
 				case 'recipe_trashed':
 					if ( isset( $data['previous_status'] ) ) {

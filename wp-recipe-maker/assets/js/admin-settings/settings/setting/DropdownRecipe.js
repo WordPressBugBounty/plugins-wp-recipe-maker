@@ -35,6 +35,7 @@ export default class SettingDropdownRecipe extends Component {
         return (
             <div className="wprm-main-container-preview-recipe">
                 <AsyncSelect
+                    classNamePrefix="wprm-sp-rs"
                     placeholder="Select or start typing to search for a recipe"
                     value={ isDemoRecipe ? options[0] : this.props.value }
                     onChange={this.props.onValueChange}

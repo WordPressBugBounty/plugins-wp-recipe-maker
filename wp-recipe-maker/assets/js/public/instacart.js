@@ -1,3 +1,6 @@
+import { __wprm } from '../shared/Translations';
+import { visitorNotice } from '../shared/VisitorDialog';
+
 window.WPRecipeMaker = typeof window.WPRecipeMaker === "undefined" ? {} : window.WPRecipeMaker;
 
 // Source: https://docs.instacart.com/developer_platform_api.
@@ -10,6 +13,17 @@ window.WPRecipeMaker.instacart = {
 					WPRecipeMaker.instacart.onClickButton( target, e );
 				}
 	        }, false );
+
+			// It's a div with role="button": Enter and Space press it, like a real button.
+			document.addEventListener( 'keydown', function(e) {
+				if ( 'Enter' !== e.key && ' ' !== e.key ) {
+					return;
+				}
+				const target = e.target.closest ? e.target.closest( '.wprm-recipe-shop-instacart' ) : false;
+				if ( target && target === e.target ) {
+					WPRecipeMaker.instacart.onClickButton( target, e );
+				}
+			}, false );
 
         // Javascript is loaded, so make sure to show buttons.
         WPRecipeMaker.instacart.show();
@@ -38,8 +52,8 @@ window.WPRecipeMaker.instacart = {
             // Open window immediately on click to prevent popup blocking.
             const newWindow = window.open('about:blank', '_blank');
 
-            // Add loading message with some basic styling
-            newWindow.document.write(`
+            // Add loading message with some basic styling (a refused tab: the page itself goes to Instacart).
+            if ( newWindow ) newWindow.document.write(`
                 <html>
                     <head>
                         <title>Loading Instacart...</title>
@@ -64,48 +78,38 @@ window.WPRecipeMaker.instacart = {
                 </html>
             `);
 
+            // Something failed: close the waiting tab and say so on this page.
+            const failed = () => {
+                el.classList.remove( 'wprm-recipe-shop-instacart-loading' );
+                if ( newWindow && ! newWindow.closed ) {
+                    newWindow.close();
+                }
+                visitorNotice( __wprm( 'Something went wrong. Please try again later.' ) );
+            };
+
             window.WPRecipeMaker.manager.getRecipe( recipeId ).then( ( recipe ) => {
-                if ( recipe ) {
+                if ( ! recipe ) {
+                    failed();
+                } else {
                     const servingsSystemCombination = '' + recipe.data.currentServingsParsed + '-' + recipe.data.currentSystem;
-                    let ingredients = [];
-
-                    // Get the ingredients.
-                    if ( window.WPRecipeMaker.hasOwnProperty( 'managerPremiumIngredients' ) ) {
-                        // Get current ingredients, maybe in a different system and after adjusting servings.
-                        const currentIngredients = window.WPRecipeMaker.managerPremiumIngredients.getCurrentIngredients( recipe );
-                        const currentSystemIngredients = currentIngredients.map( ingredient => ingredient[`unit-system-${ recipe.data.currentSystem }`] );
-
-                        for ( let ingredient of currentSystemIngredients ) {
-                            ingredients.push( {
-                                name: ingredient.name,
-                                quantity: ingredient.amountParsed,
-                                unit: ingredient.unit,
-                            } );
-                        }
-                    } else {
-                        for ( let ingredient of recipe.data.ingredients ) {
-                            ingredients.push( {
-                                name: ingredient.name,
-                                quantity: ingredient.amount,
-                                unit: ingredient.unit,
-                            } );
-                        }
+                    const data = { recipeId, servingsSystemCombination };
+                    const card = el.closest( '[data-wprm-public-post]' );
+                    const publicPost = card ? card.dataset.wprmPublicPost : recipe.data.public_render_context?.wprm_public_post;
+                    if ( publicPost ) {
+                        data.public_render_context = { wprm_public_post: publicPost };
                     }
 
-                    let data = {
-                        recipeId,
-                        title: recipe.data.name,
-                        image_url: recipe.data.image_url,
-                        ingredients,
-                        servingsSystemCombination,
+                    const headers = {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
                     };
+                    if ( 0 < parseInt( wprm_public.user ) ) {
+                        headers['X-WP-Nonce'] = wprm_public.api_nonce;
+                    }
 
                     fetch( `${wprm_public.endpoints.integrations}/instacart`, {
                         method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                        },
+                        headers,
                         credentials: 'same-origin',
                         body: JSON.stringify( { data } ),
                     } ).then( ( response ) => {
@@ -115,18 +119,25 @@ window.WPRecipeMaker.instacart = {
                             return false;
                         }
                     } ).then( ( link ) => {
+                        if ( ! link ) {
+                            failed();
+                            return;
+                        }
+
                         // Remove loading class.
                         el.classList.remove( 'wprm-recipe-shop-instacart-loading' );
+                        visitorNotice( '' );
 
-                        // Open link in new tab.
-                        if ( link ) {
+                        // Open link in new tab. A refused tab: this page goes to Instacart. A tab the
+                        // visitor closed while waiting: they changed their mind, stay here.
+                        if ( ! newWindow ) {
+                            window.location.href = link;
+                        } else if ( ! newWindow.closed ) {
                             newWindow.location.href = link;
-                        } else {
-                            alert( 'Something went wrong. Please try again later.' );
                         }
-                    } );
+                    } ).catch( failed );
                 }
-            } );
+            } ).catch( failed );
         }
     },
 };

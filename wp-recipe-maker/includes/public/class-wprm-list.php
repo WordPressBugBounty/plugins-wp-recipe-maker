@@ -38,6 +38,24 @@ class WPRM_List {
 	private $meta = false;
 
 	/**
+	 * Fields whose stored value could not be read, as field => reason.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array    $meta_issues Unreadable fields.
+	 */
+	private $meta_issues = array();
+
+	/**
+	 * Parsed list items, false when not read yet.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array|false    $items Stored list items.
+	 */
+	private $stored_items = false;
+
+	/**
 	 * Get new list object from associated post.
 	 *
 	 * @since   9.0.0
@@ -90,11 +108,18 @@ class WPRM_List {
 		$list['nbr_items_internal'] = $this->nbr_items_internal();
 		$list['nbr_items_external'] = $this->nbr_items_external();
 
-		// Parent Post.
+		// Items whose recipe or post was deleted or is in the trash: their IDs only (each once),
+		// never a title, and how many items point at them (an item in the list twice counts twice).
+		$list['missing_item_ids'] = WPRM_List_Missing_Items::for_list( $this->id() );
+		$list['missing_items'] = WPRM_List_Missing_Items::count_for_list( $this->id() );
+
+		// Parent Post, as far as the current user may read it.
+		$parent = WPRM_Recipe_Manager::get_parent_post_manage_data( $this->parent_post_id() );
 		$list['parent_post_id'] = $this->parent_post_id();
-		$list['parent_post'] = $this->parent_post();
-		$list['parent_post_url'] = $this->parent_url();
-		$list['parent_post_edit_url'] = $this->parent_edit_url();
+		$list['parent_post'] = $parent['parent_post'];
+		$list['parent_post_url'] = $parent['parent_post_url'];
+		$list['parent_post_edit_url'] = $parent['parent_post_edit_url'];
+		$list['parent_post_hidden'] = $parent['parent_post_hidden'];
 
 		return apply_filters( 'wprm_list_manage_data', $list, $this );
 	}
@@ -125,14 +150,69 @@ class WPRM_List {
 	 * @param	mixed $maybe_serialized Potentially serialized data.
 	 */
 	public function unserialize( $maybe_serialized ) {
-		$unserialized = @maybe_unserialize( $maybe_serialized );
+		if ( ! is_serialized( $maybe_serialized ) ) {
+			return $maybe_serialized;
+		}
+
+		// Never instantiate objects from stored values.
+		$unserialized = @unserialize( trim( $maybe_serialized ), array( 'allowed_classes' => false ) );
 
 		if ( false === $unserialized ) {
 			$maybe_serialized = preg_replace('/\s+/', ' ', $maybe_serialized );
-			$unserialized = unserialize( preg_replace_callback( '!s:(\d+):"(.*?)";!', array( $this, 'regex_replace_serialize' ), $maybe_serialized ) );
+			$unserialized = @unserialize( preg_replace_callback( '!s:(\d+):"(.*?)";!', array( $this, 'regex_replace_serialize' ), $maybe_serialized ), array( 'allowed_classes' => false ) );
 		}
 
 		return $unserialized;
+	}
+
+	/**
+	 * Fields whose stored value could not be read.
+	 *
+	 * @since    20.0.0
+	 * @return   array Reason by field, like array( 'items' => 'malformed' ).
+	 */
+	public function meta_issues() {
+		$this->stored_items();
+		return $this->meta_issues;
+	}
+
+	/**
+	 * Whether the stored value of a field could not be read.
+	 * Saving that field would replace the stored value, which might still be repaired by hand.
+	 *
+	 * @since    20.0.0
+	 * @param    string $field Field, only items for now.
+	 * @return   bool
+	 */
+	public function has_unrecoverable_meta( $field ) {
+		return isset( $this->meta_issues()[ $field ] );
+	}
+
+	/**
+	 * Read the stored list items from the raw meta row, once.
+	 *
+	 * @since    20.0.0
+	 * @return   array
+	 */
+	private function stored_items() {
+		if ( false === $this->stored_items ) {
+			$this->meta( 'wprm_items', null );
+			$raw = isset( $this->meta['wprm_items'][0] ) ? $this->meta['wprm_items'][0] : null;
+
+			$issue = null;
+			// Lists are saved without storage entities, so their text is used as stored.
+			$this->stored_items = WPRM_Meta_Storage::read_array( $raw, 'list_items', $issue, array( 'decode' => false ) );
+
+			if ( $issue ) {
+				WPRM_Meta_Storage::log_issue( $this->id(), 'items', $issue );
+
+				if ( 'unrecoverable' === $issue['status'] ) {
+					$this->meta_issues['items'] = $issue['reason'];
+				}
+			}
+		}
+
+		return $this->stored_items;
 	}
 
 	/**
@@ -251,13 +331,7 @@ class WPRM_List {
 	 * @since	9.0.0
 	 */
 	public function items() {
-		$items_array = self::unserialize( $this->meta( 'wprm_items', array() ) );
-
-		if ( ! is_array( $items_array ) ) {
-			$items_array = array();
-		}
-
-		$items_array = array_values( $items_array );
+		$items_array = array_values( $this->stored_items() );
 
 		// Make sure each item has a unique ID.
 		$uid = 0;

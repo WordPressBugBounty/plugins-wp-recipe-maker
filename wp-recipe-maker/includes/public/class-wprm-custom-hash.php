@@ -44,7 +44,7 @@ class WPRM_Custom_Hash {
 	public static function init() {
 		add_filter( 'wprm_recipe_snippet_shortcode_output', array( __CLASS__, 'snippet_shortcode' ), 10, 3 );
 
-		add_filter( 'wprm_recipe_shortcode_output', array( __CLASS__, 'recipe_shortcode' ), 99, 2 );
+		add_filter( 'wprm_recipe_shortcode_output', array( __CLASS__, 'recipe_shortcode' ), 99, 4 );
 		add_filter( 'wprm_recipe_video_shortcode', array( __CLASS__, 'video_shortcode' ), 10, 3 );
 	}
 
@@ -103,10 +103,13 @@ class WPRM_Custom_Hash {
 	 * @since    7.3.0
 	 * @param	 mixed $output Current output.
 	 * @param	 mixed $recipe Recipe being output.
+	 * @param	 mixed $type Type of recipe output.
+	 * @param	 mixed $recipe_template Slug of the template used for the output.
 	 */
-	public static function recipe_shortcode( $output, $recipe ) {
+	public static function recipe_shortcode( $output, $recipe, $type = '', $recipe_template = '' ) {
 		if ( WPRM_Settings::get( 'jump_to_recipe_use_custom_hash' ) ) {
-			if ( $recipe ) {
+			// A snippet output through the recipe shortcode is not the recipe card the jump link should land on.
+			if ( $recipe && ! self::is_snippet_template( $recipe_template ) ) {
 				if ( false === self::$custom_hash_recipe_id ) {
 					self::$custom_hash_recipe_id = $recipe->id();
 				}
@@ -114,6 +117,7 @@ class WPRM_Custom_Hash {
 				if ( self::$custom_hash_recipe_id === $recipe->id() ) {
 					$recipe_hash = self::get_hash();
 
+					// Repeats of this anchor within one piece of content are removed again by WPRM_Unique_Ids.
 					if ( $recipe_hash ) {
 						$output = '<div id="' . $recipe_hash . '"></div>' . $output;
 					}
@@ -134,7 +138,8 @@ class WPRM_Custom_Hash {
 	 */
 	public static function video_shortcode( $output, $atts, $recipe ) {
 		if ( WPRM_Settings::get( 'jump_to_video_use_custom_hash' ) ) {
-			if ( $recipe ) {
+			// No anchor when there is no video to jump to.
+			if ( $recipe && $output ) {
 				if ( false === self::$custom_video_hash_recipe_id ) {
 					self::$custom_video_hash_recipe_id = $recipe->id();
 				}
@@ -142,6 +147,7 @@ class WPRM_Custom_Hash {
 				if ( self::$custom_video_hash_recipe_id === $recipe->id() ) {
 					$video_hash = self::get_video_hash();
 
+					// Repeats of this anchor within one piece of content are removed again by WPRM_Unique_Ids.
 					if ( $video_hash ) {
 						$output = '<div id="' . $video_hash . '"></div>' . $output;
 					}
@@ -150,6 +156,16 @@ class WPRM_Custom_Hash {
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Check if a template slug refers to a snippet template.
+	 *
+	 * @since    10.9.2
+	 * @param	 mixed $template Template slug to check.
+	 */
+	public static function is_snippet_template( $template ) {
+		return is_string( $template ) && 'snippet-' === substr( trim( $template ), 0, 8 );
 	}
 
 	/**

@@ -24,15 +24,5 @@ $template_mode = array(
 			'button' => __( 'Learn more in the Migration Guide', 'wp-recipe-maker' ),
 			'link' => 'https://help.bootstrapped.ventures/article/111-migrating-from-legacy-to-modern-mode',
 		),
-		array(
-			'id' => 'recipe_template_mode',
-			'name' => __( 'Template Mode', 'wp-recipe-maker' ),
-			'type' => 'dropdown',
-			'options' => array(
-				'legacy' => __( 'Legacy', 'wp-recipe-maker' ),
-				'modern' => __( 'Modern', 'wp-recipe-maker' ),
-			),
-			'default' => 'modern',
-		),
 	),
 );

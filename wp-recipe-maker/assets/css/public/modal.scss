@@ -83,12 +83,32 @@ html body.wprm-popup-modal-open {
         background: transparent;
         border: 0;
         cursor: pointer;
-        width: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: auto;
+        height: auto;
+        min-width: 24px;
+        min-height: 24px;
+        padding: 0;
 
-        &:before {
-            content: "\2715";
+        // Center the cross independently of the theme font's baseline.
+        &::before {
+            $cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='black' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E");
+            content: "";
             color: var( --wprm-popup-title );
             font-size: var( --wprm-popup-font-size );
+            width: 1em;
+            height: 1em;
+            background-color: currentColor;
+            -webkit-mask: $cross center / contain no-repeat;
+            mask: $cross center / contain no-repeat;
+
+            @media (forced-colors: active) {
+                forced-color-adjust: none;
+                background-color: ButtonText;
+            }
         }
     }
 }

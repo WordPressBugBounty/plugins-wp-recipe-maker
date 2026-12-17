@@ -31,12 +31,34 @@ class WPRM_SC_Media_Toggle extends WPRM_Template_Shortcode {
 				'options' => array(
 					'buttons' => __( 'Buttons', 'wp-recipe-maker' ),
 					'switch' => __( 'Switch', 'wp-recipe-maker' ),
+					'text' => __( 'Text Link', 'wp-recipe-maker' ),
 				),
 			),
 			'text_style' => array(
 				'default' => 'normal',
 				'type' => 'dropdown',
 				'options' => 'text_styles',
+			),
+			'text_color' => array(
+				'default' => '',
+				'type' => 'color',
+				'help' => 'Leave empty to use the surrounding text color.',
+				'dependency' => array(
+					'id' => 'toggle_style',
+					'value' => 'text',
+				),
+			),
+			'text_decoration' => array(
+				'default' => 'underline',
+				'type' => 'dropdown',
+				'options' => array(
+					'underline' => 'Underline',
+					'none' => 'None',
+				),
+				'dependency' => array(
+					'id' => 'toggle_style',
+					'value' => 'text',
+				),
 			),
 			'button_background' => array(
 				'default' => '#ffffff',
@@ -154,7 +176,9 @@ class WPRM_SC_Media_Toggle extends WPRM_Template_Shortcode {
 			'on_text' => array(
 				'default' => '',
 				'type' => 'text',
+				'help' => 'For the text link style, the off text is shown while media is visible and the on text while it is hidden. Defaults to "Hide images" and "Show images".',
 			),
+			'visibility' => WPRM_Shortcode_Reusable_Control_Options::get_visibility_att(),
 		);
 		parent::init();
 	}
@@ -194,6 +218,10 @@ class WPRM_SC_Media_Toggle extends WPRM_Template_Shortcode {
 			'wprm-block-text-' . $atts['text_style'],
 		);
 
+		// Optional width visibility.
+		$visibility_class = WPRM_Shortcode_Reusable_Control_Options::get_visibility_class( isset( $atts['visibility'] ) ? $atts['visibility'] : 'all' );
+		if ( $visibility_class ) { $classes[] = $visibility_class; }
+
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
@@ -210,6 +238,10 @@ class WPRM_SC_Media_Toggle extends WPRM_Template_Shortcode {
 			$switch = self::get_switch( $recipe, $atts );
 			$style = $switch['style'];
 			$toggle_output = $switch['output'];
+		} elseif ( 'text' === $atts['toggle_style'] ) {
+			$text = self::get_text( $recipe, $atts );
+			$style = $text['style'];
+			$toggle_output = $text['output'];
 		}
 
 		// Output.
@@ -276,6 +308,42 @@ class WPRM_SC_Media_Toggle extends WPRM_Template_Shortcode {
 		return array(
 			'style' => $style,
 			'output' => $buttons_output,
+		);
+	}
+
+	/**
+	 * Get the text link style for the toggle: a single button that shows the next action.
+	 * Both texts are output so the media toggle script can switch between them without knowing the labels.
+	 *
+	 * @since	20.0.0
+	 * @param	object $recipe Recipe to get the toggle for.
+	 * @param	array $atts Options passed along with the shortcode.
+	 */
+	public static function get_text( $recipe, $atts ) {
+		$style = '';
+
+		$color = isset( $atts['text_color'] ) && '' !== trim( $atts['text_color'] ) ? WPRM_Shortcode_Reusable_Control_Options::sanitize_color( $atts['text_color'] ) : false;
+		if ( false !== $color ) {
+			$style .= '--wprm-media-toggle-text-color: ' . $color . ';';
+		}
+
+		$decoration = isset( $atts['text_decoration'] ) && 'none' === $atts['text_decoration'] ? 'none' : 'underline';
+
+		// Text for the action to hide the media (shown while visible) and to show it (shown while hidden).
+		$hide_text = trim( $atts['off_text'] ) ? WPRM_Shortcode_Helper::sanitize_html( WPRM_i18n::maybe_translate( $atts['off_text'] ) ) : esc_html( __( 'Hide images', 'wp-recipe-maker' ) );
+		$show_text = trim( $atts['on_text'] ) ? WPRM_Shortcode_Helper::sanitize_html( WPRM_i18n::maybe_translate( $atts['on_text'] ) ) : esc_html( __( 'Show images', 'wp-recipe-maker' ) );
+
+		// Starting state, kept in sync by the media toggle script.
+		$state = 'off' === WPRM_Settings::get( 'instruction_media_toggle_default' ) ? 'off' : 'on';
+
+		$output = '<button type="button" class="wprm-recipe-media-toggle-text wprm-toggle wprm-toggle-text-decoration-' . esc_attr( $decoration ) . '" data-state="' . esc_attr( $state ) . '" data-recipe="' . esc_attr( $recipe->id() ) . '">';
+		$output .= '<span class="wprm-recipe-media-toggle-text-hide"' . ( 'on' === $state ? '' : ' hidden' ) . '>' . $hide_text . '</span>';
+		$output .= '<span class="wprm-recipe-media-toggle-text-show"' . ( 'off' === $state ? '' : ' hidden' ) . '>' . $show_text . '</span>';
+		$output .= '</button>';
+
+		return array(
+			'style' => $style,
+			'output' => $output,
 		);
 	}
 

@@ -8,17 +8,13 @@
  * @package    WP_Recipe_Maker
  * @subpackage WP_Recipe_Maker/templates/admin/menu/tools
  */
-?>
 
-<div class="wrap wprm-tools">
-	<h2><?php esc_html_e( 'Fix Comment Ratings', 'wp-recipe-maker' ); ?></h2>
-	<?php
-	// translators: %d: number of ratings left to search through.
-	printf( esc_html( _n( 'Searching %d rating', 'Searching %d ratings', count( $ratings ), 'wp-recipe-maker' ) ), count( $ratings ) );
-	?>.
-	<?php
-	$progress_bar_type = 'tools';
-	include WPRM_DIR . 'templates/admin/progress-bar.php';
-	?>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wprm_finding_ratings' ) ); ?>" id="wprm-tools-finished"><?php esc_html_e( 'Finished succesfully. Use the "Find Ratings" tool to clear any rating caches.', 'wp-recipe-maker' ); ?></a>
-</div>
+$tool_title = __( 'Fix comment ratings', 'wp-recipe-maker' );
+$tool_description = __( 'Permanently delete ratings whose comments no longer exist. Afterwards, run Find recipe ratings to rebuild the rating cache.', 'wp-recipe-maker' );
+$total = count( $ratings );
+// translators: %d: number of items in this run.
+$scope = sprintf( _n( '%d comment rating', '%d comment ratings', $total, 'wp-recipe-maker' ), $total );
+$start_label = __( 'Remove orphaned ratings', 'wp-recipe-maker' );
+$next_page = 'wprm_finding_ratings';
+$next_label = __( 'Find recipe ratings', 'wp-recipe-maker' );
+include __DIR__ . '/task.php';

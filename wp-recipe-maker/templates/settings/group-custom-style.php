@@ -194,5 +194,107 @@ $custom_style = array(
 				'value' => true,
 			),
 		),
+		array(
+			'name' => __( 'Kitchen Timers', 'wp-recipe-maker' ),
+			'description' => __( 'Timers that visitors start from the recipe or Cook Mode. They use the Popup Modal colors unless you pick their own here.', 'wp-recipe-maker' ),
+			'required' => 'premium',
+			'settings' => array(
+				array(
+					'id' => 'timer_show_clock_icon',
+					'name' => __( 'Show clock icon next to timer links', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => true,
+				),
+				array(
+					'id' => 'timer_position',
+					'name' => __( 'Position', 'wp-recipe-maker' ),
+					'description' => __( 'Corner of the screen for the timers on larger screens. On phones they sit at the bottom of the screen.', 'wp-recipe-maker' ),
+					'type' => 'dropdown',
+					'options' => array(
+						'right' => __( 'Bottom right', 'wp-recipe-maker' ),
+						'left' => __( 'Bottom left', 'wp-recipe-maker' ),
+					),
+					'default' => 'right',
+				),
+				array(
+					'id' => 'timer_offset',
+					'name' => __( 'Space Below', 'wp-recipe-maker' ),
+					'description' => __( 'Raise the timers above a sticky bar of your site, like an ad or cookie bar.', 'wp-recipe-maker' ),
+					'type' => 'number',
+					'suffix' => 'px',
+					'default' => '16',
+				),
+				array(
+					'id' => 'timer_own_colors',
+					'name' => __( 'Own Timer Colors', 'wp-recipe-maker' ),
+					'description' => __( 'Off: the timers use the Popup Modal background, text and accent colors.', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => false,
+					'dependency' => array(
+						'id' => 'features_custom_style',
+						'value' => true,
+					),
+				),
+				array(
+					'id' => 'timer_background_color',
+					'name' => __( 'Background Color', 'wp-recipe-maker' ),
+					'type' => 'color',
+					'default' => '#ffffff',
+					'dependency' => array(
+						array(
+							'id' => 'features_custom_style',
+							'value' => true,
+						),
+						array(
+							'id' => 'timer_own_colors',
+							'value' => true,
+						),
+					),
+				),
+				array(
+					'id' => 'timer_text_color',
+					'name' => __( 'Text Color', 'wp-recipe-maker' ),
+					'type' => 'color',
+					'default' => '#444444',
+					'dependency' => array(
+						array(
+							'id' => 'features_custom_style',
+							'value' => true,
+						),
+						array(
+							'id' => 'timer_own_colors',
+							'value' => true,
+						),
+					),
+				),
+				array(
+					'id' => 'timer_accent_color',
+					'name' => __( 'Accent Color', 'wp-recipe-maker' ),
+					'type' => 'color',
+					'default' => '#747B2D',
+					'dependency' => array(
+						array(
+							'id' => 'features_custom_style',
+							'value' => true,
+						),
+						array(
+							'id' => 'timer_own_colors',
+							'value' => true,
+						),
+					),
+				),
+				array(
+					'id' => 'timer_ready_color',
+					'name' => __( 'Ready Color', 'wp-recipe-maker' ),
+					'description' => __( 'Shows when a timer is done, with white text on it.', 'wp-recipe-maker' ),
+					'type' => 'color',
+					'default' => '#B93A0F',
+					'dependency' => array(
+						'id' => 'features_custom_style',
+						'value' => true,
+					),
+				),
+			),
+		),
 	),
 );

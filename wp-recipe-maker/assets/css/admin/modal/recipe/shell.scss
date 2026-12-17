@@ -1,0 +1,2226 @@
+// The recipe editor shell (docs/plans/20.0.0-recipe-modal.md, section 5).
+// Written on custom properties so the editor can be themed or hosted outside wp-admin later.
+
+// Secondary dialogs share the recipe class. Only the editor itself gets the
+// full window size, including when opened from a roundup list.
+.wprm-admin-modal-recipe:has(> .wprm-recipe-editor) {
+    height: 95%;
+
+    @media screen and (min-width: 1440px) {
+        max-width: 1400px;
+    }
+}
+
+// Also for windows in the editor's dialog frame (general/frame.scss) and for the small
+// confirm, alert and prompt dialogs (general/dialog.scss), which are outside it.
+.wprm-recipe-editor,
+.wprm-admin-modal-frame,
+.wprm-dialog {
+    --wprm-modal-color-text: #1e1e1e;
+    --wprm-modal-color-muted: #646970;
+    --wprm-modal-color-border: #dcdcde;
+    --wprm-modal-color-border-light: #f0f0f1;
+    --wprm-modal-color-surface: #fff;
+    --wprm-modal-color-subtle: #f6f7f7;
+    --wprm-modal-color-accent: var(--wprm-admin-accent, #2271b1);
+    --wprm-modal-color-accent-dark: var(--wprm-admin-accent-dark, #135e96);
+    --wprm-modal-color-accent-light: color-mix(in srgb, var(--wprm-modal-color-accent) 10%, #fff);
+    --wprm-modal-color-warning: #8b0000;
+    --wprm-modal-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --wprm-modal-radius: 4px;
+    --wprm-modal-space-1: 4px;
+    --wprm-modal-space-2: 8px;
+    --wprm-modal-space-3: 12px;
+    --wprm-modal-space-4: 16px;
+    --wprm-modal-space-5: 24px;
+}
+
+.wprm-recipe-editor {
+    --wprm-modal-rail-width: 220px;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    color: var(--wprm-modal-color-text);
+    font-family: var(--wprm-modal-font);
+
+    .button-link {
+        color: var(--wprm-modal-color-accent);
+        cursor: pointer;
+    }
+
+    // WordPress 7.2's admin colour scheme draws links, and link buttons with
+    // focus, in its own blue. Keep them in the editor's accent, kept at low
+    // specificity so a part of the editor can still give its links a colour.
+    :where(a:not(.button)),
+    .button-link:focus {
+        color: var(--wprm-modal-color-accent);
+    }
+
+    :where(a:not(.button)):hover,
+    :where(a:not(.button)):active,
+    .button-link:hover,
+    .button-link:active {
+        color: var(--wprm-modal-color-accent-dark);
+    }
+}
+
+// Top bar.
+.wprm-recipe-editor-topbar {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    padding: var(--wprm-modal-space-3) var(--wprm-modal-space-5);
+    border-bottom: 1px solid var(--wprm-modal-color-border);
+    background: var(--wprm-modal-color-surface);
+    border-radius: var(--wprm-modal-radius) var(--wprm-modal-radius) 0 0;
+}
+
+.wprm-recipe-editor-title {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    min-width: 0;
+
+    h2 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.wprm-recipe-editor-chip {
+    flex: none;
+    padding: 2px var(--wprm-modal-space-2);
+    border-radius: 999px;
+    background: var(--wprm-modal-color-subtle);
+    border: 1px solid var(--wprm-modal-color-border);
+    font-size: 12px;
+    color: var(--wprm-modal-color-muted);
+}
+
+// The actions come in groups: Undo, History and Redo; Checks and Preview; the two saves;
+// then "⋯" and close. Groups are further apart than the buttons in them.
+.wprm-recipe-editor-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-4);
+    margin-left: auto;
+
+    .button {
+        margin: 0;
+    }
+
+    .wprm-admin-modal-recipe-history-controls {
+        display: flex;
+        // The icon buttons' own padding already adds space after Redo.
+        margin-right: calc(-1 * var(--wprm-modal-space-1));
+    }
+}
+
+.wprm-recipe-editor-actions-group {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+}
+
+// Quiet buttons have no frame, so their padding is the space between them.
+.wprm-recipe-editor-view-actions {
+    gap: 0;
+}
+
+// Everything in the top bar except Save and the secondary save action is quiet.
+.wprm-admin-modal .wprm-recipe-editor-actions .wprm-recipe-editor-quiet-button {
+    padding: 0 var(--wprm-modal-space-2);
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--wprm-modal-color-text);
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    &:disabled {
+        border-color: transparent !important;
+        background: transparent !important;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-actions .wprm-recipe-editor-history-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 0 4px;
+
+    .wprm-recipe-editor-history-icon,
+    .wprm-recipe-editor-history-list-icon {
+        fill: currentColor;
+    }
+
+    // Undo points back against the reading direction.
+    .rtl &,
+    [dir="rtl"] & {
+        .wprm-recipe-editor-history-icon {
+            transform: scaleX(-1);
+        }
+    }
+}
+
+// The History list between Undo and Redo: every step in words, newest first, as dots on a
+// line. The recipe is at the filled dot; the steps above it were undone.
+.wprm-recipe-editor-popover.wprm-recipe-editor-row-menu-popover.wprm-recipe-editor-history-popover {
+    width: 300px;
+
+    > .wprm-recipe-history-revisions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--wprm-modal-space-3);
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        margin-bottom: var(--wprm-modal-space-1);
+        background: var(--wprm-modal-color-accent-light);
+        color: var(--wprm-modal-color-accent-dark);
+        font-weight: 600;
+        text-align: start;
+        overflow-wrap: anywhere;
+
+        &::after {
+            content: '';
+            flex: none;
+            width: 6px;
+            height: 6px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(-45deg);
+        }
+
+        &:dir(rtl)::after {
+            transform: rotate(135deg);
+        }
+
+        &:hover:not([disabled]),
+        &:focus-visible {
+            background: color-mix(in srgb, var(--wprm-modal-color-accent) 16%, #fff);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: -2px;
+        }
+    }
+
+    .wprm-recipe-editor-row-menu-group {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .wprm-recipe-editor-row-menu-heading {
+        padding-bottom: var(--wprm-modal-space-1);
+    }
+
+    .wprm-recipe-editor-history-step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding-left: 30px;
+        line-height: 1.35;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 11px;
+            left: 11px;
+            z-index: 1;
+            box-sizing: border-box;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #8c8f94;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 14px;
+            width: 1px;
+            background: var(--wprm-modal-color-border);
+        }
+
+        // The line starts at the newest step and ends at the oldest.
+        &:first-of-type::after {
+            top: 14px;
+        }
+
+        &:last-of-type::after {
+            bottom: auto;
+            height: 14px;
+        }
+
+        &:only-of-type::after {
+            display: none;
+        }
+    }
+
+    .wprm-recipe-editor-history-step-label {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        min-width: 0;
+    }
+
+    .wprm-recipe-editor-history-step-detail {
+        overflow: hidden;
+        max-width: 100%;
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // What the site has: the steps above it are not saved yet.
+    .wprm-recipe-editor-history-step-saved {
+        flex: none;
+        margin-left: auto;
+        padding: 0 6px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: 999px;
+        color: var(--wprm-modal-color-muted);
+        font-size: 11px;
+        font-weight: 400;
+        line-height: 16px;
+    }
+
+    .wprm-recipe-editor-history-step-current {
+        font-weight: 600;
+
+        &::before {
+            top: 9px;
+            left: 9px;
+            width: 11px;
+            height: 11px;
+            border: 2px solid var(--wprm-modal-color-surface);
+            background: var(--wprm-modal-color-accent);
+            box-shadow: 0 0 0 1px var(--wprm-modal-color-accent);
+        }
+
+        .wprm-recipe-editor-history-step-detail {
+            font-weight: 400;
+        }
+    }
+
+    // Undone, and back with Redo: an open dot and quiet text.
+    .wprm-recipe-editor-history-step-undone {
+        color: var(--wprm-modal-color-muted);
+
+        &::before {
+            border: 1px solid #8c8f94;
+            background: var(--wprm-modal-color-surface);
+        }
+    }
+}
+
+// A main action joined to a menu of related actions, like Save & next in a refresh queue.
+.wprm-recipe-editor-split-button {
+    display: inline-flex;
+    align-items: stretch;
+
+    > .button {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .wprm-recipe-editor-row-menu {
+        align-items: stretch;
+    }
+
+    .button.wprm-recipe-editor-split-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        height: 100%;
+        margin-left: -1px;
+        padding: 0 6px;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+    }
+
+    .wprm-recipe-editor-split-icon {
+        fill: currentColor;
+    }
+
+    // Both halves share a border; keep the focused half's ring on top.
+    .button:focus {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+.wprm-recipe-editor-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    // The icon sits in the middle of the hit area. Pull the area into the top bar's padding
+    // so the icon lines up with the title's inset, with the same space before it.
+    margin-left: var(--wprm-modal-space-1);
+    margin-right: calc(-1 * var(--wprm-modal-space-3));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: var(--wprm-modal-radius);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--wprm-modal-color-subtle);
+    }
+}
+
+// Body: rail and editor.
+.wprm-recipe-editor-body {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+}
+
+.wprm-recipe-editor-rail {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    width: var(--wprm-modal-rail-width);
+    overflow-y: auto;
+    padding: var(--wprm-modal-space-3) 0 0;
+    border-right: 1px solid var(--wprm-modal-color-border);
+    background: var(--wprm-modal-color-subtle);
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        margin: 0;
+    }
+}
+
+.wprm-recipe-editor-rail-item {
+    display: flex;
+    align-items: center;
+}
+
+.wprm-recipe-editor-rail-entry {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    width: 100%;
+    min-height: 36px;
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border: 0;
+    border-left: 3px solid transparent;
+    background: transparent;
+    color: var(--wprm-modal-color-text);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        background: rgba(0, 0, 0, 0.04);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent);
+        outline-offset: -2px;
+    }
+
+    svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+.wprm-recipe-editor-rail-entry-active {
+    border-left-color: var(--wprm-modal-color-accent);
+    background: var(--wprm-modal-color-accent-light);
+    color: var(--wprm-modal-color-accent);
+    font-weight: 600;
+}
+
+// A section the recipe doesn't use yet.
+.wprm-recipe-editor-rail-entry-empty:not(.wprm-recipe-editor-rail-entry-active) {
+    color: var(--wprm-modal-color-muted);
+}
+
+// On a row: the dot with a link to Checks.
+.wprm-recipe-editor-row-changed {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+// Checks switched off in Editor preferences. Premium draws the row's link and the view tabs
+// are drawn with the registry, so their marks are taken out here, also for screen readers.
+.wprm-recipe-editor-checks-off {
+    .wprm-recipe-editor-row-changed,
+    .wprm-recipe-editor-view-mark {
+        display: none;
+    }
+}
+
+// How many rows have something in a view ("Links 3/9"), and how many rows a list has.
+.wprm-recipe-editor-view-count,
+.wprm-recipe-editor-section-count {
+    color: var(--wprm-modal-color-muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.wprm-recipe-editor-lookup-count {
+    display: inline-grid;
+    place-items: center;
+    font-variant-numeric: tabular-nums;
+
+    &::before,
+    > span {
+        grid-area: 1 / 1;
+    }
+
+    &::before {
+        content: attr(data-count-size);
+        visibility: hidden;
+    }
+}
+
+.wprm-recipe-editor-count-unavailable {
+    display: none;
+}
+
+// The tab uses a debounced recipe snapshot. Keep the spinner until that snapshot has
+// the count, even if the request has already finished.
+.wprm-recipe-editor-count-spinner {
+    display: block;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--wprm-modal-color-border, #c3c4c7);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: wprm-recipe-checks-spin .8s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+.wprm-recipe-editor-section:has([data-view-count-unavailable]) {
+    .wprm-recipe-editor-count-spinner {
+        display: none;
+    }
+
+    .wprm-recipe-editor-count-unavailable {
+        display: block;
+    }
+}
+
+.wprm-recipe-editor-section-count {
+    font-size: 13px;
+    // A line box of its own size: with the inherited one, the count sits lower than the name
+    // on their shared baseline and makes the header a pixel taller the moment a list gets its first row.
+    line-height: 1;
+}
+
+// A section's name, with the number of rows of a list.
+.wprm-recipe-editor-section-title {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: baseline;
+    gap: var(--wprm-modal-space-2);
+    min-width: 0;
+}
+
+// Something to look at in Checks.
+.wprm-recipe-editor-view-marked {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.wprm-recipe-editor-rail-mark,
+.wprm-recipe-editor-view-mark,
+.wprm-recipe-editor-row-mark {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dba617;
+}
+
+.wprm-recipe-editor-rail-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wprm-recipe-editor-rail-count {
+    flex: none;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--wprm-modal-color-surface);
+    border: 1px solid var(--wprm-modal-color-border);
+    font-size: 12px;
+    font-weight: normal;
+    text-align: center;
+    color: var(--wprm-modal-color-muted);
+}
+
+// What an upgrade adds: one quiet line at the end of the rail.
+.wprm-recipe-editor-rail-upgrades {
+    margin-top: auto;
+    padding-top: var(--wprm-modal-space-4);
+}
+
+.wprm-recipe-editor-rail-upgrade {
+    display: block;
+    width: 100%;
+    padding: var(--wprm-modal-space-3) var(--wprm-modal-space-4) var(--wprm-modal-space-4);
+    border: 0;
+    border-top: 1px solid var(--wprm-modal-color-border);
+    background: transparent;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &.wprm-recipe-editor-rail-upgrade-active {
+        background: rgba(0, 0, 0, 0.04);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent);
+        outline-offset: -2px;
+    }
+}
+
+.wprm-recipe-editor-rail-upgrade-title {
+    display: block;
+    color: var(--wprm-modal-color-accent);
+}
+
+.wprm-recipe-editor-rail-upgrade-examples {
+    display: block;
+}
+
+.wprm-admin-modal .wprm-recipe-editor-upgrade-list {
+    margin: 0 0 var(--wprm-modal-space-4);
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 0;
+        padding: var(--wprm-modal-space-2) 0;
+        border-bottom: 1px solid var(--wprm-modal-color-border-light);
+    }
+
+    strong {
+        display: block;
+    }
+
+    span {
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+.wprm-recipe-editor-rail-tier {
+    flex: none;
+    margin-left: var(--wprm-modal-space-2);
+    font-size: 11px;
+    font-weight: normal;
+    color: var(--wprm-modal-color-muted);
+}
+
+// The text toolbar, under the top bar on desktops and tablets: always there, greyed out
+// while no text field has the cursor, so it has one place and nothing moves. What belongs
+// to the text at the cursor hangs under it, over the top of the sheet.
+.wprm-recipe-editor-toolbar {
+    flex: none;
+    position: relative;
+    z-index: 6;
+    border-bottom: 1px solid var(--wprm-modal-color-border);
+
+    .wprm-admin-modal-toolbar {
+        border-top: 0;
+    }
+
+    .wprm-admin-modal-toolbar-buttons {
+        padding: 0 var(--wprm-modal-space-5);
+    }
+
+    #wprm-admin-modal-toolbar-container:not(:empty) + .wprm-admin-modal-toolbar-idle {
+        display: none;
+    }
+
+    // What belongs to the text at the cursor opens at the text (Toolbar/ToolbarContext.js),
+    // placed within the toolbar. Until it is placed it takes no room in the bar.
+    .wprm-admin-modal-toolbar-context {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 30;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(560px, calc(100vw - 16px));
+        padding: 4px 8px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        background: #fff;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        visibility: hidden;
+    }
+
+    .wprm-admin-modal-toolbar-context-at-text {
+        visibility: visible;
+    }
+}
+
+// Editor.
+.wprm-recipe-editor-main {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.wprm-admin-modal .wprm-recipe-editor-content {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 0 var(--wprm-modal-space-5) var(--wprm-modal-space-5);
+    overscroll-behavior: contain;
+
+    .wprm-admin-modal-fields {
+        padding: 0;
+    }
+}
+
+// While the recipe loads: the spinner in the middle of the editor, not flush in its corner.
+.wprm-admin-modal .wprm-recipe-editor-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+
+    .wprm-admin-loader {
+        width: 24px;
+        height: 24px;
+        border-width: 3px;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-section {
+    padding-bottom: 32px;
+}
+
+.wprm-recipe-editor-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    margin-bottom: var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-4) 0 var(--wprm-modal-space-2);
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+    // As wide as its text: the title group around it takes the room, so the count of a
+    // list sits right after the name.
+    .wprm-admin-modal-fields-group-header {
+        flex: 0 1 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-size: 18px;
+        font-weight: 600;
+        text-align: left;
+        text-transform: none;
+        color: var(--wprm-modal-color-text);
+    }
+}
+
+// Views as light text tabs: the active one is underlined.
+.wprm-recipe-editor-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--wprm-modal-space-4);
+}
+
+.wprm-recipe-editor-view {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-1);
+    padding: 4px 0 2px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--wprm-modal-color-muted);
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--wprm-modal-color-text);
+    }
+
+    svg {
+        width: 12px;
+        height: 12px;
+    }
+}
+
+.wprm-recipe-editor-view-active,
+.wprm-recipe-editor-view-active:hover {
+    border-bottom-color: var(--wprm-modal-color-accent);
+    color: var(--wprm-modal-color-accent);
+}
+
+.wprm-recipe-editor-tools {
+    position: relative;
+}
+
+// Tools and Snippets: menus in the section header, as quiet links.
+.wprm-admin-modal .wprm-recipe-editor-header-link {
+    font-size: 13px;
+    text-decoration: none;
+
+    &:hover,
+    &:focus,
+    &[aria-expanded="true"] {
+        text-decoration: underline;
+    }
+}
+
+// A tip: one quiet line inside the section it is about.
+.wprm-admin-modal .wprm-recipe-editor-section-tip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--wprm-modal-space-1) var(--wprm-modal-space-3);
+    margin: 0 0 var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    font-size: 13px;
+    color: var(--wprm-modal-color-text);
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+.wprm-recipe-editor-section-note {
+    margin: 0 0 var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    color: var(--wprm-modal-color-muted);
+}
+
+// A list the site couldn't read: a warning, like the banner above the editor.
+.wprm-recipe-editor-section-note.wprm-recipe-editor-section-unreadable {
+    background: #fcf9e8;
+    color: inherit;
+}
+
+// Popovers: menus in the rail, section headers, the footer and the start line.
+.wprm-recipe-editor-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+    padding: var(--wprm-modal-space-2);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    font-size: 13px;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: normal;
+
+    > button,
+    > a {
+        display: block;
+        width: 100%;
+        padding: 6px var(--wprm-modal-space-2);
+        border: 0;
+        border-radius: var(--wprm-modal-radius);
+        background: transparent;
+        color: var(--wprm-modal-color-text);
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--wprm-modal-color-subtle);
+        }
+    }
+
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    legend {
+        margin-bottom: var(--wprm-modal-space-1);
+        font-weight: 600;
+    }
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        padding: 4px 0;
+    }
+}
+
+.wprm-recipe-editor-popover-right {
+    left: auto;
+    right: 0;
+}
+
+.wprm-recipe-editor-popover-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+.wprm-recipe-editor-popover-note {
+    margin: var(--wprm-modal-space-1) 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+}
+
+// Overlay panels: the upgrade panel covers the editor, preferences the whole editor.
+.wprm-recipe-editor-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--wprm-modal-space-5);
+    background: rgba(255, 255, 255, 0.85);
+    overflow-y: auto;
+}
+
+.wprm-recipe-editor-overlay-full {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.wprm-recipe-editor-panel {
+    width: min(560px, 100%);
+    padding: var(--wprm-modal-space-5);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+
+    h2,
+    h3 {
+        display: flex;
+        align-items: baseline;
+        gap: var(--wprm-modal-space-2);
+        margin-top: 0;
+    }
+}
+
+.wprm-recipe-editor-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-3);
+    margin-bottom: var(--wprm-modal-space-3);
+
+    h2,
+    h3 {
+        margin: 0;
+    }
+}
+
+// Shared close icon button for Checks, Preview, Preferences, Upgrades and EditorDialog.
+.wprm-recipe-editor-panel-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: -4px -6px -4px 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wprm-modal-radius);
+    background: transparent;
+    color: var(--wprm-modal-color-muted);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--wprm-modal-color-subtle);
+        color: var(--wprm-modal-color-text);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent);
+        outline-offset: 0;
+        color: var(--wprm-modal-color-text);
+    }
+}
+
+.wprm-recipe-editor-panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--wprm-modal-space-2);
+    margin-top: var(--wprm-modal-space-5);
+}
+
+.wprm-recipe-editor-preferences {
+    width: min(980px, 100%);
+}
+
+.wprm-recipe-editor-preferences-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    margin-bottom: var(--wprm-modal-space-3);
+
+    h2 {
+        margin: 0;
+    }
+}
+
+.wprm-recipe-editor-preferences-intro {
+    flex: 1 1 280px;
+    margin: 0;
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-recipe-editor-preferences-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-4);
+    margin-left: auto;
+}
+
+// One row per section: its switch and name, then what can be switched off inside it.
+.wprm-recipe-editor-preferences-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    padding: var(--wprm-modal-space-3) 0;
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+}
+
+.wprm-recipe-editor-preferences-section {
+    flex: 0 0 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wprm-recipe-editor-preferences-name {
+    font-weight: 600;
+}
+
+.wprm-recipe-editor-preferences-options {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-5);
+    min-height: 22px;
+}
+
+.wprm-recipe-editor-preferences-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    input[type="checkbox"],
+    input[type="radio"] {
+        margin: 0;
+    }
+}
+
+// Parts of the editor itself, under their own heading after the sections.
+.wprm-recipe-editor-preferences-group {
+    margin-top: var(--wprm-modal-space-3);
+}
+
+.wprm-recipe-editor-panel .wprm-recipe-editor-preferences-heading {
+    margin: 0;
+    padding: var(--wprm-modal-space-4) 0 var(--wprm-modal-space-2);
+    border-top: 1px solid var(--wprm-modal-color-border);
+    font-size: 14px;
+}
+
+.wprm-recipe-editor-preferences-used,
+.wprm-recipe-editor-preferences-hint {
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+}
+
+// A switch: a checkbox drawn as a track with a knob.
+.wprm-recipe-editor-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-3);
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        opacity: 0;
+    }
+}
+
+.wprm-recipe-editor-switch-track {
+    flex: none;
+    position: relative;
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: #a7aaad;
+    transition: background-color 0.15s;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s;
+    }
+}
+
+.wprm-recipe-editor-switch input:checked + .wprm-recipe-editor-switch-track {
+    background: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+
+    &::after {
+        transform: translateX(14px);
+    }
+}
+
+.wprm-recipe-editor-switch input:focus-visible + .wprm-recipe-editor-switch-track {
+    outline: 2px solid var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+    outline-offset: 2px;
+}
+
+// A section that can't be hidden.
+.wprm-recipe-editor-switch-fixed {
+    cursor: default;
+
+    .wprm-recipe-editor-switch-track {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wprm-recipe-editor-switch-track,
+    .wprm-recipe-editor-switch-track::after {
+        transition: none;
+    }
+}
+
+.wprm-recipe-editor-preferences-site {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    padding-top: var(--wprm-modal-space-4);
+    border-top: 1px solid var(--wprm-modal-color-border);
+
+    h3 {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    p {
+        flex: 1 1 240px;
+        margin: 0;
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+// The text toolbar, switched off in Editor preferences.
+.wprm-recipe-editor-toolbar-off {
+    display: none;
+}
+
+// The phone's bottom bar (layouts.scss) and the save status.
+.wprm-recipe-editor-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-4);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-5);
+    border-top: 1px solid var(--wprm-modal-color-border);
+    background: var(--wprm-modal-color-surface);
+    border-radius: 0 0 var(--wprm-modal-radius) var(--wprm-modal-radius);
+}
+
+.wprm-recipe-editor-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    min-width: 0;
+    color: var(--wprm-modal-color-muted);
+
+    .wprm-admin-modal-save-error,
+    .wprm-admin-modal-save-warning,
+    .wprm-recipe-editor-status-warning {
+        color: var(--wprm-modal-color-warning);
+    }
+
+    .wprm-loader {
+        display: inline-block;
+    }
+}
+
+// In the top bar the status follows the recipe's name on one line and gives way first when
+// the bar gets narrow; a tablet gives it a line of its own (layouts.scss).
+.wprm-recipe-editor-topbar .wprm-recipe-editor-status {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    // Centred next to the 18px name, the 12px text's baseline sits about 2px higher than the
+    // name's; this puts both on one baseline. A tablet's own status line resets it (layouts.scss).
+    position: relative;
+    top: 0.2em;
+
+    > span {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    > span:first-child,
+    > span[aria-hidden="true"] {
+        flex: none;
+    }
+
+    // A failed save says why, that what was typed is kept, and Try again: two lines rather than
+    // cutting any of that off. The reason has the first line to itself and wraps there, without
+    // making the bar wider (inline-size containment); "kept", Try again and Details share the
+    // second, and the status is at least as wide as that line.
+    &.wprm-recipe-editor-status-has-failure {
+        // As wide as its second line and no wider: the rest of the bar goes to the recipe's name.
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        gap: 2px var(--wprm-modal-space-3);
+        white-space: nowrap;
+
+        > span {
+            overflow: visible;
+        }
+
+        > span:first-child {
+            flex: 1 0 100%;
+            contain: inline-size;
+            white-space: normal;
+        }
+    }
+}
+
+// While a failed save shows, the recipe's name gives way to it (it already ends in "…" when
+// it doesn't fit), so the buttons stay on the first line.
+.wprm-recipe-editor-topbar:has(.wprm-recipe-editor-status-has-failure) .wprm-recipe-editor-title {
+    flex: 1 1 0;
+    min-width: 96px;
+}
+
+.wprm-recipe-editor-status-actions {
+    display: inline-flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--wprm-modal-space-3);
+}
+
+// Fields: the label above its input in every section, instead of the classic modal's label
+// column. Times keeps a column of its own so the inputs of every row line up (times.scss).
+.wprm-admin-modal .wprm-recipe-editor-section:not(.wprm-recipe-editor-section-times) {
+    .wprm-admin-modal-field-container {
+        display: block;
+    }
+
+    // Text, not a flex row: a label that wraps keeps its help icon after its last word instead
+    // of at the far edge of the column.
+    .wprm-admin-modal-field-label {
+        display: block;
+        width: auto;
+        margin: 0 0 var(--wprm-modal-space-1);
+        padding: 0;
+        text-align: left;
+    }
+
+    .wprm-admin-modal-field {
+        margin-bottom: var(--wprm-modal-space-4);
+    }
+
+    // A label with links for its one field (FieldContainer's `actions`): the links end the
+    // row, quiet like those in a section's header.
+    .wprm-admin-modal-field-label.wprm-admin-modal-field-label-with-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 var(--wprm-modal-space-3);
+    }
+
+    .wprm-admin-modal-field-label-actions {
+        font-weight: normal;
+
+        .button-link {
+            font-size: 13px;
+            text-decoration: none;
+
+            &:hover,
+            &:focus {
+                text-decoration: underline;
+            }
+        }
+    }
+}
+
+// The Recipe section: the photo beside the name and summary, like on the recipe card.
+.wprm-admin-modal .wprm-recipe-details {
+    // Larger text for the name, but as tall as every other one-line field (40px).
+    .wprm-admin-modal-field-container-name input {
+        width: 100%;
+        max-width: none;
+        font-size: 16px;
+        line-height: 22px;
+    }
+
+    .wprm-admin-modal-field-container-summary .wprm-admin-modal-field-richtext {
+        max-width: none;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-details-top {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 var(--wprm-modal-space-5);
+}
+
+// On a phone the name comes first and the media follow the fields.
+.wprm-admin-modal .wprm-recipe-editor-phone .wprm-recipe-details-top {
+    grid-template-columns: minmax(0, 1fr);
+
+    .wprm-recipe-details-main {
+        order: 1;
+    }
+
+    .wprm-recipe-details-media {
+        order: 2;
+    }
+}
+
+// Type and author in the section header: quiet until hovered or focused.
+.wprm-admin-modal .wprm-recipe-editor-header-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-1) var(--wprm-modal-space-4);
+    font-size: 13px;
+    color: var(--wprm-modal-color-muted);
+
+    > label,
+    .wprm-recipe-editor-header-field {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-1);
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    // As wide as the longest option, so "Use Default (Name of post author)" shows in
+    // full; only cut off when the header itself is narrower than that.
+    select {
+        min-width: 0;
+        max-width: 100%;
+        min-height: 28px;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-color: transparent;
+        background-color: transparent;
+        box-shadow: none;
+        font-size: 13px;
+        line-height: 26px;
+        color: var(--wprm-modal-color-text);
+
+        &:hover,
+        &:focus {
+            border-color: var(--wprm-modal-color-border);
+        }
+    }
+}
+
+// A custom author's fields in the main column: name and link side by side, the bio below them.
+.wprm-admin-modal .wprm-recipe-details-author {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--wprm-modal-space-5);
+
+    .wprm-admin-modal-field-container-author-bio {
+        grid-column: 1 / -1;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-phone .wprm-recipe-details-author {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+// A new recipe's ways to start: a strip across the section, above the fields.
+.wprm-admin-modal .wprm-recipe-details-start {
+    margin-bottom: var(--wprm-modal-space-4);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--wprm-modal-color-muted);
+
+    .button-link {
+        font-size: inherit;
+        line-height: inherit;
+        text-align: left;
+    }
+}
+
+// One link and the dot after it: lines wrap between these, never at a dot.
+.wprm-admin-modal .wprm-recipe-details-start-item {
+    display: inline-block;
+    max-width: 100%;
+    margin-right: var(--wprm-modal-space-1);
+}
+
+// Servings, then its row of "+" links and the baking pan right under it at every width,
+// as they extend Servings. Estimated Cost sits beside Servings when the column has room,
+// and otherwise after the pan, so it never lands between them. The links span the whole
+// row: in the Servings column, which is as wide as its content, a long translation would
+// push Estimated Cost aside.
+.wprm-admin-modal .wprm-recipe-details-main {
+    container: wprm-recipe-details-main / inline-size;
+}
+
+.wprm-admin-modal .wprm-recipe-details-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "servings"
+        "links"
+        "pan"
+        "cost";
+    align-items: start;
+    gap: 0 var(--wprm-modal-space-5);
+
+    > .wprm-admin-modal-field-container {
+        width: auto;
+        min-width: 0;
+    }
+
+    > .wprm-admin-modal-field-container-servings {
+        grid-area: servings;
+    }
+
+    > .wprm-recipe-details-servings-links {
+        grid-area: links;
+    }
+
+    > .wprm-admin-modal-field-container-advanced-servings {
+        grid-area: pan;
+    }
+
+    > .wprm-admin-modal-field-container-cost {
+        grid-area: cost;
+    }
+}
+
+// Room for Servings with its unit and a cost; a cost field narrower than usual is fine
+// when the singular and plural fields take some of it.
+@container wprm-recipe-details-main (min-width: 440px) {
+    .wprm-admin-modal .wprm-recipe-details-row {
+        grid-template-columns: max-content minmax(0, 1fr);
+        grid-template-areas:
+            "servings cost"
+            "links links"
+            "pan pan";
+
+        .wprm-admin-modal-field-container-cost input {
+            max-width: 100%;
+        }
+    }
+}
+
+// "+ Baking pan", "+ Singular form" and any When used "+ Estimated Cost", tucked under
+// the fields they extend and small like "Sum is … · Use sum" under Total Time.
+.wprm-admin-modal .wprm-recipe-details-servings-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-1) var(--wprm-modal-space-4);
+    margin: calc(-1 * var(--wprm-modal-space-2)) 0 var(--wprm-modal-space-4);
+    font-size: 12px;
+
+    .button-link {
+        font-size: inherit;
+        text-align: left;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-details-row {
+    .wprm-admin-modal-field-container-servings input[type="number"] {
+        width: 64px;
+    }
+
+    .wprm-admin-modal-field-container-servings input[name="servings-unit"],
+    .wprm-admin-modal-field-container-servings input[name="servings-unit-plural"] {
+        width: 120px;
+    }
+}
+
+// The media column: the recipe photo as a large tile, the pin image and video as small
+// ones under it.
+.wprm-admin-modal .wprm-recipe-details-media {
+    .wprm-admin-modal-field-container-image {
+        .wprm-admin-modal-field-media {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--wprm-modal-space-1);
+        }
+
+        // Down to the bottom of an empty Summary next to it: the 40px Name, its 16px margin,
+        // the Summary label (14px at 1.4) with 4px under it and the 40px Summary.
+        .wprm-admin-modal-field-media-tile {
+            width: 100%;
+            height: calc(40px + 16px + 14px * 1.4 + 4px + 40px);
+
+            svg {
+                width: 28px;
+                height: 28px;
+            }
+        }
+
+        .wprm-admin-modal-field-media-actions {
+            flex-direction: row;
+            gap: var(--wprm-modal-space-3);
+        }
+
+        // While empty, "Select Image" sits on the tile under the icon.
+        .wprm-admin-modal-field-media-tile-area-action .wprm-admin-modal-field-media-tile {
+            padding-bottom: 28px;
+        }
+
+        .wprm-admin-modal-field-media-tile-action {
+            top: calc(50% + 6px);
+        }
+    }
+
+    .wprm-admin-modal-field-container-pin-image,
+    .wprm-admin-modal-field-container-video {
+        .wprm-admin-modal-field-media-tile {
+            width: 44px;
+            height: 44px;
+
+            svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        .wprm-admin-modal-field-media-actions {
+            gap: 0;
+        }
+    }
+}
+
+// A media field: a tile with its actions next to it. A thumbnail fills the tile at the
+// same size, so adding media never moves the row.
+.wprm-admin-modal .wprm-admin-modal-field-media {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-3);
+    margin-top: var(--wprm-modal-space-1);
+}
+
+.wprm-admin-modal .wprm-admin-modal-field-media-tile {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    overflow: hidden;
+    border: 1px dashed #c3c4c7;
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    color: var(--wprm-modal-color-muted);
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--wprm-modal-color-accent);
+        color: var(--wprm-modal-color-accent);
+    }
+
+    .wprm-admin-icon {
+        display: flex;
+        margin: 0;
+        opacity: 1;
+    }
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+// The tile and an action laid over it. The action isn't inside the tile: the tile is
+// hidden from screen readers and has its own click handler.
+.wprm-admin-modal .wprm-admin-modal-field-media-tile-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.wprm-admin-modal .wprm-admin-modal-field-media-tile-area-action:hover .wprm-admin-modal-field-media-tile {
+    border-color: var(--wprm-modal-color-accent);
+    color: var(--wprm-modal-color-accent);
+}
+
+.wprm-admin-modal .wprm-admin-modal-field-media-tile-action {
+    position: absolute;
+    left: var(--wprm-modal-space-2);
+    right: var(--wprm-modal-space-2);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+
+    .button-link {
+        max-width: 100%;
+        pointer-events: auto;
+        text-align: center;
+    }
+}
+
+.wprm-admin-modal .wprm-admin-modal-field-media-tile-filled {
+    border-style: solid;
+    border-color: var(--wprm-modal-color-border);
+    background: none;
+}
+
+.wprm-admin-modal .wprm-admin-modal-field-media-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--wprm-modal-space-1);
+    min-width: 0;
+}
+
+.wprm-admin-modal .wprm-recipe-details-row .wprm-admin-modal-field-container-cost input {
+    width: 120px;
+}
+
+// The baking pan belongs to the servings above it: no wider than the pan line, so Remove
+// stays near it.
+.wprm-admin-modal .wprm-recipe-details .wprm-admin-modal-field-container-advanced-servings {
+    justify-self: start;
+    max-width: 100%;
+    margin: 0 0 var(--wprm-modal-space-4);
+}
+
+// The links of the Recipe section are quiet: no underline until hovered. A focused link
+// keeps its focus ring.
+.wprm-admin-modal .wprm-recipe-details .button-link {
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        text-decoration: underline;
+    }
+}
+
+.wprm-recipe-details-optional {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    margin-bottom: var(--wprm-modal-space-4);
+}
+
+// Categories: one row per taxonomy, its label beside its terms (fields/categories.scss has
+// the terms themselves).
+.wprm-admin-modal .wprm-recipe-editor-section.wprm-recipe-editor-section-categories {
+    .wprm-admin-modal-field-container {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+        column-gap: var(--wprm-modal-space-3);
+        padding: var(--wprm-modal-space-2) 0;
+
+        + .wprm-admin-modal-field-container {
+            border-top: 1px solid var(--wprm-modal-color-border-light);
+        }
+    }
+
+    .wprm-admin-modal-field-label {
+        margin: 0;
+        padding: 5px 0;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+    }
+
+    .wprm-admin-modal-field {
+        margin-bottom: 0;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-content-narrow .wprm-recipe-editor-section.wprm-recipe-editor-section-categories,
+.wprm-admin-modal .wprm-recipe-editor-phone .wprm-recipe-editor-section.wprm-recipe-editor-section-categories {
+    .wprm-admin-modal-field-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wprm-admin-modal-field-label {
+        padding: 0 0 var(--wprm-modal-space-1);
+    }
+}
+
+// Banner under the top bar: recovery, save problems, then at most one tip.
+.wprm-recipe-editor-banner {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    padding: var(--wprm-modal-space-3) var(--wprm-modal-space-5);
+    border-bottom: 1px solid #f0c33c;
+    background: #fcf9e8;
+
+    p {
+        margin: 0;
+    }
+
+    .button {
+        margin: 0;
+    }
+}
+
+.wprm-recipe-editor-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wprm-modal-space-2);
+}
+
+.wprm-recipe-editor-banner-more {
+    color: var(--wprm-modal-color-muted);
+}
+
+// Recipe checks button and badge.
+.wprm-admin-modal .wprm-recipe-editor-checks-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+}
+
+// Checks and Preview while their panel is open.
+.wprm-recipe-editor-quiet-button-open {
+    background: var(--wprm-modal-color-subtle);
+}
+
+.wprm-recipe-editor-badge {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #b32d2e;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+}
+
+// A 20px line box centers the font's ascent and descent, which leaves the digit a pixel
+// high or low depending on the font and browser. Trimmed to cap height and baseline, the
+// digit itself is centered.
+@supports (text-box: trim-both cap alphabetic) {
+    .wprm-recipe-editor-badge {
+        height: 20px;
+        padding: calc((20px - 1cap) / 2) 6px 0;
+        line-height: 1;
+        text-box: trim-both cap alphabetic;
+    }
+}
+
+// Right column: Recipe checks or the preview. A third column on wide screens, over the
+// editor below that.
+.wprm-recipe-editor-body {
+    position: relative;
+}
+
+.wprm-recipe-editor-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    min-height: 0;
+    border-left: 1px solid var(--wprm-modal-color-border);
+    background: var(--wprm-modal-color-surface);
+}
+
+.wprm-recipe-editor-side-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    max-width: 100%;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+}
+
+.wprm-recipe-editor-side-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--wprm-modal-space-3) var(--wprm-modal-space-4);
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+    h3 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.wprm-recipe-editor-side-content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: var(--wprm-modal-space-4);
+}
+
+// Search result preview.
+.wprm-search-preview {
+    margin: 0 0 var(--wprm-modal-space-4);
+
+    figcaption {
+        margin-top: var(--wprm-modal-space-2);
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+    }
+}
+
+.wprm-search-preview-result {
+    display: flex;
+    gap: var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-3);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+}
+
+.wprm-search-preview-thumb {
+    flex: none;
+    width: 92px;
+    height: 92px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--wprm-modal-color-subtle);
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .wprm-search-preview-gap {
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.wprm-search-preview-body {
+    min-width: 0;
+}
+
+.wprm-search-preview-site {
+    color: #4d5156;
+    font-size: 12px;
+}
+
+.wprm-search-preview-title {
+    margin: 2px 0 4px;
+    color: #1a0dab;
+    font-size: 16px;
+    line-height: 1.3;
+}
+
+.wprm-search-preview-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: #4d5156;
+    font-size: 13px;
+}
+
+.wprm-search-preview-rating span[aria-hidden] {
+    color: #e7711b;
+}
+
+.wprm-search-preview-muted {
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-search-preview-gap {
+    padding: 0 4px;
+    border: 1px dashed var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: transparent;
+    color: var(--wprm-modal-color-accent);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+// Issues.
+.wprm-recipe-checks-group {
+    margin-bottom: var(--wprm-modal-space-4);
+
+    h4 {
+        margin: 0 0 var(--wprm-modal-space-2);
+        font-size: 13px;
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+}
+
+.wprm-recipe-checks-issue {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2);
+    padding: var(--wprm-modal-space-2) 0;
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+    .button {
+        flex: none;
+    }
+}
+
+.wprm-recipe-checks-issue-required .wprm-recipe-checks-issue-message strong {
+    color: #b32d2e;
+}
+
+.wprm-recipe-checks-group-improvements,
+.wprm-recipe-checks-group-later {
+    color: var(--wprm-modal-color-muted);
+}
+
+// How many there are, after a group's name.
+.wprm-recipe-checks-count {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--wprm-modal-color-subtle, #f0f0f1);
+    color: var(--wprm-modal-color-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+.wprm-recipe-checks-group h4 {
+    color: var(--wprm-modal-color-muted);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+// A value that may be out of date: what changed, the value, the fix.
+.wprm-recipe-checks-card {
+    margin: 0 0 var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-3);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-left: 3px solid #dba617;
+    border-radius: var(--wprm-modal-radius);
+}
+
+.wprm-recipe-checks-card-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2);
+    margin-bottom: var(--wprm-modal-space-1);
+
+    strong {
+        font-size: 14px;
+    }
+
+    .button-link {
+        flex: none;
+        font-size: 12px;
+    }
+}
+
+.wprm-recipe-checks-group .wprm-recipe-checks-card-changes {
+    margin: 0 0 var(--wprm-modal-space-2);
+
+    li {
+        margin: 2px 0;
+        overflow-wrap: anywhere;
+    }
+
+    del {
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+.wprm-recipe-checks-card-value {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    margin-bottom: var(--wprm-modal-space-2);
+    padding: var(--wprm-modal-space-2);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle, #f6f7f7);
+    font-size: 12px;
+}
+
+.wprm-recipe-checks-card-value-text {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.wprm-recipe-checks-card-value-label {
+    color: var(--wprm-modal-color-muted);
+}
+
+input[type="text"].wprm-recipe-checks-card-field {
+    flex: none;
+    width: 64px;
+    min-height: 28px;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 13px;
+}
+
+.wprm-recipe-checks-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-3);
+}
+
+// The nutrition card with a stored calculation: working, old and new values, or why there are none.
+.wprm-recipe-checks-card-numbers {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--wprm-modal-space-1);
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        margin: 0;
+
+        &:not(:last-child)::after {
+            content: '·';
+            // Not read out: the list says where one value ends.
+            content: '·' / '';
+            margin: 0 6px;
+            color: var(--wprm-modal-color-muted);
+        }
+    }
+
+    del {
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+.wprm-recipe-checks-card-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+}
+
+.wprm-recipe-checks-card-tag {
+    padding: 0 5px;
+    border-radius: 3px;
+    background: var(--wprm-modal-color-accent-light);
+    color: var(--wprm-modal-color-accent);
+    font-size: 11px;
+}
+
+.wprm-recipe-checks-card-progress,
+.wprm-recipe-checks-card-attention {
+    align-items: flex-start;
+}
+
+.wprm-recipe-checks-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 4px;
+    border-radius: 50%;
+    background: #dba617;
+}
+
+.wprm-recipe-checks-spinner {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 2px;
+    border: 2px solid #c3c4c7;
+    border-top-color: var(--wprm-modal-color-accent);
+    border-radius: 50%;
+    animation: wprm-recipe-checks-spin 0.8s linear infinite;
+}
+
+@keyframes wprm-recipe-checks-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wprm-recipe-checks-spinner {
+        animation-duration: 2.4s;
+    }
+}
+
+// Why the panel opened by itself.
+.wprm-recipe-checks-notice {
+    margin: 0 0 var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+    border-left: 3px solid #dba617;
+    background: #fcf9e8;
+}
+
+// "3 checks after publishing", with Show.
+.wprm-recipe-checks-more {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2);
+    margin: 0 0 var(--wprm-modal-space-3);
+    padding-top: var(--wprm-modal-space-3);
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+
+    .button-link {
+        flex: none;
+    }
+}
+
+.wprm-recipe-checks-empty,
+.wprm-recipe-checks-footer {
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+}
+
+.wprm-recipe-editor-view-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    opacity: 0.7;
+}
+
+// A span around a button that can be disabled, so its tooltip still shows on hover.
+.wprm-recipe-editor-tooltip-target {
+    display: inline-flex;
+
+    // Some browsers send no mouse events from a disabled button, not even to its parent.
+    > :disabled {
+        pointer-events: none;
+    }
+}
+
+// The recipe type's help sits between its label and select, spaced by the field's gap.
+.wprm-admin-modal .wprm-recipe-editor-header-field .wprm-admin-help-icon {
+    margin-inline-start: 0;
+}

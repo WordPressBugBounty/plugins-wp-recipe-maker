@@ -1,3 +1,30 @@
 .wprm-admin-table-container-copy {
     cursor: pointer;
 }
+
+// The copy control is a button that looks like its icon or text.
+button.wprm-admin-table-container-copy {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 1px;
+
+        .wprm-admin-icon {
+            opacity: 1;
+        }
+    }
+}

@@ -1,62 +1,51 @@
-.wprm-admin-dashboard-block-chart {
-    padding: 10px 0;
-    border-top: 1px solid #ddd;
-
-    &:first-child {
-        border-top: none;
-        padding-top: 0;
+.wprm-home-analytics {
+    .wprm-home-analytics-tables {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 24px;
+        padding: 16px;
+        border-top: 1px solid var(--wprm-home-border-light);
+        @media (max-width: 1280px) { grid-template-columns: minmax(0, 1fr); }
     }
 
-    .wprm-admin-dashboard-block-chart-title {
-        font-weight: bold;
-        font-size: 1.1em;
-        margin-bottom: 10px;
-    }
-}
-
-table.wprm-admin-dashboard-block-chart-table {
-    width: 100%;
-    border-collapse: collapse;
-
-    th:nth-child(1) {
-        text-align: left;
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
     }
 
-    td { 
-        padding: 3px 0;
+    caption {
+        margin-bottom: 8px;
+        text-align: start;
+        font-size: 14px;
+        font-weight: 600;
+    }
 
-        &:nth-child(2),
-        &:nth-child(3) {
-            width: 75px;
-            text-align: center;
-        }
-
-        .wprm-admin-dashboard-block-chart-table-recipe {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-
-            .wprm-admin-dashboard-block-chart-table-recipe-name {
-                flex: 1;
-            }
-
-            .wprm-admin-dashboard-block-chart-table-actions {
-                flex-shrink: 0;
-                margin-left: 5px;
-    
-                display: flex;
-                align-items: center;
-    
-                .wprm-admin-dashboard-block-chart-table-action {
-                    margin-left: 10px;
-                }
-            }
+    th, td {
+        padding: 6px 0;
+        text-align: start;
+        overflow-wrap: anywhere;
+        &:not(:first-child) {
+            width: 1%;
+            padding-inline-start: 12px;
+            text-align: end;
+            white-space: nowrap;
         }
     }
 
-    tbody {
-        tr:hover {
-            background-color: #eee;
-        }
+    th {
+        color: var(--wprm-home-muted);
+        font-weight: 400;
+    }
+
+    td { border-top: 1px solid var(--wprm-home-border-light); }
+
+    .wprm-admin-dashboard-block-chart-table-recipe,
+    .wprm-admin-dashboard-block-chart-table-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
     }
 }

@@ -169,7 +169,39 @@ class WPRM_SC_Share_Options_Popup extends WPRM_Template_Shortcode {
 			'share_options' => array(
 				'default' => 'pinterest, facebook, twitter',
 				'type' => 'text',
-				'help' => __( 'Comma separated list of share options to show.', 'wp-recipe-maker' ) . ' ' . __( 'Available options:', 'wp-recipe-maker' ) . ' pinterest, facebook, twitter, bluesky, mastodon, tumblr, messenger, whatsapp, text, email, line. ' . __( 'Use "others" to include all options not manually specified. Use "line" to insert a horizontal separator.', 'wp-recipe-maker' ),
+				// Picked and ordered in the Template Editor (20.0.0); stored as the same comma-separated text.
+				'ordered' => array(
+					'options' => array(
+						'pinterest' => __( 'Pinterest', 'wp-recipe-maker' ),
+						'facebook' => __( 'Facebook', 'wp-recipe-maker' ),
+						'twitter' => __( 'X (Twitter)', 'wp-recipe-maker' ),
+						'bluesky' => __( 'Bluesky', 'wp-recipe-maker' ),
+						'mastodon' => __( 'Mastodon', 'wp-recipe-maker' ),
+						'tumblr' => __( 'Tumblr', 'wp-recipe-maker' ),
+						'messenger' => __( 'Messenger', 'wp-recipe-maker' ),
+						'whatsapp' => __( 'WhatsApp', 'wp-recipe-maker' ),
+						'text' => __( 'Text message', 'wp-recipe-maker' ),
+						'email' => __( 'Email', 'wp-recipe-maker' ),
+						'others' => __( 'All other options', 'wp-recipe-maker' ),
+						'line' => __( 'Line', 'wp-recipe-maker' ),
+					),
+					// The two special words: what they do, that "others" is always last (the popup puts
+					// those options at the end wherever it is written) and that "line" can be used more than once.
+					'special' => array(
+						'others' => array(
+							'note' => __( 'Every option that is not in this list, in the usual order.', 'wp-recipe-maker' ),
+							'last' => true,
+						),
+						'line' => array(
+							'note' => __( 'A line between two options.', 'wp-recipe-maker' ),
+							'repeat' => true,
+						),
+					),
+					// As the popup reads it: spaces removed, split on commas and semicolons, exact keys.
+					'separators' => ',;',
+					'spaces' => 'remove',
+					'case' => 'exact',
+				),
 			),
 			'pinterest_action' => array(
 				'default' => 'one',
@@ -262,6 +294,7 @@ class WPRM_SC_Share_Options_Popup extends WPRM_Template_Shortcode {
 			),
 		);
 
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'border_radius', WPRM_Shortcode_Helper::get_link_spacing_atts() );
 		self::$attributes = $atts;
 
 		add_filter( 'wprm_template_parse_shortcode', array( __CLASS__, 'parse_shortcode' ), 10, 3 );

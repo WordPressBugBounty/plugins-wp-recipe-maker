@@ -24,6 +24,165 @@
     }
 }
 
-.wprm-admin-modal-field-notes-actions {
-    margin-top: 8px;
+// The Notes editor (docs/plans/20.0.0-recipe-modal.md, section 20, item 27).
+.wprm-admin-modal-field-richtext.wprm-admin-modal-field-notes-editor {
+    // Important: while the field is empty, Slate sets an inline min-height of the
+    // placeholder's height, which would make the field jump taller on the first keystroke.
+    min-height: 160px !important;
+    padding: 4px 14px;
+    background: var(--wprm-modal-color-surface, #fff);
+    line-height: 1.5;
+
+    p,
+    li {
+        font-size: 14px;
+    }
+
+    p {
+        margin: 10px 0;
+    }
+
+    // The placeholder starts where the first line of text does, so it lines up with the
+    // caret: the field's 4px padding plus the paragraph's 10px margin (general/rich-text.scss
+    // places it for the 8px of the other fields).
+    span[data-slate-placeholder="true"] {
+        padding: 14px 0 10px;
+    }
+
+    ul,
+    ol {
+        margin: 10px 0;
+        padding-left: 24px;
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    ol {
+        list-style: decimal;
+    }
+
+    li {
+        margin: 4px 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin: 14px 0 8px;
+        padding: 0;
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    a {
+        color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+    }
+}
+
+// HTML the editor doesn't know, kept as it is: an image shows as a picture, anything else
+// as one line of its source.
+.wprm-notes-block {
+    margin: 10px 0;
+    border-radius: var(--wprm-modal-radius, 4px);
+    font-size: 13px;
+
+    &.wprm-notes-block-selected {
+        outline: 2px solid var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+        outline-offset: 2px;
+    }
+}
+
+.wprm-notes-block-image {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-3, 12px);
+
+    img {
+        display: block;
+        max-width: min(100%, 220px);
+        max-height: 140px;
+        border-radius: var(--wprm-modal-radius, 4px);
+        object-fit: cover;
+    }
+}
+
+.wprm-notes-block-name {
+    color: var(--wprm-modal-color-muted, #646970);
+    overflow-wrap: anywhere;
+}
+
+.wprm-notes-block-html {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2, 8px);
+    padding: 8px 10px;
+    border: 1px dashed var(--wprm-modal-color-border, #c3c4c7);
+    border-radius: var(--wprm-modal-radius, 4px);
+    background: var(--wprm-modal-color-subtle, #f6f7f7);
+
+    code {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0;
+        background: none;
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wprm-notes-block-actions {
+        flex: none;
+    }
+}
+
+.wprm-notes-block-badge {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid var(--wprm-modal-color-border, #c3c4c7);
+    border-radius: 3px;
+    background: var(--wprm-modal-color-surface, #fff);
+    color: var(--wprm-modal-color-muted, #646970);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.wprm-notes-block-source {
+    textarea {
+        display: block;
+        width: 100%;
+        margin: 0 0 6px;
+        font-family: Menlo, Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .wprm-notes-block-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wprm-modal-space-2, 8px);
+    }
+}
+
+.wprm-notes-block-hint {
+    color: var(--wprm-modal-color-muted, #646970);
+    font-size: 12px;
+}
+
+// "Edit as HTML": the whole note as text.
+.wprm-admin-modal-field-notes-source {
+    display: block;
+    width: 100%;
+    min-height: 160px;
+    font-family: Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
 }

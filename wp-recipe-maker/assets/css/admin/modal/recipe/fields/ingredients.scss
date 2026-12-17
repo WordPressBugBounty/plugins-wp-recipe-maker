@@ -10,7 +10,7 @@
 
         .wprm-admin-icon {
             margin: 0 5px;
-            cursor: move;
+            cursor: grab;
         }
     }
 }
@@ -91,38 +91,53 @@
         max-width: 70px;
     }
 
+    // Looks like the row's marks (recipe/rows.scss): a set connector like a mark, an empty
+    // one as quiet as the row's "⋯" button until it is pointed at.
     .wprm-admin-modal-field-ingredient-connector {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
         min-width: 26px;
         max-width: 70px;
         height: 26px;
-        padding: 0 7px;
+        padding: 0 4px;
         overflow: hidden;
-        border: 1px solid #ccd0d4;
-        border-radius: 3px;
-        background: #f6f7f7;
-        color: #50575e;
+        border: 1px solid transparent;
+        border-radius: var(--wprm-modal-radius, 4px);
+        background: transparent;
+        color: var(--wprm-modal-color-muted, #646970);
         cursor: pointer;
         font-size: 12px;
-        line-height: 24px;
+        line-height: 1;
         text-overflow: ellipsis;
         white-space: nowrap;
 
+        svg {
+            flex: none;
+        }
+
         &:hover,
-        &:focus {
-            border-color: #2271b1;
-            color: #1d2327;
+        &:focus-visible {
+            border-color: var(--wprm-modal-color-border, #dcdcde);
+            background: var(--wprm-modal-color-subtle, #f6f7f7);
+            color: var(--wprm-modal-color-text, #1e1e1e);
         }
 
         &.wprm-admin-modal-field-ingredient-connector-has-value {
-            border-color: #2271b1;
-            background: #f0f6fc;
-            color: #135e96;
+            background: var(--wprm-modal-color-accent-light, color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 10%, #fff));
+            color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+
+            &:hover,
+            &:focus-visible {
+                border-color: var(--wprm-modal-color-border, #c3c4c7);
+            }
         }
 
         &:disabled {
-            color: #8c8f94;
+            color: var(--wprm-modal-color-muted, #646970);
             cursor: not-allowed;
-            opacity: 0.65;
+            opacity: 0.4;
             pointer-events: none;
         }
     }
@@ -135,26 +150,14 @@
 
         .wprm-admin-icon {
             margin-right: 5px;
-
-            &.wprm-admin-icon-split-active {
-                opacity: 1;
-            }
         }
     }
 }
 
-.wprm-admin-modal-field-ingredient-actions {
+.wprm-admin-modal-field-ingredient-actions,
+.wprm-admin-modal-field-equipment-actions {
     margin-left: 26px;
     margin-top: 10px;
-
-    .button {
-        margin-top: 5px;
-        margin-right: 5px;
-    }
-
-    p {
-        font-style: italic;
-    }
 }
 
 @media screen and (min-width: 550px) {
@@ -274,4 +277,10 @@
             }
         }
     }
+}
+
+// Only the first ingredient and the one being edited show the notes example.
+// Important because Slate sets display: block inline on its placeholder.
+.wprm-admin-modal-field-ingredient:not(.wprm-admin-modal-field-ingredient-first):not(:focus-within) .wprm-admin-modal-field-ingredient-notes [data-slate-placeholder] {
+    display: none !important;
 }

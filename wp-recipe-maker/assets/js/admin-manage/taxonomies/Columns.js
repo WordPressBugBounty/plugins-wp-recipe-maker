@@ -1,5 +1,4 @@
-import React, { Fragment } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { Fragment, useState } from 'react';
 import he from 'he';
  
 import Media from 'Modal/general/Media';
@@ -9,8 +8,513 @@ import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import Tooltip from 'Shared/Tooltip';
 import { __wprm } from 'Shared/Translations';
+import { formatText } from 'Shared/placeholders';
+import { ask, askText, deleteTerm, linkNotice, mergeTermOf, plainName, renameTerm, tell } from '../dialogs';
+import { htmlToText } from '../table/exportValues';
+import actionLabel from '../general/actionLabel';
+import { getAffiliateHtmlExportFields, getTermCountExportFields, getTermCountSortOptions, getTermCountText } from '../table/combinedColumns';
+import {
+    getAmazonChipWords,
+    getAmazonExportFields,
+    getAmazonFilterOptions,
+    getAmazonSortOptions,
+    getAmazonStatusLabel,
+    getRecipeLink,
+    getRecipeLinkChipWords,
+    getRecipeLinkExportFields,
+    getRecipeLinkFilterOptions,
+    getRecipeLinkReason,
+    getRecipeLinkSummary,
+    hasAmazonProduct,
+    isActionableStatus,
+    isInStock,
+    usesAmazonProducts,
+} from './equipmentAmazon';
 
 import '../../../css/admin/manage/taxonomies.scss';
+
+/**
+ * The recipes that use a term, as the Recipes column shows them: "12" when all of them are
+ * published, "12 total · 9 published" when not. One link, in the Manage page's link style, that
+ * opens those recipes in the Recipes table, as the Published and Total columns did (both went
+ * to the same place). Its title, and its name for screen readers, say what the numbers count.
+ */
+const RecipeCountCell = ( { row, type } ) => {
+    const { total, same, totalText, publishedText, title } = getTermCountText( row );
+    const href = `#/recipe/${ type }=${ row.term_id }`;
+
+    return (
+        <a className="wprm-manage-link wprm-manage-term-count" href={ href } title={ title } aria-label={ title }>
+            {
+                same
+                ? total
+                : <>
+                    <span className="wprm-manage-term-count-part">{ totalText }</span>
+                    { ' ' }
+                    <span className="wprm-manage-term-count-part">{ `· ${ publishedText }` }</span>
+                </>
+            }
+        </a>
+    );
+};
+
+/**
+ * An equipment's affiliate HTML, as the Affiliate HTML column shows it: the preview of what
+ * recipes show, the HTML itself on request, and the pencil to change it (the Affiliate HTML and
+ * Affiliate HTML Preview columns of before).
+ */
+/**
+ * The Affiliate HTML column: the pencil, the HTML itself and its preview. The preview renders
+ * the HTML, which can load other sites' scripts and images, so it only shows right away for a
+ * layout stored with the Affiliate HTML Preview column (that showed it before); otherwise on
+ * request. The HTML shows right away unless only the preview was stored.
+ *
+ * @param {Object}   props               Props.
+ * @param {Object}   props.row           Equipment.
+ * @param {Function} props.onEdit        Opens the window to change the HTML.
+ * @param {boolean}  props.previewStored Whether the layout stores the preview column.
+ * @param {boolean}  props.sourceStored  Whether the layout stores the Affiliate HTML column.
+ */
+const AffiliateHtmlCell = ( { row, onEdit, previewStored, sourceStored } ) => {
+    // null: as the layout has it, until the user asks otherwise.
+    const [ preview, setPreview ] = useState( null );
+    const [ source, setSource ] = useState( null );
+    const html = row.affiliate_html ? `${ row.affiliate_html }` : '';
+    const showPreview = null === preview ? !! previewStored : preview;
+    const showSource = null === source ? ( !! sourceStored || ! previewStored ) : source;
+
+    return (
+        <div className="wprm-manage-equipment-affiliate-html-container">
+            <Icon
+                type="pencil"
+                title={ __wprm( 'Change HTML' ) }
+                label={ actionLabel( __wprm( 'Change HTML' ), row.name ) }
+                onClick={ onEdit }
+            />
+            {
+                html
+                &&
+                <div className="wprm-manage-equipment-affiliate-html-combined">
+                    {
+                        showPreview
+                        &&
+                        <div className="wprm-manage-equipment-affiliate-html-preview-container">
+                            <div dangerouslySetInnerHTML={ { __html: html } } />
+                        </div>
+                    }
+                    { showSource && <code className="wprm-manage-equipment-affiliate-html">{ html }</code> }
+                    <span className="wprm-manage-equipment-affiliate-html-toggles">
+                        <button
+                            type="button"
+                            className="button-link wprm-manage-equipment-affiliate-html-toggle wprm-manage-equipment-affiliate-html-preview-toggle"
+                            aria-expanded={ showPreview }
+                            onClick={ () => setPreview( ! showPreview ) }
+                        >
+                            { showPreview ? __wprm( 'Hide preview' ) : __wprm( 'Show preview' ) }
+                        </button>
+                        <button
+                            type="button"
+                            className="button-link wprm-manage-equipment-affiliate-html-toggle wprm-manage-equipment-affiliate-html-source-toggle"
+                            aria-expanded={ showSource }
+                            onClick={ () => setSource( ! showSource ) }
+                        >
+                            { showSource ? __wprm( 'Hide HTML' ) : __wprm( 'Show HTML' ) }
+                        </button>
+                    </span>
+                </div>
+            }
+        </div>
+    );
+};
+
+// The column ids the table's layout stores (not folded).
+const getStoredColumns = ( datatable ) => ( datatable && datatable.state && datatable.state.layout && Array.isArray( datatable.state.layout.columns ) ? datatable.state.layout.columns : [] );
+
+/**
+ * Equipment links through Premium's window, when Premium has it: { configured, can_link,
+ * has_products } (WPRMP_Api_Equipment_Affiliate::localize_admin()), or false. `configured` when
+ * the site can search Amazon; without it, an ordinary link only.
+ *
+ * @return {Object|false}
+ */
+const getEquipmentLinks = () => {
+    const links = window.wprm_admin && wprm_admin.amazon_products ? wprm_admin.amazon_products : false;
+    return links && 'object' === typeof links ? links : false;
+};
+
+/**
+ * The ASIN of an Amazon product page's link, or '' for anything else (also another site with
+ * /dp/ in its address, and short links).
+ *
+ * @param {string} link Web address.
+ * @return {string}
+ */
+const asinOfAmazonLink = ( link ) => {
+    try {
+        const url = new URL( `${ link || '' }`.trim() );
+        if ( ! /^https?:$/.test( url.protocol ) || ! /^(?:(?:www|smile|m)\.)?amazon\.(?:com|ca|com\.mx|com\.br|co\.uk|de|fr|it|es|nl|se|pl|com\.be|com\.tr|ae|sa|eg|in|co\.jp|sg|com\.au|cn|ie)$/i.test( url.hostname ) ) {
+            return '';
+        }
+        const match = url.pathname.match( /^(?:\/[^/]+)?\/(?:dp|gp\/product|gp\/aw\/d|exec\/obidos\/asin|o\/asin)\/([a-z0-9]{10})(?:\/|$)/i );
+        return match ? match[ 1 ].toUpperCase() : '';
+    } catch ( e ) {
+        return '';
+    }
+};
+
+// The site of a web address, like "example.com", or the address itself.
+const hostOf = ( link ) => {
+    try {
+        return new URL( `${ link || '' }`.trim() ).hostname.replace( /^www\./, '' ) || `${ link }`;
+    } catch ( e ) {
+        return `${ link || '' }`;
+    }
+};
+
+/**
+ * When the product was last looked up, in this browser's words for dates, or ''.
+ *
+ * @param {string|number} value Milliseconds since 1970, as stored.
+ * @return {string}
+ */
+const formatUpdated = ( value ) => {
+    const date = toDate( value );
+    return date ? date.toLocaleString( undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } ) : '';
+};
+
+// A stored time in milliseconds as a date, or null.
+const toDate = ( value ) => {
+    const time = parseInt( value );
+    if ( ! time ) {
+        return null;
+    }
+    const date = new Date( time );
+    return isNaN( date.getTime() ) ? null : date;
+};
+
+// The class of an availability, for its colour.
+const statusClass = ( status ) => {
+    if ( isInStock( status ) ) {
+        return 'status-in-stock';
+    }
+    if ( [ 'OUT_OF_STOCK', 'UNAVAILABLE', 'NOT_FOUND' ].includes( status ) ) {
+        return 'status-out-of-stock';
+    }
+    if ( [ 'PREORDER', 'AVAILABLE_DATE', 'LEADTIME' ].includes( status ) ) {
+        return 'status-preorder';
+    }
+    return 'status-unknown';
+};
+
+/**
+ * The window that changes an equipment's link (Premium's admin-modal/amazon), for a row of the
+ * table: one change for every recipe that uses it, compared with what the row shows.
+ *
+ * @param {Object}   row     The equipment, as the table lists it.
+ * @param {Object}   options mode ('any', 'product' or 'link'), start ('remove'), search.
+ * @param {Function} onDone  Called after a change was saved, or found to be made elsewhere.
+ */
+const openEquipmentLink = ( row, options, onDone ) => WPRM_Modal.open( 'amazon', {
+    equipment: {
+        termId: row.term_id,
+        name: row.name,
+        count: parseInt( row.total_count ) || 0,
+        current: {
+            amazon_asin: row.amazon_asin,
+            amazon_name: row.amazon_name,
+            amazon_image: row.amazon_image,
+            amazon_status: row.amazon_status,
+            amazon_updated: row.amazon_updated,
+            amazon_product_url: row.amazon_product_url,
+            link: row.link,
+            // The stored ID, and the link's details only when Easy Affiliate Links uses it.
+            eafl_id: parseInt( row.eafl ) || 0,
+            eafl: row.eafl_details || false,
+        },
+    },
+    ...options,
+    onSaved: onDone,
+    onCurrent: onDone,
+}, true );
+
+/**
+ * The Amazon product of an equipment in one cell: its picture and name, its ASIN and
+ * availability, the product page on Amazon, and the one action to link, change or replace it
+ * (replace while it can't be bought). Without a product, what recipes use instead.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.row        The equipment, as the table lists it.
+ * @param {bool}     props.canLink    Whether this user may change it.
+ * @param {bool}     props.configured Whether the site can search Amazon.
+ * @param {Function} props.onSaved    Called after a change was saved.
+ */
+const AmazonProductCell = ( { row, canLink, configured, onSaved } ) => {
+    const name = plainName( row.name );
+    const hasProduct = hasAmazonProduct( row );
+    const status = hasProduct ? `${ row.amazon_status || '' }` : '';
+    // Easy Affiliate Links comes first in recipes, while it is active and has the link.
+    const eaflActive = !! ( row.eafl && row.eafl_details );
+    const eaflName = eaflActive && row.eafl_details.name ? he.decode( `${ row.eafl_details.name }` ) : '';
+    // An ordinary link to a product page: linking opens on its product.
+    const linkAsin = ! hasProduct ? asinOfAmazonLink( row.link ) : '';
+
+    let other = null;
+    if ( eaflActive ) {
+        other = hasProduct
+            ? formatText( __wprm( 'Not used: Easy Affiliate Links (%name%) comes first' ), { name: eaflName || `#${ row.eafl }` } )
+            : `${ __wprm( 'Easy Affiliate Links' ) }: ${ eaflName || `#${ row.eafl }` }`;
+    } else if ( ! hasProduct && row.link ) {
+        other = `${ __wprm( 'Link' ) }: ${ row.link }`;
+    }
+
+    let action = null;
+    if ( canLink && ( hasProduct || configured ) ) {
+        let label = __wprm( 'Link Amazon product' );
+        let words = __wprm( 'Link Amazon product' );
+        if ( hasProduct && status && ! isInStock( status ) && configured ) {
+            label = __wprm( 'Replace' );
+            words = __wprm( 'Replace Amazon product' );
+        } else if ( hasProduct ) {
+            label = __wprm( 'Change' );
+            words = __wprm( 'Change Amazon product' );
+        }
+        action = (
+            <button
+                type="button"
+                className="button-link wprm-manage-equipment-amazon-link-action"
+                aria-label={ actionLabel( words, name ) }
+                onClick={ () => openEquipmentLink( row, { mode: 'product', ...( linkAsin ? { search: linkAsin } : {} ) }, onSaved ) }
+            >{ label }</button>
+        );
+    }
+
+    return (
+        <div className={ `wprm-manage-equipment-amazon-link${ hasProduct ? ' wprm-manage-equipment-amazon-link-set' : '' }` }>
+            {
+                hasProduct
+                &&
+                (
+                    row.amazon_image
+                    ? <img className="wprm-manage-equipment-amazon-link-image" src={ row.amazon_image } alt="" loading="lazy" />
+                    : <span className="wprm-manage-equipment-amazon-link-image" aria-hidden="true" />
+                )
+            }
+            <div className="wprm-manage-equipment-amazon-link-text">
+                {
+                    hasProduct
+                    ?
+                    <Fragment>
+                        <span className="wprm-manage-equipment-amazon-link-name" title={ row.amazon_name || row.amazon_asin }>{ row.amazon_name ? he.decode( `${ row.amazon_name }` ) : row.amazon_asin }</span>
+                        <span className="wprm-manage-equipment-amazon-link-meta">
+                            <span className={ `wprm-manage-equipment-amazon-status ${ statusClass( status ) }` }>
+                                <span className="wprm-manage-equipment-amazon-status-type">{ status ? getAmazonStatusLabel( status ) : __wprm( 'Availability not checked yet' ) }</span>
+                            </span>
+                            <span className="wprm-manage-equipment-amazon-link-asin">{ `${ row.amazon_asin }`.trim() }</span>
+                        </span>
+                    </Fragment>
+                    :
+                    <span className="wprm-manage-equipment-amazon-link-none">{ __wprm( 'No Amazon product' ) }</span>
+                }
+                { other && <span className="wprm-manage-equipment-amazon-link-other" title={ other }>{ other }</span> }
+                {
+                    ( action || hasProduct )
+                    &&
+                    <span className="wprm-manage-equipment-amazon-link-actions">
+                        { action }
+                        {
+                            hasProduct && row.amazon_product_url
+                            &&
+                            <a
+                                href={ row.amazon_product_url }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="wprm-manage-equipment-amazon-link-view"
+                                aria-label={ actionLabel( __wprm( 'View on Amazon' ), name ) }
+                            >{ __wprm( 'View on Amazon' ) }</a>
+                        }
+                    </span>
+                }
+                { hasProduct && <AmazonProductDetails row={ row } name={ name } /> }
+            </div>
+        </div>
+    );
+};
+
+/**
+ * Everything stored about an equipment's Amazon product, behind a "Details" toggle that works by
+ * keyboard and touch, for every user: the exact ASIN, availability, when it was last updated
+ * (also the exact time), the product page and the picture. Nothing in it changes anything.
+ *
+ * @param {Object} props
+ * @param {Object} props.row  The equipment, as the table lists it.
+ * @param {string} props.name Its name, as text.
+ */
+const AmazonProductDetails = ( { row, name } ) => {
+    const date = toDate( row.amazon_updated );
+    const status = `${ row.amazon_status || '' }`;
+
+    return (
+        <details className="wprm-manage-equipment-amazon-details">
+            <summary aria-label={ actionLabel( __wprm( 'Amazon product details' ), name ) }>{ __wprm( 'Details' ) }</summary>
+            <dl>
+                <dt>{ __wprm( 'Name' ) }</dt>
+                <dd>{ row.amazon_name ? he.decode( `${ row.amazon_name }` ) : '–' }</dd>
+                <dt>{ __wprm( 'ASIN' ) }</dt>
+                <dd className="wprm-manage-equipment-amazon-details-asin">{ `${ row.amazon_asin }`.trim() }</dd>
+                <dt>{ __wprm( 'Availability' ) }</dt>
+                <dd>{ status ? getAmazonStatusLabel( status ) : __wprm( 'Not checked yet' ) }</dd>
+                <dt>{ __wprm( 'Last updated' ) }</dt>
+                <dd>{ date ? <time dateTime={ date.toISOString() } title={ date.toISOString() }>{ formatUpdated( row.amazon_updated ) }</time> : __wprm( 'Not yet' ) }</dd>
+                <dt>{ __wprm( 'Product page' ) }</dt>
+                <dd>{ row.amazon_product_url ? <a href={ row.amazon_product_url } target="_blank" rel="noopener noreferrer">{ row.amazon_product_url }</a> : '–' }</dd>
+                <dt>{ __wprm( 'Picture' ) }</dt>
+                <dd>{ row.amazon_image ? <a href={ row.amazon_image } target="_blank" rel="noopener noreferrer">{ row.amazon_image }</a> : '–' }</dd>
+            </dl>
+        </details>
+    );
+};
+
+/**
+ * The link recipes use for an equipment, in one cell ("Link in Recipes"), as the route found it
+ * in their output (getRecipeLink()): Easy Affiliate Links' link (its shortlink when cloaked, with
+ * where it leads, and the link that replaces it), its HTML (no single address), or the name
+ * without a link and why; otherwise the Amazon product (with a warning while it can't be bought)
+ * or the equipment's own link (by its site, the full address in its title). With the one action
+ * to add or change it: the window that opens offers both an Amazon product and an ordinary
+ * link, when the site can search Amazon.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.row        The equipment, as the table lists it.
+ * @param {bool}     props.canLink    Whether this user may change it.
+ * @param {bool}     props.configured Whether the site can search Amazon.
+ * @param {Function} props.onSaved    Called after a change was saved.
+ */
+const EffectiveLinkCell = ( { row, canLink, configured, onSaved } ) => {
+    const name = plainName( row.name );
+    const hasProduct = hasAmazonProduct( row );
+    const recipeLink = getRecipeLink( row );
+    const href = 'link' === recipeLink.state && recipeLink.href ? `${ recipeLink.href }` : '';
+    const status = hasProduct ? `${ row.amazon_status || '' }` : '';
+
+    let shown = null;
+    if ( 'eafl' === recipeLink.source ) {
+        const eaflName = recipeLink.eafl_name ? he.decode( `${ recipeLink.eafl_name }` ) : `#${ recipeLink.eafl_id || row.eafl }`;
+        const usedName = recipeLink.used_name ? he.decode( `${ recipeLink.used_name }` ) : `#${ recipeLink.used_id }`;
+        const notes = [ __wprm( 'Easy Affiliate Links' ) ];
+        if ( 'link' === recipeLink.state && recipeLink.cloaked ) {
+            notes.push( recipeLink.destination ? `${ __wprm( 'cloaked, to' ) } ${ hostOf( recipeLink.destination ) }` : __wprm( 'cloaked' ) );
+        }
+        if ( recipeLink.replaced ) {
+            notes.push( `${ __wprm( 'replaced by' ) } ${ usedName }` );
+        }
+        const title = href ? ( recipeLink.destination && recipeLink.destination !== href ? `${ href } → ${ recipeLink.destination }` : href ) : undefined;
+        shown = (
+            <span className="wprm-manage-equipment-link-text">
+                { href ? <a href={ href } target="_blank" rel="noopener noreferrer" title={ title }>{ eaflName }</a> : <span>{ eaflName }</span> }
+                <span className="wprm-manage-equipment-link-meta" title={ title }>{ notes.join( ' · ' ) }</span>
+                {
+                    'html' === recipeLink.state
+                    &&
+                    <span className="wprm-manage-equipment-link-meta">{ __wprm( 'Shows its own HTML in place of the name: no single address' ) }</span>
+                }
+                {
+                    'text' === recipeLink.state
+                    &&
+                    <span className="wprm-manage-equipment-link-warning">{ `${ __wprm( 'Recipes show the name without a link' ) }: ${ getRecipeLinkReason( recipeLink.reason ) }` }</span>
+                }
+            </span>
+        );
+    } else if ( hasProduct ) {
+        const productName = row.amazon_name ? he.decode( `${ row.amazon_name }` ) : `${ row.amazon_asin }`.trim();
+        shown = (
+            <Fragment>
+                {
+                    row.amazon_image
+                    ? <img className="wprm-manage-equipment-link-image" src={ row.amazon_image } alt="" loading="lazy" />
+                    : <span className="wprm-manage-equipment-link-image" aria-hidden="true" />
+                }
+                <span className="wprm-manage-equipment-link-text">
+                    { href ? <a href={ href } target="_blank" rel="noopener noreferrer" title={ href }>{ productName }</a> : <span>{ productName }</span> }
+                    <span className="wprm-manage-equipment-link-meta">
+                        { __wprm( 'Amazon product' ) }
+                        {
+                            isActionableStatus( status )
+                            &&
+                            <span className="wprm-manage-equipment-link-warning">{ ` · ${ getAmazonStatusLabel( status ) }` }</span>
+                        }
+                    </span>
+                </span>
+            </Fragment>
+        );
+    } else if ( href ) {
+        shown = (
+            <span className="wprm-manage-equipment-link-text">
+                <a href={ href } target="_blank" rel="noopener noreferrer" title={ href }>{ hostOf( href ) }</a>
+                <span className="wprm-manage-equipment-link-meta" title={ href }>{ href }</span>
+            </span>
+        );
+    }
+
+    const hasLink = 'none' !== recipeLink.source || hasProduct;
+    // The product of an ordinary link to a product page, to start from.
+    const linkAsin = ! hasProduct && 'own' === recipeLink.source ? asinOfAmazonLink( href ) : '';
+
+    return (
+        <div className="wprm-manage-equipment-link" title={ recipeLink.disabled ? getRecipeLinkSummary( row ) : undefined }>
+            { shown }
+            {
+                recipeLink.disabled && 'none' !== recipeLink.source
+                &&
+                <span className="wprm-manage-equipment-link-warning">{ getRecipeLinkSummary( row ) }</span>
+            }
+            {
+                canLink
+                &&
+                <button
+                    type="button"
+                    className={ `button-link wprm-manage-equipment-link-action${ hasLink ? '' : ' wprm-manage-equipment-link-add' }` }
+                    aria-label={ actionLabel( hasLink ? __wprm( 'Change link' ) : __wprm( 'Add link' ), name ) }
+                    onClick={ () => openEquipmentLink( row, { mode: configured ? 'any' : 'link', ...( linkAsin && configured ? { search: linkAsin } : {} ) }, onSaved ) }
+                >{ hasLink ? __wprm( 'Change' ) : __wprm( 'Add link' ) }</button>
+            }
+        </div>
+    );
+};
+
+/**
+ * The equipment's own link (the "Link" column, as stored) with Premium's window: the action to
+ * add or change it as an ordinary link, guarded like the Amazon product (no Amazon needed), and
+ * the address. Easy Affiliate Links can come first in recipes: "Link in Recipes" shows that.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.row     The equipment, as the table lists it.
+ * @param {bool}     props.canLink Whether this user may change it.
+ * @param {Function} props.onSaved Called after a change was saved.
+ */
+const OwnLinkCell = ( { row, canLink, onSaved } ) => {
+    const name = plainName( row.name );
+    const hasProduct = hasAmazonProduct( row );
+
+    return (
+        <div className="wprm-manage-ingredients-link-container wprm-manage-equipment-own-link">
+            {
+                canLink
+                &&
+                <button
+                    type="button"
+                    className="button-link wprm-manage-equipment-amazon-link-action"
+                    aria-label={ actionLabel( row.link ? __wprm( 'Change link' ) : __wprm( 'Add link' ), name ) }
+                    onClick={ () => openEquipmentLink( row, { mode: 'link' }, onSaved ) }
+                >{ row.link ? __wprm( 'Change' ) : __wprm( 'Add link' ) }</button>
+            }
+            {
+                row.link
+                &&
+                <a href={ row.link } target="_blank" rel="noopener noreferrer" title={ hasProduct ? __wprm( 'The link of its Amazon product' ) : undefined }>{ row.link }</a>
+            }
+        </div>
+    );
+};
 
 export default {
     getColumns( datatable ) {
@@ -91,10 +595,14 @@ export default {
                     defaultOptions,
                     loadOptions: loadShoppingListGroupOptions,
                 }],
-                insertCallback: ( args ) => {
+                insertCallback: ( args, { onFailure } = {} ) => {
                     const group = 'string' === typeof args.fields[0].value ? args.fields[0].value.trim() : '';
 
-                    Api.manage.updateTaxonomyMeta('ingredient', row.original.term_id, { group }).then(() => {
+                    return Api.manage.updateTaxonomyMeta('ingredient', row.original.term_id, { group }, { onFailure }).then( ( saved ) => {
+                        if ( ! saved ) {
+                            return false;
+                        }
+
                         if ( false !== shoppingListGroupDefaultOptions && group ) {
                             const exists = shoppingListGroupDefaultOptions.find( ( option ) => option.value.toLowerCase() === group.toLowerCase() );
 
@@ -110,6 +618,7 @@ export default {
                         }
 
                         datatable.refreshData();
+                        return true;
                     });
                 },
             } );
@@ -139,7 +648,7 @@ export default {
                         value: getUnitSystemName( names, 2, 'plural' ),
                     },
                 ],
-                insertCallback: ( args ) => {
+                insertCallback: ( args, { onFailure } = {} ) => {
                     const unit_system_names = {
                         2: {
                             singular: args.fields[0].value ? args.fields[0].value.trim() : '',
@@ -147,7 +656,12 @@ export default {
                         },
                     };
 
-                    Api.manage.updateTaxonomyMeta( 'ingredient', row.original.term_id, { unit_system_names } ).then(() => datatable.refreshData());
+                    return Api.manage.updateTaxonomyMeta( 'ingredient', row.original.term_id, { unit_system_names }, { onFailure } ).then( ( saved ) => {
+                        if ( saved ) {
+                            datatable.refreshData();
+                        }
+                        return !! saved;
+                    } );
                 },
             } );
         };
@@ -178,33 +692,25 @@ export default {
                                 <Icon
                                     type="pencil"
                                     title={ `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }` }
-                                    onClick={() => {
-                                        let newName = prompt( `${ __wprm( 'What do you want to be the new name for' ) } "${row.original.label}"?`, row.original.label );
-                                        if( newName && newName.trim() ) {
-                                            Api.manage.renameTermLabel(datatable.props.options.id, row.original.term_id, newName).then(() => datatable.refreshData());
-                                        }
-                                    }}
+                                    label={ actionLabel( `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                    onClick={ () => askText( {
+                                        title: `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }`,
+                                        description: formatText( __wprm( 'The label is what visitors see for “%name%”. The diet itself stays the same.' ), { name: plainName( row.original.name ) } ),
+                                        label: __wprm( 'Label' ),
+                                        value: plainName( row.original.label ),
+                                        required: true,
+                                        save: ( label, requestOptions ) => Api.manage.renameTermLabel( datatable.props.options.id, row.original.term_id, label, requestOptions ),
+                                        onSaved: () => datatable.refreshData(),
+                                    } ) }
                                 />
                                 {
                                     ! row.original.is_default
                                     &&
                                     <Icon
                                         type="merge"
-                                        title={ `${ __wprm( 'Merge into another' ) } ${ datatable.props.options.label.singular }` }
-                                        onClick={() => {
-                                            let newId = prompt( `${ __wprm( 'What is the ID of the term you want the merge' ) } "${row.original.name}" ${ __wprm( 'into' ) }?` );
-                                            if( newId && newId != row.original.term_id && newId.trim() ) {
-                                                Api.manage.getTerm(datatable.props.options.id, newId).then(newTerm => {
-                                                    if ( newTerm ) {
-                                                        if ( confirm( `${ __wprm( 'Are you sure you want to merge' ) } "${row.original.name}" ${ __wprm( 'into' ) } "${newTerm.name}"?` ) ) {
-                                                            Api.manage.mergeTerm(datatable.props.options.id, row.original.term_id, newId).then(() => datatable.refreshData());
-                                                        }
-                                                    } else {
-                                                        alert( __wprm( 'We could not find a term with that ID.' ) );
-                                                    }
-                                                });
-                                            }
-                                        }}
+                                        title={ `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }` }
+                                        label={ actionLabel( `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                        onClick={ () => mergeTermOf( { datatable, term: row.original } ) }
                                     />
                                 }
                             </Fragment>
@@ -213,39 +719,20 @@ export default {
                                 <Icon
                                     type="pencil"
                                     title={ `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }` }
-                                    onClick={() => {
-                                        let newName = prompt( `${ __wprm( 'What do you want to be the new name for' ) } "${row.original.name}"?`, row.original.name );
-                                        if( newName && newName.trim() ) {
-                                            Api.manage.renameTerm(datatable.props.options.id, row.original.term_id, newName).then(() => datatable.refreshData());
-                                        }
-                                    }}
+                                    label={ actionLabel( `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                    onClick={ () => renameTerm( { datatable, term: row.original } ) }
                                 />
                                 <Icon
                                     type="merge"
-                                    title={ `${ __wprm( 'Merge into another' ) } ${ datatable.props.options.label.singular }` }
-                                    onClick={() => {
-                                        let newId = prompt( `${ __wprm( 'What is the ID of the term you want the merge' ) } "${row.original.name}" ${ __wprm( 'into' ) }?` );
-                                        if( newId && newId != row.original.term_id && newId.trim() ) {
-                                            Api.manage.getTerm(datatable.props.options.id, newId).then(newTerm => {
-                                                if ( newTerm ) {
-                                                    if ( confirm( `${ __wprm( 'Are you sure you want to merge' ) } "${row.original.name}" ${ __wprm( 'into' ) } "${newTerm.name}"?` ) ) {
-                                                        Api.manage.mergeTerm(datatable.props.options.id, row.original.term_id, newId).then(() => datatable.refreshData());
-                                                    }
-                                                } else {
-                                                    alert( __wprm( 'We could not find a term with that ID.' ) );
-                                                }
-                                            });
-                                        }
-                                    }}
+                                    title={ `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }` }
+                                    label={ actionLabel( `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                    onClick={ () => mergeTermOf( { datatable, term: row.original } ) }
                                 />
                                 <Icon
                                     type="trash"
                                     title={ `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }` }
-                                    onClick={() => {
-                                        if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${row.original.name}"?` ) ) {
-                                            Api.manage.deleteTerm(datatable.props.options.id, row.original.term_id).then(() => datatable.refreshData());
-                                        }
-                                    }}
+                                    label={ actionLabel( `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                    onClick={ () => deleteTerm( { datatable, term: row.original } ) }
                                 />
                             </Fragment>
                         }
@@ -269,12 +756,15 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Slug' ) }
-                                onClick={() => {
-                                    const newSlug = prompt( `${ __wprm( 'What do you want the slug to be for' ) } "${row.original.name}"?`, row.value );
-                                    if( false !== newSlug ) {
-                                        Api.manage.changeTermSlug(datatable.props.options.id, row.original.term_id, newSlug).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( __wprm( 'Change Slug' ), row.original.name ) }
+                                onClick={ () => askText( {
+                                    title: __wprm( 'Change Slug' ),
+                                    description: formatText( __wprm( 'The slug is the part of a web address that stands for “%name%”. Leave it empty to make one from the name.' ), { name: plainName( row.original.name ) } ),
+                                    label: __wprm( 'Slug' ),
+                                    value: row.value,
+                                    save: ( slug, requestOptions ) => Api.manage.changeTermSlug( datatable.props.options.id, row.original.term_id, slug, requestOptions ),
+                                    onSaved: () => datatable.refreshData(),
+                                } ) }
                             />
                             {
                                 row.original.permalink
@@ -287,33 +777,59 @@ export default {
                     )
                 },
             },{
-                Header: 'suitablefordiet' === datatable.props.options.id ? __wprm( 'Diet' ) : __wprm( 'Name' ),
+                Header: 'suitablefordiet' === datatable.props.options.id ? __wprm( 'Diet' ) : ( 'equipment' === datatable.props.options.id ? __wprm( 'Equipment' ) : __wprm( 'Name' ) ),
                 id: 'name',
+                // Equipment's file keeps the name it always had: "Name".
+                ...( 'equipment' === datatable.props.options.id ? { exportHeader: __wprm( 'Name' ) } : {} ),
                 accessor: 'name',
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => row.value ? he.decode(row.value) : null,
             },{
                 Header: __wprm( 'Published' ),
                 id: 'count',
+                // Shows in the Recipes column now; kept for what was stored with it, like the
+                // tables that showed it by default.
+                pickable: false,
                 accessor: 'count',
-                filterable: false,
+                // Whether a recipe uses the term, whatever the recipe's status (not the trash).
+                filter: {
+                    type: 'options',
+                    options: [
+                        { value: 'unused', label: __wprm( 'Not used by a recipe' ) },
+                        { value: 'used', label: __wprm( 'Used by a recipe' ) },
+                    ],
+                },
+                chipLabel: __wprm( 'Used by' ),
+                chipWords: { unused: __wprm( 'no recipe' ), used: __wprm( 'one or more recipes' ) },
                 width: 70,
                 Cell: row => {
                     return (
-                        <NavLink to={ `/recipe/${ datatable.props.options.id }=${row.original.term_id}` }>{ row.value }</NavLink>
+                        <a href={ `#/recipe/${ datatable.props.options.id }=${ row.original.term_id }` }>{ row.value }</a>
                     )
                 }
             },{
-                Header: __wprm( 'Total' ),
+                // Every recipe that uses it, drafts too, with how many of them are published
+                // (the Published column, which a stored layout shows here). Sorted by either.
+                Header: __wprm( 'Recipes' ),
                 id: 'total_count',
                 accessor: 'total_count',
-                filterable: false,
-                width: 70,
-                Cell: row => {
-                    return (
-                        <NavLink to={ `/recipe/${ datatable.props.options.id }=${row.original.term_id}` }>{ row.value }</NavLink>
-                    )
-                }
+                fields: [ 'total_count', 'count', 'term_id' ],
+                // The file keeps the names it had: "Total" and "Published".
+                exportFields: getTermCountExportFields(),
+                sortOptions: getTermCountSortOptions(),
+                // Whether a recipe uses the term, whatever the recipe's status (not the trash).
+                filter: {
+                    type: 'options',
+                    options: [
+                        { value: 'unused', label: __wprm( 'Not used by a recipe' ) },
+                        { value: 'used', label: __wprm( 'Used by a recipe' ) },
+                    ],
+                },
+                chipLabel: __wprm( 'Used by' ),
+                chipWords: { unused: __wprm( 'no recipe' ), used: __wprm( 'one or more recipes' ) },
+                // Room for "12 total · 9 published" on one line.
+                width: 180,
+                Cell: row => <RecipeCountCell row={ row.original } type={ datatable.props.options.id } />,
             }
         ];
 
@@ -387,11 +903,13 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Plural' ) }
+                                label={ actionLabel( __wprm( 'Change Plural' ), row.original.name ) }
                                 onClick={() => {
-                                    const newPlural = prompt( `${ __wprm( 'What do you want the plural to be for' ) } "${row.original.name}"?`, row.value );
-                                    if( false !== newPlural ) {
-                                        Api.manage.updateTaxonomyMeta('ingredient', row.original.term_id, { plural: newPlural }).then(() => datatable.refreshData());
-                                    }
+                                    WPRM_Modal.open( 'manage-plural', {
+                                        type: 'ingredient',
+                                        term: row.original,
+                                        closeCallback: () => datatable.refreshData(),
+                                    } );
                                 }}
                             />
                             {
@@ -431,6 +949,7 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Converted Names' ) }
+                                label={ actionLabel( __wprm( 'Change Converted Names' ), row.original.name ) }
                                 onClick={() => {
                                     openUnitSystemNamesModal( row );
                                 }}
@@ -463,6 +982,7 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Group' ) }
+                                label={ actionLabel( __wprm( 'Change Group' ), row.original.name ) }
                                 onClick={() => {
                                     getDefaultShoppingListGroupOptions().then( ( defaultOptions ) => {
                                         openShoppingListGroupModal( row, defaultOptions );
@@ -488,6 +1008,8 @@ export default {
                 Header: __wprm( 'Image' ),
                 id: 'image_id',
                 accessor: 'image_id',
+                // The image's address, like the image columns of Recipes.
+                exportValue: ( imageId, row ) => ( imageId && '0' !== `${ imageId }` ? ( row.image_url || `${ imageId }` ) : '' ),
                 width: 110,
                 sortable: false,
                 Filter: ({ filter, onChange }) => (
@@ -517,14 +1039,22 @@ export default {
                                 ?
                                 <div className="wprm-manage-image-preview">
                                     <Tooltip content={ __wprm( 'Edit Image' ) }>
-                                        <img
-                                            src={ row.original.image_url }
+                                        <button
+                                            type="button"
+                                            className="wprm-manage-image-edit"
+                                            aria-label={ actionLabel( __wprm( 'Edit Image' ), row.original.name ) }
                                             onClick={ selectImage }
-                                        />
+                                        >
+                                            <img
+                                                src={ row.original.image_url }
+                                                alt=""
+                                            />
+                                        </button>
                                     </Tooltip>
                                     <Icon
                                         type="trash"
                                         title={ __wprm( 'Remove Image' ) }
+                                        label={ actionLabel( __wprm( 'Remove Image' ), row.original.name ) }
                                         onClick={ () => {
                                             Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { image_id: 0 }).then(() => datatable.refreshData());
                                         } }
@@ -534,6 +1064,7 @@ export default {
                                 <Icon
                                     type="photo"
                                     title={ __wprm( 'Add Image' ) }
+                                    label={ actionLabel( __wprm( 'Add Image' ), row.original.name ) }
                                     onClick={ selectImage }
                                 />
                             }
@@ -562,11 +1093,12 @@ export default {
                                         <Icon
                                             type="eafl-link"
                                             title={ __wprm( 'Edit Link' ) }
+                                            label={ actionLabel( __wprm( 'Edit Link' ), row.original.name ) }
                                             onClick={() => {
                                                 if ( row.original.hasOwnProperty( 'eafl_details' ) ) {
                                                     EAFL_Modal.open('edit', { link: row.original.eafl_details, saveCallback: () => datatable.refreshData() });
                                                 } else {
-                                                    alert( __wprm( 'An Affiliate Link with this ID cannot be found. Try deleting and adding it again.' ) );
+                                                    tell( __wprm( 'An Affiliate Link with this ID cannot be found. Try deleting and adding it again.' ) );
                                                 }
                                             }}
                                         />
@@ -574,11 +1106,18 @@ export default {
                                         <Icon
                                             type="eafl-unlink"
                                             title={ __wprm( 'Remove Link' ) }
-                                            onClick={() => {
-                                                if( confirm( __wprm( 'Are you sure you want to delete this link?' ) ) ) {
+                                            label={ actionLabel( __wprm( 'Remove Link' ), row.original.name ) }
+                                            onClick={ async () => {
+                                                const confirmed = await ask( {
+                                                    title: __wprm( 'Remove Link' ),
+                                                    message: formatText( __wprm( 'Remove the affiliate link from “%name%”? The link itself stays in Easy Affiliate Links.' ), { name: plainName( row.original.name ) } ),
+                                                    confirmLabel: __wprm( 'Remove Link' ),
+                                                    destructive: true,
+                                                } );
+                                                if ( confirmed ) {
                                                     Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { eafl: '' }).then(() => datatable.refreshData());
                                                 }
-                                            }}
+                                            } }
                                         />
                                         <div className="wprm-manage-ingredients-eafl-details">
                                             {
@@ -597,6 +1136,7 @@ export default {
                                     <Icon
                                         type="eafl-link"
                                         title={ __wprm( 'Set Affiliate Link' ) }
+                                        label={ actionLabel( __wprm( 'Set Affiliate Link' ), row.original.name ) }
                                         onClick={() => {
                                             EAFL_Modal.open('insert', {
                                                 insertCallback: function(link) {
@@ -618,21 +1158,32 @@ export default {
                 id: 'link',
                 accessor: 'link',
                 width: 300,
+                filterEmpty: true,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
+                    // Equipment with Premium's window: its own link as stored, with one guarded change
+                    // for every recipe, like its Amazon product.
+                    const equipmentLinks = 'equipment' === datatable.props.options.id ? getEquipmentLinks() : false;
+                    if ( equipmentLinks ) {
+                        return <OwnLinkCell row={ row.original } canLink={ !! equipmentLinks.can_link } onSaved={ () => datatable.refreshData() } />;
+                    }
+
                     return (
                         <div className="wprm-manage-ingredients-link-container">
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Link' ) }
-                                onClick={() => {
-                                    const newLink = prompt( `${ __wprm( 'What do you want to be the new link for' ) } "${row.original.name}"?`, row.value );
-                                    if( false !== newLink ) {
-                                        if ( '' === newLink || 'http' === newLink.substring( 0, 4 ) || confirm( `"${newLink}" ${ __wprm( 'does not start with http:// or https:// as we would expect for a link. Are you sure you want to use this? Regular HTML code will not work here.' ) }` ) ) {
-                                            Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { link: newLink }).then(() => datatable.refreshData());   
-                                        }
-                                    }
-                                }}
+                                label={ actionLabel( __wprm( 'Change Link' ), row.original.name ) }
+                                onClick={ () => askText( {
+                                    title: __wprm( 'Change Link' ),
+                                    description: formatText( __wprm( 'Where “%name%” links to in recipes. Leave it empty for no link.' ), { name: plainName( row.original.name ) } ),
+                                    label: __wprm( 'Link' ),
+                                    value: row.value,
+                                    placeholder: 'https://',
+                                    notice: linkNotice,
+                                    save: ( link, requestOptions ) => Api.manage.updateTaxonomyMeta( datatable.props.options.id, row.original.term_id, { link }, requestOptions ),
+                                    onSaved: () => datatable.refreshData(),
+                                } ) }
                             />
                             {
                                 row.value
@@ -648,7 +1199,17 @@ export default {
                 Header: __wprm( 'Link Nofollow' ),
                 id: 'link_nofollow',
                 accessor: 'link_nofollow',
+                // The option chosen in the cell's select, which only shows with a link.
+                exportValue: ( value, row ) => {
+                    if ( ! row.link ) {
+                        return '';
+                    }
+                    const option = link_nofollow_options.find( ( entry ) => `${ entry.value }` === `${ value }` ) || link_nofollow_options[0];
+                    return option ? option.label : '';
+                },
                 width: 250,
+                // The select stays readable when the table is narrow.
+                minWidth: 170,
                 Filter: ({ filter, onChange }) => (
                     <select
                         onChange={event => onChange(event.target.value)}
@@ -689,46 +1250,81 @@ export default {
                     )
                 },
             });
+
+            // Equipment with Premium's window: the link recipes use, as their output has it
+            // (Easy Affiliate Links while it has one, otherwise its Amazon product or own link).
+            // Filtered on what decides it, exported with its address, source and destination; not
+            // sorted (an address a cloaked or replaced link only gets when it is output). The Link
+            // column keeps the stored link, to filter and sort by address.
+            const equipmentLinks = 'equipment' === datatable.props.options.id ? getEquipmentLinks() : false;
+            if ( equipmentLinks ) {
+                columns.push({
+                    Header: __wprm( 'Link in Recipes' ),
+                    id: 'effective_link',
+                    accessor: ( row ) => getRecipeLinkSummary( row ),
+                    exportFields: getRecipeLinkExportFields(),
+                    width: 320,
+                    sortable: false,
+                    filter: { type: 'options', options: getRecipeLinkFilterOptions() },
+                    chipWords: getRecipeLinkChipWords(),
+                    Cell: row => <EffectiveLinkCell row={ row.original } canLink={ !! equipmentLinks.can_link } configured={ !! equipmentLinks.configured } onSaved={ () => datatable.refreshData() } />,
+                });
+            }
         }
 
         if ( 'equipment' === datatable.props.options.id && wprm_admin.addons.premium ) {
+            const editAffiliateHtml = ( term ) => {
+                WPRM_Modal.open( 'input-fields', {
+                    header: __wprm( 'Change Affiliate HTML' ),
+                    fields: [{
+                        label: 'HTML',
+                        type: 'textarea',
+                        value: term.affiliate_html,
+                    }],
+                    insertCallback: ( args, { onFailure } = {} ) => {
+                        const affiliate_html = args.fields[0].value;
+                        return Api.manage.bulkEdit( 'taxonomy', 'equipment', [ term.term_id ], { type: 'change-html', options: affiliate_html }, { onFailure } ).then( ( saved ) => {
+                            if ( saved ) {
+                                datatable.refreshData();
+                            }
+                            return !! saved;
+                        } );
+                    },
+                } );
+            };
+
+            // The HTML itself, its preview and the pencil to change it, in one column (with the
+            // Affiliate HTML Preview column, which a stored layout shows here). The preview only
+            // renders right away for a layout that stored it (AffiliateHtmlCell). The CSV
+            // export writes the HTML, and its text when chosen, under the names they had.
             columns.push({
                 Header: __wprm( 'Affiliate HTML' ),
                 id: 'affiliate_html',
                 accessor: 'affiliate_html',
-                width: 500,
-                Filter: (props) => (<TextFilter {...props}/>),
-                Cell: row => {
-                    return (
-                        <div className="wprm-manage-equipment-affiliate-html-container">
-                            <Icon
-                                type="pencil"
-                                title={ __wprm( 'Change HTML' ) }
-                                onClick={() => {
-                                    WPRM_Modal.open( 'input-fields', {
-                                        header: __wprm( 'Change Affiliate HTML' ),
-                                        fields: [{
-                                            label: 'HTML',
-                                            type: 'textarea',
-                                            value: row.value,
-                                        }],
-                                        insertCallback: ( args ) => {
-                                            const affiliate_html = args.fields[0].value;
-                                            Api.manage.updateTaxonomyMeta('equipment', row.original.term_id, { affiliate_html }).then(() => datatable.refreshData());
-                                        },
-                                    } );
-                                }}
-                            />
-                            <span className="wprm-manage-equipment-affiliate-html">{ row.value }</span>
-                        </div>
-                    )
-                },
+                fields: [ 'affiliate_html', 'term_id', 'name' ],
+                exportFields: getAffiliateHtmlExportFields(),
+                // The route can't sort or filter on this (stored per term as meta without a query for it).
+                sortable: false,
+                filterable: false,
+                width: 360,
+                Cell: row => (
+                    <AffiliateHtmlCell
+                        key={ row.original.term_id }
+                        row={ row.original }
+                        onEdit={ () => editAffiliateHtml( row.original ) }
+                        previewStored={ getStoredColumns( datatable ).includes( 'affiliate_html_preview' ) }
+                        sourceStored={ getStoredColumns( datatable ).includes( 'affiliate_html' ) }
+                    />
+                ),
             });
 
             columns.push({
                 Header: __wprm( 'Affiliate HTML Preview' ),
                 id: 'affiliate_html_preview',
+                // Shows in the Affiliate HTML column now; kept for what was stored with it.
+                pickable: false,
                 accessor: 'affiliate_html',
+                exportValue: htmlToText,
                 width: 250,
                 filterable: false,
                 sortable: false,
@@ -741,9 +1337,63 @@ export default {
                 },
             });
 
+            // With Premium's equipment window: one column for the product, its ASIN, availability,
+            // details and action, shown by the "Amazon products" view (equipmentAmazon.js). Sorted
+            // by the product's name, ASIN, availability or last update; the CSV export writes the
+            // product's fields the user chooses, under the older columns' names. Offered while the
+            // site works with Amazon products (also once its credentials are gone, while equipment
+            // still has products), and kept for what was stored with it otherwise.
+            const amazonProducts = getEquipmentLinks();
+            if ( amazonProducts ) {
+                columns.push({
+                    Header: __wprm( 'Amazon Product' ),
+                    id: 'amazon_product',
+                    accessor: 'amazon_name',
+                    exportFields: getAmazonExportFields(),
+                    ...( usesAmazonProducts( window.wprm_admin ) ? {} : { pickable: false, addFilter: false } ),
+                    width: 380,
+                    minWidth: 240,
+                    sortOptions: getAmazonSortOptions(),
+                    headerFilters: [ { id: 'amazon_lookup' } ],
+                    filter: { type: 'options', options: getAmazonFilterOptions() },
+                    chipWords: getAmazonChipWords(),
+                    Cell: row => (
+                        <AmazonProductCell
+                            row={ row.original }
+                            canLink={ !! amazonProducts.can_link }
+                            configured={ !! amazonProducts.configured }
+                            onSaved={ () => datatable.refreshData() }
+                        />
+                    ),
+                });
+
+                // Find equipment by its Amazon product: a text in the product's name, or its exact
+                // ASIN. A filter only (in "+ Filter", next to the Amazon Product filter), never a
+                // column; the search box keeps finding equipment names, and it combines with
+                // every other filter, like an availability.
+                columns.push({
+                    Header: __wprm( 'Amazon product name or ASIN' ),
+                    id: 'amazon_lookup',
+                    accessor: 'amazon_name',
+                    pickable: false,
+                    ...( usesAmazonProducts( window.wprm_admin ) ? {} : { addFilter: false } ),
+                    sortable: false,
+                    filter: { type: 'text', hint: __wprm( 'Name contains, or exact ASIN' ) },
+                    Cell: row => row.value ? he.decode( `${ row.value }` ) : null,
+                });
+            }
+
+            // The older Amazon columns, as they were. With Premium's equipment window the Amazon
+            // Product column took their place: they stay for what users stored with them (their
+            // columns, saved and shared views, links), with the same filters, sorts and CSV export,
+            // and are only offered while they are used. To find equipment by its product, the
+            // "Amazon product name or ASIN" filter takes the Amazon name filter's place.
+            const kept = ( filterOffered ) => ( amazonProducts ? { pickable: false, ...( filterOffered ? {} : { addFilter: false } ) } : {} );
+
             columns.push({
                 Header: __wprm( 'Amazon Product ASIN' ),
                 id: 'amazon_asin',
+                ...kept( false ),
                 accessor: 'amazon_asin',
                 width: 180,
                 Filter: ({ filter, onChange }) => (
@@ -758,148 +1408,138 @@ export default {
                     </select>
                 ),
                 Cell: row => {
+                    // With Premium's window: the same guarded changes as the Amazon Product column.
+                    const equipmentLinks = getEquipmentLinks();
+                    if ( equipmentLinks ) {
+                        const refresh = () => datatable.refreshData();
+                        const canLink = !! equipmentLinks.can_link;
+
+                        return (
+                            <div className="wprm-manage-equipment-amazon-product-container">
+                                {
+                                    canLink
+                                    &&
+                                    <Fragment>
+                                        <Icon
+                                            type="link"
+                                            title={ __wprm( 'Set ASIN from Amazon Link' ) }
+                                            label={ actionLabel( __wprm( 'Set ASIN from Amazon Link' ), row.original.name ) }
+                                            onClick={ () => openEquipmentLink( row.original, {
+                                                mode: 'product',
+                                                // The product of the link set by hand, or empty to paste a product page's link.
+                                                search: ! row.value ? asinOfAmazonLink( row.original.link ) : '',
+                                            }, refresh ) }
+                                        />
+                                        <Icon
+                                            type="search"
+                                            title={ __wprm( 'Search Products' ) }
+                                            label={ actionLabel( __wprm( 'Search Products' ), row.original.name ) }
+                                            onClick={ () => openEquipmentLink( row.original, { mode: 'product' }, refresh ) }
+                                        />
+                                    </Fragment>
+                                }
+                                <span className="wprm-manage-equipment-amazon-product">{ row.value }</span>
+                                {
+                                    canLink && row.value
+                                    &&
+                                    <Icon
+                                        type="trash"
+                                        title={ __wprm( 'Remove Product' ) }
+                                        label={ actionLabel( __wprm( 'Remove Product' ), row.original.name ) }
+                                        onClick={ () => openEquipmentLink( row.original, { mode: 'product', start: 'remove' }, refresh ) }
+                                    />
+                                }
+                            </div>
+                        );
+                    }
+
+                    /**
+                     * Use the product picked in the Amazon window (with its availability), and
+                     * answer with the save, so the window waits for it and shows a failure itself.
+                     */
+                    const saveProduct = ( product, { onFailure } = {} ) => {
+                        const save = ( amazon_status ) => Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
+                            amazon_updated: Date.now(),
+                            amazon_image: product.image,
+                            amazon_image_width: product.image_width,
+                            amazon_image_height: product.image_height,
+                            amazon_name: product.name,
+                            amazon_asin: product.asin,
+                            amazon_status,
+                            link: product.link,
+                        }, { onFailure } ).then( ( saved ) => {
+                            if ( saved ) {
+                                datatable.refreshData();
+                            }
+                            return !! saved;
+                        } );
+
+                        // The full product details for its availability. A lookup that fails (false or
+                        // an error) saves the product without a status; the window reports the save.
+                        return Api.amazon.getProducts( [ product.asin ] ).then( ( data ) => {
+                            let amazon_status = data ? 'NOT_FOUND' : '';
+
+                            if ( data && data.products && data.products[ product.asin ] ) {
+                                amazon_status = 'UNKNOWN';
+                                const fullProduct = data.products[ product.asin ];
+                                if ( fullProduct.availability_type ) {
+                                    // Always save just the type as a string.
+                                    amazon_status = fullProduct.availability_type;
+                                }
+                            }
+
+                            return save( amazon_status );
+                        }, () => save( '' ) );
+                    };
+
+                    // The ASIN in an Amazon link, or '' when there is none.
+                    const getASINfromLink = ( link ) => {
+                        const match = /(?:[/dp/]|$)([A-Z0-9]{10})/g.exec( link );
+                        return match && match[1] ? match[1] : '';
+                    };
+
+                    // Selecting a product replaces a link that was set by hand.
+                    const confirmOverwrite = () => ask( {
+                        title: __wprm( 'Overwrite the current link?' ),
+                        message: __wprm( 'Selecting an Amazon Product will overwrite the current link. Are you sure you want to continue?' ),
+                        confirmLabel: __wprm( 'Continue' ),
+                    } );
+
                     return (
                         <div className="wprm-manage-equipment-amazon-product-container">
                             <Icon
                                 type="link"
                                 title={ __wprm( 'Set ASIN from Amazon Link' ) }
-                                onClick={() => {
-                                    let asin = false;
+                                label={ actionLabel( __wprm( 'Set ASIN from Amazon Link' ), row.original.name ) }
+                                onClick={ async () => {
+                                    // The product of the link set by hand, when it is an Amazon link with one.
+                                    const asin = ! row.value && row.original.link ? getASINfromLink( row.original.link ) : '';
 
-                                    const getASINfromLink = ( link ) => {
-                                        const regex = /(?:[/dp/]|$)([A-Z0-9]{10})/g;
-                                        const match = regex.exec( link );
-
-                                        if ( match && match[1] ) {
-                                            return match[1];
-                                        }
-
-                                        return false;
+                                    if ( ! row.value && row.original.link && ! asin && ! await confirmOverwrite() ) {
+                                        return;
                                     }
 
-                                    // Warning that the link that's currently manually set will get overwritten.
-                                    if ( ! row.value && row.original.link ) {
-                                        // Check for ASIN in current URL.
-                                        asin = getASINfromLink( row.original.link );
-                                        
-                                        if ( ! asin ) {
-                                            if ( ! confirm( __wprm( 'Selecting an Amazon Product will overwrite the current link. Are you sure you want to continue?' ) ) ) {
-                                                return;
-                                            }
-                                        }
-                                    }
-
-                                    // No ASIN found in current URL, ask for one.
-                                    if ( ! asin ) {
-                                        const link = prompt( __wprm( 'Amazon Product URL' ), '' );
-
-                                        if ( link ) {
-                                            asin = getASINfromLink( link );
-                                        }
-                                    }
-
-                                    // ASIN found? Open modal.
-                                    if ( asin ) {
-                                        WPRM_Modal.open( 'amazon', {
-                                            term: row.original,
-                                            search: asin,
-                                            selectCallback: ( product ) => {
-                                                // Always fetch full product details to get availability status.
-                                                Api.amazon.getProducts( [ product.asin ] ).then(( data ) => {
-                                                    let amazon_status = 'NOT_FOUND';
-                                                    
-                                                    if ( data && data.products && data.products[ product.asin ] ) {
-                                                        amazon_status = 'UNKNOWN';
-                                                        const fullProduct = data.products[ product.asin ];
-                                                        if ( fullProduct.availability_type ) {
-                                                            // Always save just the type as a string.
-                                                            amazon_status = fullProduct.availability_type;
-                                                        }
-                                                    }
-                                                    
-                                                    // Save all product data including status in one call.
-                                                    Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
-                                                        amazon_updated: Date.now(),
-                                                        amazon_image: product.image,
-                                                        amazon_image_width: product.image_width,
-                                                        amazon_image_height: product.image_height,
-                                                        amazon_name: product.name,
-                                                        amazon_asin: product.asin,
-                                                        amazon_status: amazon_status,
-                                                        link: product.link,
-                                                    } ).then(() => datatable.refreshData());
-                                                }).catch(() => {
-                                                    // On error, save the selected product without a status.
-                                                    Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
-                                                        amazon_updated: Date.now(),
-                                                        amazon_image: product.image,
-                                                        amazon_image_width: product.image_width,
-                                                        amazon_image_height: product.image_height,
-                                                        amazon_name: product.name,
-                                                        amazon_asin: product.asin,
-                                                        amazon_status: '',
-                                                        link: product.link,
-                                                    } ).then(() => datatable.refreshData());
-                                                });
-                                            },
-                                        } );
-                                    } else {
-                                        alert( __wprm( 'No ASIN could be found in the URL you entered.' ) );
-                                    }
-                                }}
+                                    // The Amazon window takes a product link or ASIN in its own search, so
+                                    // without one from the current link it opens empty, to paste the link there.
+                                    WPRM_Modal.open( 'amazon', {
+                                        term: row.original,
+                                        search: asin,
+                                        selectCallback: saveProduct,
+                                    }, true );
+                                } }
                             />
                             <Icon
                                 type="search"
                                 title={ __wprm( 'Search Products' ) }
-                                onClick={() => {
-                                    // Warning that the link that's currently manually set will get overwritten.
-                                    if ( ! row.value && row.original.link ) {
-                                        if ( ! confirm( __wprm( 'Selecting an Amazon Product will overwrite the current link. Are you sure you want to continue?' ) ) ) {
-                                            return;
-                                        }
+                                label={ actionLabel( __wprm( 'Search Products' ), row.original.name ) }
+                                onClick={ async () => {
+                                    if ( ! row.value && row.original.link && ! await confirmOverwrite() ) {
+                                        return;
                                     }
 
                                     WPRM_Modal.open( 'amazon', {
                                         term: row.original,
-                                        selectCallback: ( product ) => {
-                                            // Always fetch full product details to get availability status.
-                                            Api.amazon.getProducts( [ product.asin ] ).then(( data ) => {
-                                                let amazon_status = 'NOT_FOUND';
-                                                
-                                                if ( data && data.products && data.products[ product.asin ] ) {
-                                                    amazon_status = 'UNKNOWN';
-                                                    const fullProduct = data.products[ product.asin ];
-                                                    if ( fullProduct.availability_type ) {
-                                                        // Always save just the type as a string.
-                                                        amazon_status = fullProduct.availability_type;
-                                                    }
-                                                }
-                                                
-                                                // Save all product data including status in one call.
-                                                Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
-                                                    amazon_updated: Date.now(),
-                                                    amazon_image: product.image,
-                                                    amazon_image_width: product.image_width,
-                                                    amazon_image_height: product.image_height,
-                                                    amazon_name: product.name,
-                                                    amazon_asin: product.asin,
-                                                    amazon_status: amazon_status,
-                                                    link: product.link,
-                                                } ).then(() => datatable.refreshData());
-                                            }).catch(() => {
-                                                // On error, save the selected product without a status.
-                                                Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
-                                                    amazon_updated: Date.now(),
-                                                    amazon_image: product.image,
-                                                    amazon_image_width: product.image_width,
-                                                    amazon_image_height: product.image_height,
-                                                    amazon_name: product.name,
-                                                    amazon_asin: product.asin,
-                                                    amazon_status: '',
-                                                    link: product.link,
-                                                } ).then(() => datatable.refreshData());
-                                            });
-                                        },
+                                        selectCallback: saveProduct,
                                     } );
                                 }}
                             />
@@ -910,6 +1550,7 @@ export default {
                                 <Icon
                                     type="trash"
                                     title={ __wprm( 'Remove Product' ) }
+                                    label={ actionLabel( __wprm( 'Remove Product' ), row.original.name ) }
                                     onClick={() => {
                                         Api.manage.updateTaxonomyMeta( 'equipment', row.original.term_id, {
                                             amazon_updated: Date.now(),
@@ -932,6 +1573,7 @@ export default {
             columns.push({
                 Header: __wprm( 'Amazon Name' ),
                 id: 'amazon_name',
+                ...kept( false ),
                 accessor: 'amazon_name',
                 width: 250,
                 Filter: (props) => (<TextFilter {...props}/>),
@@ -947,6 +1589,7 @@ export default {
             columns.push({
                 Header: __wprm( 'Amazon Image' ),
                 id: 'amazon_image',
+                ...kept( false ),
                 accessor: 'amazon_image',
                 width: 125,
                 sortable: false,
@@ -969,6 +1612,7 @@ export default {
             columns.push({
                 Header: __wprm( 'Amazon Updated' ),
                 id: 'amazon_updated',
+                ...kept( false ),
                 accessor: 'amazon_updated',
                 width: 160,
                 filterable: false,
@@ -985,6 +1629,7 @@ export default {
             columns.push({
                 Header: __wprm( 'Amazon Product Status' ),
                 id: 'amazon_status',
+                ...kept( false ),
                 accessor: row => {
                     // If no ASIN, return 'empty' for filtering.
                     if ( ! row.amazon_asin ) {
@@ -993,6 +1638,12 @@ export default {
                     
                     // Status is stored as a plain string.
                     return row.amazon_status || '';
+                },
+                exportValue: ( value, row ) => {
+                    if ( ! row.amazon_asin ) {
+                        return '';
+                    }
+                    return row.amazon_status ? ( getAmazonStatusLabel( row.amazon_status ) ) : '?';
                 },
                 width: 180,
                 Filter: ({ filter, onChange }) => (
@@ -1055,6 +1706,7 @@ export default {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="wprm-manage-equipment-amazon-status-link"
+                                    aria-label={ actionLabel( __wprm( 'View product on Amazon' ), row.original.name ) }
                                     onClick={(e) => e.stopPropagation()}
                                 >
                                     <Icon type="link" title={ __wprm( 'View product on Amazon' ) }/>
@@ -1091,6 +1743,7 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Product' ) }
+                                label={ actionLabel( __wprm( 'Change Product' ), row.original.name ) }
                                 onClick={() => {
                                     WPRM_Modal.open( 'product', {
                                         label: row.original.name,
@@ -1162,14 +1815,17 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Link' ) }
-                                onClick={() => {
-                                    const newLink = prompt( `${ __wprm( 'What do you want to be the new grid link for' ) } "${row.original.name}"?`, row.value );
-                                    if( false !== newLink ) {
-                                        if ( '' === newLink || 'http' === newLink.substring( 0, 4 ) || confirm( `"${newLink}" ${ __wprm( 'does not start with http:// or https:// as we would expect for a link. Are you sure you want to use this? Regular HTML code will not work here.' ) }` ) ) {
-                                            Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { wpupg_custom_link: newLink }).then(() => datatable.refreshData());   
-                                        }
-                                    }
-                                }}
+                                label={ actionLabel( __wprm( 'Change Link' ), row.original.name ) }
+                                onClick={ () => askText( {
+                                    title: __wprm( 'Change Link' ),
+                                    description: formatText( __wprm( 'Where “%name%” links to in a WP Ultimate Post Grid. Leave it empty for no link.' ), { name: plainName( row.original.name ) } ),
+                                    label: __wprm( 'Link' ),
+                                    value: row.value,
+                                    placeholder: 'https://',
+                                    notice: linkNotice,
+                                    save: ( link, requestOptions ) => Api.manage.updateTaxonomyMeta( datatable.props.options.id, row.original.term_id, { wpupg_custom_link: link }, requestOptions ),
+                                    onSaved: () => datatable.refreshData(),
+                                } ) }
                             />
                             {
                                 row.value
@@ -1216,15 +1872,23 @@ export default {
                                 ?
                                 <div className="wprm-manage-image-preview">
                                     <Tooltip content={ __wprm( 'Edit Image' ) }>
-                                        <img
-                                            src={ row.original.wpupg_custom_image_url }
-                                            width="80"
+                                        <button
+                                            type="button"
+                                            className="wprm-manage-image-edit"
+                                            aria-label={ actionLabel( __wprm( 'Edit Image' ), row.original.name ) }
                                             onClick={ selectImage }
-                                        />
+                                        >
+                                            <img
+                                                src={ row.original.wpupg_custom_image_url }
+                                                width="80"
+                                                alt=""
+                                            />
+                                        </button>
                                     </Tooltip>
                                     <Icon
                                         type="trash"
                                         title={ __wprm( 'Remove Image' ) }
+                                        label={ actionLabel( __wprm( 'Remove Image' ), row.original.name ) }
                                         onClick={ () => {
                                             Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { wpupg_custom_image: 0 }).then(() => datatable.refreshData());
                                         } }
@@ -1234,6 +1898,7 @@ export default {
                                 <Icon
                                     type="photo"
                                     title={ __wprm( 'Add Image' ) }
+                                    label={ actionLabel( __wprm( 'Add Image' ), row.original.name ) }
                                     onClick={ selectImage }
                                 />
                             }

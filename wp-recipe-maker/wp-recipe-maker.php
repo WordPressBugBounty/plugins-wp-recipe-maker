@@ -15,7 +15,7 @@
  * Plugin Name:       WP Recipe Maker
  * Plugin URI:        https://bootstrapped.ventures/wp-recipe-maker/
  * Description:       The easy and user-friendly recipe plugin for everyone. Automatic JSON-LD metadata for better SEO will get you more visitors!
- * Version:           10.9.3
+ * Version:           20.0.0
  * Requires at least: 6.6
  * Author:            Bootstrapped Ventures
  * Author URI:        https://bootstrapped.ventures/
@@ -34,12 +34,13 @@ if ( ! defined( 'WPINC' ) ) {
  * The code that runs during plugin activation.
  * This action is documented in includes/class-wprm-activator.php
  */
-function activate_wp_recipe_maker() {
+function activate_wp_recipe_maker( $network_wide = false ) {
 	require_once plugin_dir_path( __FILE__ ) . 'includes/class-wprm-activator.php';
-	WPRM_Activator::activate();
+	WPRM_Activator::activate( $network_wide );
 }
 
 register_activation_hook( __FILE__, 'activate_wp_recipe_maker' );
+register_deactivation_hook( __FILE__, array( 'WPRM_Recipe_Checks', 'deactivate' ) );
 
 /**
  * The core plugin class that is used to define internationalization,
@@ -59,5 +60,6 @@ require plugin_dir_path( __FILE__ ) . 'includes/class-wp-recipe-maker.php';
 function run_wp_recipe_maker() {
 	$plugin = new WP_Recipe_Maker();
 	add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ) , array( $plugin, 'plugin_action_links' ), 1 );
+	add_filter( 'wp_consent_api_registered_' . plugin_basename( __FILE__ ), '__return_true' );
 }
 run_wp_recipe_maker();

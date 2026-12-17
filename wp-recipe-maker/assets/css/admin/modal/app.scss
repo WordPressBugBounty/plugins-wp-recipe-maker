@@ -1,6 +1,18 @@
 @use 'elementor';
 @use 'public';
 
+// WordPress 7.1 made the default .button 40px tall. Buttons in the modal get the 32px
+// compact size even without the button-compact class. :where() keeps this at the
+// specificity of core's .wp-core-ui .button, so the modal's own button rules still win.
+// Below 783px core's 40px touch size applies, as it does for button-compact.
+@media screen and (min-width: 783px) {
+    .wprm-admin-modal .button:where(:not(.button-small, .button-compact, .button-large, .button-hero, .button-link)) {
+        min-height: 32px;
+        line-height: 2.30769231; // 30px plus the 1px borders.
+        padding: 0 12px;
+    }
+}
+
 .wprm-admin-modal-overlay,
 .wprm-admin-modal-overlay-secondary,
 .wprm-admin-modal-overlay-tertiary {
@@ -63,6 +75,30 @@
 
         .wprm-admin-modal-close {
             margin-bottom: -2px;
+            // A button that looks like the bare close icon.
+            appearance: none;
+            padding: 0;
+            border: 0;
+            border-radius: 2px;
+            background: none;
+            color: inherit;
+            font: inherit;
+            line-height: inherit;
+            cursor: pointer;
+
+            &:focus {
+                outline: none;
+            }
+
+            &:focus-visible {
+                outline: 2px solid white;
+                outline-offset: 2px;
+
+                .wprm-admin-icon {
+                    opacity: 1;
+                }
+            }
+
             svg line {
                 stroke: white;
             }
@@ -100,6 +136,10 @@
 
         span, a, .button {
             margin: 0 5px;
+        }
+
+        span.wprm-admin-modal-save-warning {
+            color: #f0c33c;
         }
 
         .wprm-admin-modal-footer-left,

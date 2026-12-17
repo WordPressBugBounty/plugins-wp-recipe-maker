@@ -8,17 +8,11 @@
  * @package    WP_Recipe_Maker
  * @subpackage WP_Recipe_Maker/templates/admin/menu/tools
  */
-?>
 
-<div class="wrap wprm-tools">
-	<h2><?php esc_html_e( 'Anonymize Ratings', 'wp-recipe-maker' ); ?></h2>
-	<?php
-	// translators: %d: number of ratings left to search through.
-	printf( esc_html( _n( 'Searching %d rating', 'Searching %d ratings', count( $ratings ), 'wp-recipe-maker' ) ), count( $ratings ) );
-	?>.
-	<?php
-	$progress_bar_type = 'tools';
-	include WPRM_DIR . 'templates/admin/progress-bar.php';
-	?>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wprm_manage' ) ); ?>" id="wprm-tools-finished"><?php esc_html_e( 'Finished succesfully. Click here to continue.', 'wp-recipe-maker' ); ?></a>
-</div>
+$tool_title = __( 'Anonymize ratings', 'wp-recipe-maker' );
+$tool_description = __( 'Permanently remove stored IP addresses from ratings. This cannot be undone.', 'wp-recipe-maker' );
+$total = count( $ratings );
+// translators: %d: number of items in this run.
+$scope = sprintf( _n( '%d rating', '%d ratings', $total, 'wp-recipe-maker' ), $total );
+$start_label = __( 'Remove IP addresses', 'wp-recipe-maker' );
+include __DIR__ . '/task.php';

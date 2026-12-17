@@ -129,6 +129,15 @@ class WPRM_Tools_Settings_Transfer {
 			)
 		);
 
+		$update_error = WPRM_Settings::get_last_update_error();
+		if ( $update_error ) {
+			wp_send_json_error(
+				array(
+					'message' => $update_error->get_error_message(),
+				)
+			);
+		}
+
 		$has_warnings = ! empty( $warnings );
 		$response = array(
 			'message' => $has_warnings ? __( 'Settings imported successfully with the following exceptions:', 'wp-recipe-maker' ) : __( 'Settings imported successfully.', 'wp-recipe-maker' ),
@@ -176,7 +185,7 @@ class WPRM_Tools_Settings_Transfer {
 	 * @since 10.2.0
 	 * @param array $settings Settings array to validate.
 	 */
-	private static function validate_template_settings( $settings ) {
+	public static function validate_template_settings( $settings ) {
 		$warnings = array();
 
 		if ( empty( $settings ) ) {

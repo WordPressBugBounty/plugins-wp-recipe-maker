@@ -1,10 +1,15 @@
+import { analyticsClickSelector } from './analytics-selector';
+
 window.WPRecipeMaker = typeof window.WPRecipeMaker === "undefined" ? {} : window.WPRecipeMaker;
 
 window.WPRecipeMaker.analytics = {
 	init: () => {
 		if ( wprm_public.settings.analytics_enabled || wprm_public.settings.google_analytics_enabled ) {
 			document.addEventListener( 'click', function(e) {
-				const target = e.target.closest ? e.target.closest( '.wprm-recipe-jump, .wprm-recipe-jump-video, .wprm-recipe-pin, .wprm-recipe-facebook-share, .wprm-recipe-messenger-share, .wprm-recipe-twitter-share, .wprm-recipe-bluesky-share, .wprm-recipe-mastodon-share, .wprm-recipe-tumblr-share, .wprm-recipe-text-share, .wprm-recipe-whatsapp-share, .wprm-recipe-email-share, .wprm-recipe-favorite, .wprm-recipe-add-to-collection-recipe, .wprm-recipe-add-to-shopping-list, .wprm-recipe-cook-mode, [data-wprm-google-preferred-sources], .wprm-recipe-equipment a, .wprm-recipe-ingredient a, .wprm-recipe-instruction a' ) : false;
+				if ( e._wprmAnalyticsQueued ) {
+					return;
+				}
+				const target = e.target.closest ? e.target.closest( analyticsClickSelector ) : false;
 				if ( target ) {
 					window.WPRecipeMaker.analytics.checkClick( target, e );
 				}
@@ -200,26 +205,54 @@ window.WPRecipeMaker.analytics = {
 		window.WPRecipeMaker.analytics.registerActionLocal( recipeId, postId, type, meta );
 		window.WPRecipeMaker.analytics.registerActionGoogleAnalytics( recipeId, postId, type, meta );
 	},
-	registerActionOnce: ( recipeId, postId, type, meta = {} ) => {		
-		if ( window.WPRecipeMaker.analytics.registeredActions.hasOwnProperty( `recipe-${recipeId}` ) && window.WPRecipeMaker.analytics.registeredActions[`recipe-${recipeId}`].hasOwnProperty( type ) ) {
-			// Already tracked this action for this recipe on this pageload, ignore.
-			return;
+	registerActionOnce: ( recipeId, postId, type, meta = {} ) => {
+		const analytics = window.WPRecipeMaker.analytics;
+
+		// Local and Google Analytics are tracked separately, so an action blocked locally (no consent yet)
+		// can still be recorded locally after consent, without sending a duplicate Google Analytics event.
+		if ( ! analytics.isRegisteredOnce( 'local', recipeId, type ) && analytics.registerActionLocal( recipeId, postId, type, meta ) ) {
+			analytics.markRegisteredOnce( 'local', recipeId, type );
 		}
 
-		// Track action as already registered for this recipe.
-		if ( ! window.WPRecipeMaker.analytics.registeredActions.hasOwnProperty( `recipe-${recipeId}` ) ) {
-			window.WPRecipeMaker.analytics.registeredActions[`recipe-${recipeId}`] = {};
+		if ( ! analytics.isRegisteredOnce( 'google', recipeId, type ) && analytics.registerActionGoogleAnalytics( recipeId, postId, type, meta ) ) {
+			analytics.markRegisteredOnce( 'google', recipeId, type );
 		}
-		window.WPRecipeMaker.analytics.registeredActions[`recipe-${recipeId}`][ type ] = true;
+	},
+	isRegisteredOnce: ( destination, recipeId, type ) => {
+		const registered = window.WPRecipeMaker.analytics.registeredActions[ destination ];
+		return !! ( registered && registered.hasOwnProperty( `recipe-${recipeId}` ) && registered[`recipe-${recipeId}`].hasOwnProperty( type ) );
+	},
+	markRegisteredOnce: ( destination, recipeId, type ) => {
+		const registered = window.WPRecipeMaker.analytics.registeredActions;
 
-		// Hadn't been tracked yet, so do it now.
-		window.WPRecipeMaker.analytics.registerAction( recipeId, postId, type, meta );
+		if ( ! registered.hasOwnProperty( destination ) ) {
+			registered[ destination ] = {};
+		}
+		if ( ! registered[ destination ].hasOwnProperty( `recipe-${recipeId}` ) ) {
+			registered[ destination ][`recipe-${recipeId}`] = {};
+		}
+		registered[ destination ][`recipe-${recipeId}`][ type ] = true;
 	},
 	registerActionLocal: ( recipeId, postId, type, meta = {} ) => {
 		if ( wprm_public.settings.analytics_enabled ) {
+			// Respect "Do Not Track" like the server does, so no visitor cookie is written for actions that would be discarded.
+			if ( '1' === window.navigator.doNotTrack || '1' === window.doNotTrack ) {
+				return false;
+			}
+
 			// Ignore these for local tracking, tracked in PHP.
 			if ( 'comment-rating' === type || 'user-rating' === type ) {
-				return;
+				return false;
+			}
+
+			// Check live WP Consent API "statistics" consent before the visitor cookie is read or written.
+			// Denied or unresolved actions are dropped, never queued for later.
+			const consent = getAnalyticsConsentState();
+			if ( 'allow' !== consent ) {
+				if ( 'deny' === consent ) {
+					expireAnalyticsVisitorCookie();
+				}
+				return false;
 			}
 
 			let headers = {
@@ -246,7 +279,11 @@ window.WPRecipeMaker.analytics = {
 					nonce: wprm_public.nonce,
 				}),
 			});
+
+			return true;
 		}
+
+		return false;
 	},
 	registerActionGoogleAnalytics: ( recipeId, postId, type, meta = {} ) => {
 		if ( wprm_public.settings.google_analytics_enabled && window.hasOwnProperty( 'gtag' ) ) {
@@ -288,7 +325,10 @@ window.WPRecipeMaker.analytics = {
 			}
 
 			window.gtag( 'event', event, eventData );
+			return true;
 		}
+
+		return false;
 	},
 	registeredActions: {},
 };
@@ -305,20 +345,103 @@ function ready( fn ) {
     }
 }
 
-function getCookieValue( a ) {
-    var b = document.cookie.match('(^|;)\\s*' + a + '\\s*=\\s*([^;]+)');
-    return b ? b.pop() : '';
-}
-
-function getAnalyticsVisitorId() {
-	let visitorId = getCookieValue( 'wprm_analytics_visitor' );
-
-	if ( ! visitorId ) {
-		visitorId = generateAnalyticsVisitorId();
-		setCookieValue( 'wprm_analytics_visitor', visitorId );
+function getCookieEntry( name ) {
+	if ( ! document.cookie ) {
+		return null;
 	}
 
-	return visitorId;
+	const cookies = document.cookie.split( ';' );
+	for ( let i = 0; i < cookies.length; i++ ) {
+		const pair = cookies[ i ];
+		const index = pair.indexOf( '=' );
+		if ( -1 === index ) {
+			continue;
+		}
+
+		if ( pair.slice( 0, index ).trim() === name ) {
+			return pair.slice( index + 1 ).trim();
+		}
+	}
+
+	return null;
+}
+
+function getCookieValue( name ) {
+	const value = getCookieEntry( name );
+	return null === value ? '' : value;
+}
+
+const ANALYTICS_VISITOR_COOKIE = 'wprm_analytics_visitor';
+const ANALYTICS_COOKIE_LIFETIME_DEFAULT = 7776000; // 90 days, keep in sync with WPRM_Analytics.
+const ANALYTICS_COOKIE_LIFETIME_MAX = 34560000; // 400 days, keep in sync with WPRM_Analytics.
+
+// Visitor cookie lifecycle is documented in docs/analytics/visitor-cookie.md.
+function getAnalyticsVisitorId() {
+	const lifetime = normalizeAnalyticsCookieLifetime( wprm_public.settings.analytics_cookie_lifetime );
+	const now = Math.floor( Date.now() / 1000 );
+	let raw = getCookieValue( ANALYTICS_VISITOR_COOKIE );
+
+	try {
+		raw = decodeURIComponent( raw );
+	} catch ( e ) {
+		raw = '';
+	}
+
+	const state = resolveAnalyticsVisitorCookie( raw, now, lifetime, generateAnalyticsVisitorId );
+
+	// Only write when issuing or adopting an ID, never to renew a valid cookie.
+	if ( state.write ) {
+		setAnalyticsVisitorCookie( state.id, state.issuedAt, lifetime, now );
+	}
+
+	return state.id;
+}
+
+// Must stay in sync with WPRM_Analytics::normalize_cookie_lifetime().
+function normalizeAnalyticsCookieLifetime( lifetime ) {
+	let value;
+
+	if ( 'number' === typeof lifetime ) {
+		value = lifetime;
+	} else if ( 'string' === typeof lifetime && /^\d+(\.\d+)?$/.test( lifetime.trim() ) ) {
+		value = parseFloat( lifetime.trim() );
+	} else {
+		return ANALYTICS_COOKIE_LIFETIME_DEFAULT;
+	}
+
+	if ( ! Number.isFinite( value ) || value < 1 ) {
+		return ANALYTICS_COOKIE_LIFETIME_DEFAULT;
+	}
+
+	return Math.min( Math.floor( value ), ANALYTICS_COOKIE_LIFETIME_MAX );
+}
+
+// Must stay in sync with WPRM_Analytics::resolve_visitor_cookie().
+function resolveAnalyticsVisitorCookie( raw, now, lifetime, generate ) {
+	raw = 'string' === typeof raw ? raw : '';
+	let status = '' === raw ? 'missing' : 'invalid';
+	const match = raw.match( /^v1\.(\d{1,12})\.([a-z0-9_-]{1,64})$/ );
+
+	if ( match ) {
+		const issuedAt = parseInt( match[1], 10 );
+
+		// Future timestamps are tolerated up to one lifetime to absorb client clock skew.
+		if ( 0 < issuedAt && issuedAt <= now + lifetime ) {
+			if ( issuedAt + lifetime > now ) {
+				return { id: match[2], issuedAt, status: 'valid', write: false };
+			}
+			status = 'expired';
+		}
+	} else if ( 'missing' !== status && 0 !== raw.indexOf( 'v1.' ) ) {
+		// Legacy cookies stored the bare ID. Keep the ID as previously recorded (sanitize_key) so unique counts stay continuous.
+		const legacyId = raw.toLowerCase().replace( /[^a-z0-9_\-]/g, '' );
+
+		if ( '' !== legacyId && legacyId.length <= 64 ) {
+			return { id: legacyId, issuedAt: now, status: 'legacy', write: true };
+		}
+	}
+
+	return { id: generate(), issuedAt: now, status, write: true };
 }
 
 function generateAnalyticsVisitorId() {
@@ -332,8 +455,10 @@ function generateAnalyticsVisitorId() {
 	return Date.now().toString( 36 ) + Math.random().toString( 36 ).substring( 2, 12 );
 }
 
-function setCookieValue( name, value ) {
-	let cookie = name + '=' + encodeURIComponent( value ) + '; expires=Tue, 19 Jan 2038 03:14:07 GMT; path=/; SameSite=Lax';
+function setAnalyticsVisitorCookie( id, issuedAt, lifetime, now ) {
+	const expires = issuedAt + lifetime;
+	const maxAge = Math.max( 0, expires - now );
+	let cookie = ANALYTICS_VISITOR_COOKIE + '=' + encodeURIComponent( 'v1.' + issuedAt + '.' + id ) + '; expires=' + new Date( expires * 1000 ).toUTCString() + '; max-age=' + maxAge + '; path=/; SameSite=Lax';
 
 	if ( 'https:' === window.location.protocol ) {
 		cookie += '; Secure';
@@ -341,3 +466,131 @@ function setCookieValue( name, value ) {
 
 	document.cookie = cookie;
 }
+
+function expireAnalyticsVisitorCookie() {
+	if ( '' === getCookieValue( ANALYTICS_VISITOR_COOKIE ) ) {
+		return;
+	}
+
+	// Same name, host and path as current and legacy (2038) cookies, so this removes either.
+	let cookie = ANALYTICS_VISITOR_COOKIE + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/; SameSite=Lax';
+
+	if ( 'https:' === window.location.protocol ) {
+		cookie += '; Secure';
+	}
+
+	document.cookie = cookie;
+}
+
+function getAnalyticsConsentCookiePrefix( api ) {
+	if ( api && 'string' === typeof api.cookie_prefix ) {
+		return api.cookie_prefix;
+	}
+	if ( 'undefined' !== typeof wprm_public && wprm_public.settings && 'string' === typeof wprm_public.settings.analytics_consent_cookie_prefix ) {
+		return wprm_public.settings.analytics_consent_cookie_prefix;
+	}
+	return 'wp_consent';
+}
+
+/**
+ * Live WP Consent API state for the "statistics" category, read on every action.
+ * Only site-level config is localized, so cached pages stay identical for all visitors.
+ * See docs/analytics/visitor-cookie.md.
+ *
+ * @return {string} "allow", "deny" (consent absent or denied) or "unresolved" (fail closed, keep the cookie).
+ */
+function getAnalyticsConsentState() {
+	const expected = !! ( 'undefined' !== typeof wprm_public && wprm_public.settings && wprm_public.settings.analytics_consent_api );
+	const hasConsentFn = 'function' === typeof window.wp_has_consent;
+
+	if ( ! hasConsentFn && ! expected ) {
+		return 'allow';
+	}
+
+	const api = window.consent_api && 'object' === typeof window.consent_api ? window.consent_api : {};
+	const prefix = getAnalyticsConsentCookiePrefix( api );
+	const cookieEntry = getCookieEntry( prefix + '_statistics' );
+	const cookieValue = null === cookieEntry ? '' : cookieEntry;
+
+	// Always honor an explicit denial cookie immediately, even before the API script or dynamic consent type resolves.
+	if ( 'deny' === cookieValue ) {
+		return 'deny';
+	}
+
+	if ( ! hasConsentFn ) {
+		// WP Consent API is active on the site but its script did not load (yet): fail closed without touching the cookie.
+		return 'unresolved';
+	}
+
+	const phpWaitForConsent = !! api.waitfor_consent_hook && '0' !== api.waitfor_consent_hook;
+	const waitForConsentType = phpWaitForConsent || ( !! window.waitfor_consent_hook && '0' !== window.waitfor_consent_hook );
+
+	// wp_has_consent() returns true while the consent type is unset, so wait for the banner to define it.
+	if ( waitForConsentType && ! window.wp_consent_type ) {
+		return 'unresolved';
+	}
+
+	let consentType = window.wp_consent_type;
+	if ( 'undefined' === typeof consentType ) {
+		consentType = 'undefined' !== typeof window.wp_fallback_consent_type ? window.wp_fallback_consent_type : api.consent_type;
+	}
+
+	// Upstream PHP rejects a present-but-empty statistics cookie in optout mode, while upstream JS treats it as absent.
+	// Match PHP so the browser does not create a visitor cookie, send a discarded POST, or consume registerActionOnce().
+	if ( consentType && null !== cookieEntry && 'allow' !== cookieValue ) {
+		return 'deny';
+	}
+
+	if ( ! window.wp_has_consent( 'statistics' ) ) {
+		return 'deny';
+	}
+
+	// When PHP's waitfor_consent_hook is active, the server requires an explicit "allow" cookie
+	// before recording an action. Stay unresolved in the browser too so we do not create an
+	// unused visitor cookie, send a discarded POST, or consume registerActionOnce().
+	if ( phpWaitForConsent && 'allow' !== cookieValue ) {
+		return 'unresolved';
+	}
+
+	return 'allow';
+}
+
+function listenForAnalyticsConsent() {
+	// Runs at bundle load, so never throw when the localized data is missing.
+	if ( 'undefined' === typeof wprm_public || ! wprm_public.settings || ! wprm_public.settings.analytics_enabled ) {
+		return;
+	}
+
+	const check = () => {
+		if ( 'deny' === getAnalyticsConsentState() ) {
+			expireAnalyticsVisitorCookie();
+		}
+	};
+
+	// A grant needs no handling: the next action reads consent live. Earlier actions are never replayed.
+	document.addEventListener( 'wp_listen_for_consent_change', ( e ) => {
+		const changed = e && e.detail ? e.detail : {};
+
+		if ( 'deny' === changed.statistics ) {
+			expireAnalyticsVisitorCookie();
+		} else {
+			check();
+		}
+	} );
+	document.addEventListener( 'wp_consent_type_defined', check );
+
+	// Returning visitors who already denied, and banners that initialized before this script.
+	check();
+
+	// WP Consent API enqueues late (PHP_INT_MAX - 100) and emits no readiness event for a static type,
+	// so recheck once the document and deferred scripts have finished loading.
+	if ( 'loading' === document.readyState ) {
+		document.addEventListener( 'DOMContentLoaded', check );
+	}
+	if ( 'function' === typeof window.addEventListener ) {
+		window.addEventListener( 'load', check );
+	}
+}
+
+// Called after the constants above are initialized.
+listenForAnalyticsConsent();

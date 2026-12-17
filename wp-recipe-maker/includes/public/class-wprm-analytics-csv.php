@@ -133,7 +133,8 @@ class WPRM_Analytics_CSV {
 		
 		foreach ( $actions as $action ) {
 			$post_id = $action->post_id ? $action->post_id : 0;
-			$post_title = $post_id ? get_the_title( $post_id ) : '';
+			// The title is for who may read that post.
+			$post_title = $post_id && WPRM_Recipe_Manager::current_user_can_read_post( $post_id ) ? get_the_title( $post_id ) : '';
 			
 			$recipe_id = $action->recipe_id ? $action->recipe_id : 0;
 			$recipe_name = '';

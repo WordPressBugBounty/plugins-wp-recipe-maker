@@ -1,0 +1,636 @@
+@use '../../../shortcodes/tip-styles';
+
+// The look of a tip (recipe/tip-style), in an editor dialog (dialog.scss): "Change tip style…"
+// on a tip row and "Insert tip" in Notes. Built on the editor's tokens (shell.scss).
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-tip-style {
+    width: min(640px, 100%);
+}
+
+// One field under the other: the tip's text when inserting one, the style, the icon, then
+// the two colors side by side and the preview.
+.wprm-tip-style-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wprm-modal-space-4);
+}
+
+.wprm-tip-style-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.wprm-recipe-editor .wprm-tip-style-label {
+    display: block;
+    margin: 0 0 var(--wprm-modal-space-1);
+    color: var(--wprm-modal-color-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.wprm-admin-modal .wprm-tip-style {
+    input[type="text"],
+    input[type="search"] {
+        width: 100%;
+        max-width: none;
+        min-height: 40px;
+        margin: 0;
+    }
+}
+
+// A tile that is one choice of a set (a style or an icon), and the button that opens the
+// icon set: the chosen one has the editor's accent and a check in its corner, so it doesn't
+// rest on color alone.
+.wprm-tip-style-option,
+.wprm-tip-style-icon,
+.wprm-tip-style-icon-pill {
+    position: relative;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    color: var(--wprm-modal-color-text);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--wprm-modal-color-muted);
+    }
+
+    &:focus {
+        outline: 0;
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent);
+        outline-offset: 2px;
+    }
+}
+
+.wprm-tip-style-option.wprm-tip-style-option-selected,
+.wprm-tip-style-icon.wprm-tip-style-icon-selected,
+.wprm-tip-style-icon-pill.wprm-tip-style-icon-selected {
+    border-color: var(--wprm-modal-color-accent);
+    background: var(--wprm-modal-color-accent-light);
+    box-shadow: inset 0 0 0 1px var(--wprm-modal-color-accent);
+}
+
+.wprm-tip-style-selected-mark {
+    position: absolute;
+    top: -6px;
+    inset-inline-end: -6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--wprm-modal-color-surface);
+    border-radius: 50%;
+    background: var(--wprm-modal-color-accent);
+    color: #fff;
+
+    svg {
+        display: block;
+    }
+}
+
+// The styles: six tiles in a row (Default and ten styles make two rows), each a small tip
+// drawn in its style with the tip's accent.
+.wprm-tip-style-styles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--wprm-modal-space-2);
+    // Room for the check of a chosen tile.
+    padding-top: 6px;
+}
+
+.wprm-tip-style-option {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 8px 6px;
+    text-align: center;
+}
+
+.wprm-tip-style-option-name {
+    font-size: 12px;
+    line-height: 1.3;
+    // A name longer than its tile, like "Predeterminado", breaks instead of running out.
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+// Two lines of text, in the tip's text color, after a dot (Plain) or a filled circle (Icon
+// badge) for the icon of the styles that are about it.
+.wprm-tip-style-sample {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: 30px;
+    padding: 0 8px;
+}
+
+.wprm-tip-style-sample-lines {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+
+    span {
+        display: block;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--wprm-admin-tip-sample-text-color, #000000);
+        opacity: 0.35;
+    }
+
+    span + span {
+        width: 60%;
+    }
+}
+
+.wprm-tip-style-sample-dot,
+.wprm-tip-style-sample-disc {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+}
+
+.wprm-tip-style-sample-dot {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--wprm-admin-tip-preview-accent, #2b6cb0);
+}
+
+.wprm-tip-style-sample-disc {
+    width: 14px;
+    height: 14px;
+    background: var(--wprm-admin-tip-preview-accent, #2b6cb0);
+}
+
+// The shape of each style comes from the recipe card's own (shortcodes/_tip-styles.scss).
+// Its spacing() is left out: a banner's room above and below doesn't fit a sample.
+@each $style in tip-styles.$styles {
+    .wprm-tip-style-sample-#{$style} {
+        @include tip-styles.shape( $style, var(--wprm-admin-tip-preview-accent, #2b6cb0) );
+    }
+}
+
+// Thinner lines for a sample this small.
+.wprm-tip-style-sample-dashed {
+    border-width: 1.5px;
+}
+
+.wprm-tip-style-sample-top-bar {
+    border-top-width: 3px;
+}
+
+// On the accent the lines are stronger: their color reads on it (StyleSample).
+.wprm-tip-style-sample-solid .wprm-tip-style-sample-lines span {
+    opacity: 0.8;
+}
+
+// The icon at rest: Default, None and the button that opens the set, in a row that wraps
+// so a longer translation gets a line of its own instead of running out of its button.
+.wprm-tip-style-icon-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--wprm-modal-space-2);
+    // Room for the check of a chosen one.
+    padding-top: 6px;
+}
+
+.wprm-tip-style-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: start;
+
+    img,
+    svg {
+        flex: none;
+    }
+
+    img {
+        display: block;
+        width: 16px;
+        height: 16px;
+        object-fit: contain;
+    }
+
+    .wprm-tip-style-icon-none,
+    .wprm-tip-style-icon-glyph,
+    .wprm-tip-style-icon-chevron {
+        color: var(--wprm-modal-color-muted);
+    }
+
+    > span:not(.wprm-tip-style-selected-mark) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.wprm-tip-style-icon-chevron {
+    margin-inline-start: 2px;
+    transition: transform 0.15s ease;
+
+    [aria-expanded="true"] > & {
+        transform: rotate(180deg);
+    }
+}
+
+// The set once opened: a search, then the icons in a box that scrolls, then the image URL.
+.wprm-tip-style-icon-panel {
+    margin-top: var(--wprm-modal-space-3);
+}
+
+.wprm-admin-modal .wprm-tip-style input.wprm-tip-style-icon-search {
+    margin-bottom: var(--wprm-modal-space-2);
+}
+
+.wprm-tip-style-icons {
+    // The set scrolls inside; the box keeps its height while searching.
+    position: relative;
+    box-sizing: border-box;
+    height: 214px;
+    padding: 10px var(--wprm-modal-space-2) var(--wprm-modal-space-2);
+    overflow-y: auto;
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+}
+
+.wprm-tip-style-icons-set {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 36px);
+    justify-content: space-between;
+    gap: 8px 6px;
+}
+
+.wprm-tip-style-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+
+    img {
+        display: block;
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+    }
+}
+
+.wprm-recipe-editor .wprm-tip-style-icons-empty {
+    margin: var(--wprm-modal-space-3) 0 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 13px;
+
+    &:empty {
+        margin: 0;
+    }
+}
+
+// An image URL instead: a link under the set, then its field.
+.wprm-recipe-editor .wprm-tip-style-url-link {
+    align-self: flex-start;
+    margin-top: var(--wprm-modal-space-2);
+    font-size: 13px;
+    text-decoration: none;
+
+    &:hover,
+    &:focus {
+        text-decoration: underline;
+    }
+}
+
+.wprm-tip-style-url {
+    margin-top: var(--wprm-modal-space-3);
+
+    .wprm-tip-style-label {
+        font-weight: 400;
+    }
+}
+
+.wprm-recipe-editor .wprm-tip-style-url-warning {
+    margin: var(--wprm-modal-space-1) 0 0;
+    color: var(--wprm-modal-color-warning);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+// The colors, side by side.
+.wprm-tip-style-colors {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--wprm-modal-space-4) var(--wprm-modal-space-5);
+}
+
+// A color: its swatch, then "Default", or its value and the way back to the default.
+.wprm-tip-style-color {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-1) var(--wprm-modal-space-3);
+    min-height: 40px;
+    font-size: 13px;
+
+    input[type="color"] {
+        flex: none;
+        box-sizing: border-box;
+        width: 56px;
+        height: 40px;
+        margin: 0;
+        padding: 3px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        background: var(--wprm-modal-color-surface);
+        cursor: pointer;
+    }
+
+    .button-link {
+        font-size: 13px;
+        text-align: start;
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            text-decoration: underline;
+        }
+    }
+}
+
+.wprm-tip-style-color-default {
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-tip-style-color-value {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+
+// The preview, under the fields.
+.wprm-tip-style-preview {
+    padding-top: var(--wprm-modal-space-4);
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+}
+
+.wprm-recipe-editor h3.wprm-tip-style-label {
+    margin: 0 0 var(--wprm-modal-space-2);
+}
+
+// The tip as the recipe card shows it, in each style (shortcodes/_tip-styles.scss).
+.wprm-tip-style-preview-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+}
+
+// The newer styles, as on the recipe card: two classes, to win over the room above.
+.wprm-tip-style-preview-tip.wprm-tip-style-preview-tip-plain {
+    @include tip-styles.spacing( plain );
+}
+
+@each $style in tip-styles.$styles {
+    .wprm-tip-style-preview-tip-#{$style} {
+        @include tip-styles.shape( $style, var(--wprm-admin-tip-preview-accent, #2b6cb0) );
+        @include tip-styles.spacing( $style );
+    }
+}
+
+.rtl,
+[dir="rtl"] {
+    .wprm-tip-style-preview-tip-left-border-straight,
+    .wprm-tip-style-preview-tip-left-border-rounded,
+    .wprm-tip-style-sample-left-border-straight,
+    .wprm-tip-style-sample-left-border-rounded {
+        @include tip-styles.shape-rtl( var(--wprm-admin-tip-preview-accent, #2b6cb0) );
+    }
+}
+
+.wprm-tip-style-preview-icon-box {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.wprm-tip-style-preview-icon {
+    display: block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+.wprm-tip-style-preview-text {
+    min-width: 0;
+    color: var(--wprm-admin-tip-preview-text-color, #000000);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+// Solid: a light circle behind an icon that keeps its own colors.
+.wprm-tip-style-preview-tip-solid .wprm-tip-style-preview-icon-keep-colors .wprm-tip-style-preview-icon {
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+// Icon badge: the icon in a circle of the accent, centered on the tip.
+.wprm-tip-style-preview-tip-icon-badge {
+    align-items: center;
+
+    .wprm-tip-style-preview-icon-box {
+        @include tip-styles.badge( var(--wprm-admin-tip-preview-accent, #2b6cb0) );
+        width: 28px;
+        height: 28px;
+        margin-top: 0;
+    }
+
+    .wprm-tip-style-preview-icon-keep-colors {
+        @include tip-styles.badge( var(--wprm-admin-tip-preview-accent, #2b6cb0), true );
+    }
+}
+
+// A label, as on the recipe card: above the text, the middle of its line level with the
+// middle of the icon (an icon badge is centered on the whole tip).
+.wprm-tip-style-preview-tip.wprm-tip-style-preview-tip-has-label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 2px 0;
+
+    > .wprm-tip-style-preview-icon-box {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+        margin-top: 0;
+        margin-inline-end: 8px;
+    }
+
+    > .wprm-tip-style-preview-label {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+    }
+
+    > .wprm-tip-style-preview-text {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    &.wprm-tip-style-preview-tip-icon-badge > .wprm-tip-style-preview-icon-box {
+        grid-row: 1 / span 2;
+    }
+}
+
+.wprm-tip-style-preview-label {
+    @include tip-styles.label( var(--wprm-admin-tip-preview-accent, #2b6cb0) );
+}
+
+.wprm-tip-style-preview-tip-solid .wprm-tip-style-preview-label {
+    color: var(--wprm-admin-tip-preview-text-color, #ffffff);
+}
+
+// The Label field: "(optional)" after its name, and labels to fill it with in one click.
+.wprm-recipe-editor .wprm-tip-style-optional {
+    color: var(--wprm-modal-color-muted);
+    font-weight: 400;
+}
+
+.wprm-tip-style-tip-label-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wprm-modal-space-2);
+    margin-top: var(--wprm-modal-space-2);
+}
+
+.wprm-recipe-editor .wprm-tip-style-tip-label-suggestion {
+    box-sizing: border-box;
+    min-height: 28px;
+    margin: 0;
+    padding: 3px 10px;
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: 14px;
+    background: var(--wprm-modal-color-surface);
+    color: var(--wprm-modal-color-text);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--wprm-modal-color-muted);
+    }
+
+    &:focus {
+        outline: 0;
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-modal-color-accent);
+        outline-offset: 2px;
+    }
+
+    &[aria-pressed="true"] {
+        border-color: var(--wprm-modal-color-accent);
+        background: var(--wprm-modal-color-accent-light);
+    }
+}
+
+// "Use for all 3 tips in this recipe": with the actions it changes, at the left of the footer.
+.wprm-tip-style-all {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    margin: 0;
+    font-size: 13px;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        flex: none;
+        margin: 0;
+    }
+}
+
+// Phones: three styles a row, 44px targets, the colors one under the other and the
+// dialog filling the screen (dialog.scss).
+.wprm-recipe-editor-phone {
+    .wprm-tip-style-styles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .wprm-tip-style-option {
+        min-height: 44px;
+    }
+
+    .wprm-tip-style-icon-pill {
+        min-height: 44px;
+    }
+
+    .wprm-tip-style-tip-label-suggestion {
+        min-height: 44px;
+        padding-inline: 14px;
+        border-radius: 22px;
+        font-size: 14px;
+    }
+
+    .wprm-tip-style-icons-set {
+        grid-template-columns: repeat(auto-fill, 44px);
+    }
+
+    .wprm-tip-style-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    // Three rows and a bit, so it shows it scrolls, and leaves room around it to scroll the
+    // dialog with the thumb.
+    .wprm-tip-style-icons {
+        height: 182px;
+    }
+
+    .wprm-tip-style-colors {
+        row-gap: var(--wprm-modal-space-3);
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wprm-tip-style-color input[type="color"] {
+        height: 44px;
+    }
+
+    .wprm-tip-style-color .button-link,
+    .wprm-tip-style-url-link {
+        min-height: 44px;
+    }
+
+    .wprm-tip-style-url-link {
+        margin-top: 0;
+    }
+
+    // On a line of its own above the buttons, as a 44px target.
+    .wprm-tip-style-all {
+        flex: 1 1 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+}

@@ -51,6 +51,7 @@ require_once( 'group-unit-conversion.php' );
 require_once( 'group-recipe-submission.php' );
 require_once( 'group-favorites.php' );
 require_once( 'group-recipe-collections.php' );
+require_once( 'group-email-collection.php' );
 
 // Backend.
 require_once( 'group-recipe-defaults.php' );
@@ -95,6 +96,8 @@ $settings_structure = array(
 	$recipe_ratings,
 	$adjustable_servings,
 	$social_sharing,
+	$email_collection,
+	$email_collection_form,
 	$private_notes,
 	$links,
 	$cook_mode,
@@ -118,6 +121,7 @@ $settings_structure = array_merge(
 		$analytics,
 		$import,
 		$changelog,
+		$collected_emails,
 		array( 'header' => __( 'Advanced', 'wp-recipe-maker' ) ),
 		$post_type,
 		$metadata,

@@ -12,7 +12,8 @@ const ItemMultipleParents = ( props ) => {
 
     return (
         <Item
-            header={ `📑 Recipes used in multiple places: ${ Object.keys( recipes ).length }` }>
+            icon="admin-links"
+            header={ `Recipes used in multiple places: ${ Object.keys( recipes ).length }` }>
             <p>These recipes have been added to more than 1 post or page. A recipe should generally only exist in 1 parent post. References should be made using the <a href="https://help.bootstrapped.ventures/article/182-itemlist-metadata-for-recipe-roundup-posts" target="_blank">Recipe Roundup feature</a> instead. Click on a post to edit it:</p>
             <div className="wprm-admin-dashboard-health-check-list">
                 {

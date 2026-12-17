@@ -1,36 +1,488 @@
-.wprm-admin-modal-roundup {
-    max-width: 600px;
+// A roundup item (admin-modal/roundup), in the dialog frame (general/frame.scss), on its own or in
+// the List window's place (admin-modal/list). One column: what it links to, then how it shows.
+
+// One height from the start, so the window stays put between picking, loading and the preview.
+@media (min-width: 782px) {
+    .wprm-admin-modal.wprm-admin-modal-frame.wprm-admin-modal-roundup {
+        width: min(720px, 94%);
+        height: 760px;
+    }
 }
 
 .wprm-admin-modal-roundup-container {
-    padding: 10px;
-    padding-top: 0;
-    overflow-y: scroll;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wprm-modal-space-4);
 
-    &.wprm-admin-modal-roundup-container-external {
-        overflow: scroll;
+    &[hidden] {
+        display: none;
     }
 
-    .wprm-admin-modal-roundup-field-label {
-        font-weight: bold;
-        margin-top: 10px;
-        margin-bottom: 5px;
+    .wprm-admin-modal-roundup-heading {
+        display: block;
+        padding: 0;
+        margin: 0 0 6px;
+        color: var(--wprm-modal-color-text);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
     }
 
-    .wprm-admin-modal-roundup-field-load-details-container {
+    fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    // What it links to: three options side by side, like a segmented control.
+    .wprm-admin-modal-roundup-type-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--wprm-modal-space-2);
+    }
+
+    .wprm-admin-modal-roundup-type-option {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px 6px 10px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        cursor: pointer;
+        line-height: 1.4;
+
+        &:hover {
+            background: var(--wprm-modal-color-subtle);
+        }
+
+        input {
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-roundup-type-option-picked,
+    .wprm-admin-modal-roundup-type-option-picked:hover {
+        border-color: var(--wprm-modal-color-accent);
+        background: var(--wprm-modal-color-accent-light);
+    }
+
+    // The picker (select/Picker.js) keeps one height, so the fields under it stay put.
+    .wprm-admin-modal-roundup-picker {
+        display: flex;
+        flex-direction: column;
+        height: 290px;
+    }
+
+    .wprm-admin-modal-roundup-keep {
+        align-self: flex-start;
+        margin-top: var(--wprm-modal-space-2);
+    }
+
+    // The recipe or post an item has, as a card.
+    .wprm-admin-modal-roundup-picked-card {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-3);
+        padding: var(--wprm-modal-space-2);
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+
+        .button {
+            flex: none;
+            margin-left: auto;
+        }
+    }
+
+    .wprm-admin-modal-roundup-picked-image {
+        flex: none;
+        width: 56px;
+        height: 56px;
+        overflow: hidden;
+        border-radius: var(--wprm-modal-radius);
+        background: var(--wprm-modal-color-subtle);
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .wprm-admin-modal-roundup-picked-text {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.4;
+
+        .wprm-admin-loader {
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-roundup-picked-name {
+        font-weight: 600;
+    }
+
+    .wprm-admin-modal-roundup-picked-card-missing .wprm-admin-modal-roundup-picked-name {
+        color: #b32d2e;
+        font-weight: 400;
+    }
+
+    .wprm-admin-modal-roundup-picked-meta {
+        color: var(--wprm-modal-color-muted);
         font-size: 12px;
     }
 
-    .wprm-admin-modal-roundup-field-nofollow-container,
-    .wprm-admin-modal-roundup-field-new-tab-container {
-        margin-top: 10px;
-        display: flex;
-        align-items: center;
+    // A recipe or post's own name, summary and image are used unless changed here.
+    .wprm-admin-modal-roundup-customize {
+        border-top: 1px solid var(--wprm-modal-color-border-light);
+        padding-top: var(--wprm-modal-space-3);
     }
 
-    .wprm-admin-modal-roundup-override {
-        margin-top: 30px;
-        margin-bottom: 5px;
-        font-style: italic;
+    .wprm-admin-modal-roundup-customize-toggle {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        width: 100%;
+        margin: 0;
+        padding: 4px 0;
+        border: 0;
+        background: none;
+        color: var(--wprm-modal-color-text);
+        font: inherit;
+        line-height: 1.4;
+        text-align: left;
+        cursor: pointer;
+
+        &:focus {
+            box-shadow: none;
+            outline: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: 2px;
+            border-radius: var(--wprm-modal-radius);
+        }
+
+        &[aria-expanded="true"] .wprm-admin-modal-roundup-customize-chevron {
+            transform: rotate(90deg);
+        }
     }
+
+    .wprm-admin-modal-roundup-customize-chevron {
+        flex: none;
+        margin-top: 2px;
+        color: var(--wprm-modal-color-muted);
+        transition: transform 0.15s ease;
+    }
+
+    .wprm-admin-modal-roundup-customize-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .wprm-admin-modal-roundup-customize-label {
+        color: var(--wprm-modal-color-accent-dark);
+        font-weight: 600;
+    }
+
+    .wprm-admin-modal-roundup-customize-hint {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+    }
+
+    .wprm-admin-modal-roundup-customize .wprm-admin-modal-roundup-details {
+        margin-top: var(--wprm-modal-space-3);
+    }
+
+    .wprm-admin-modal-roundup-details {
+        display: flex;
+        flex-direction: column;
+        gap: var(--wprm-modal-space-3);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .wprm-admin-modal-roundup-loading {
+        display: flex;
+        justify-content: center;
+        padding: var(--wprm-modal-space-5) 0;
+    }
+
+    .wprm-admin-modal-roundup-field-label {
+        display: block;
+        margin: 0 0 4px;
+        font-weight: 600;
+    }
+
+    .wprm-admin-modal-roundup-field {
+        display: block;
+        margin: 0;
+
+        input[type="text"] {
+            width: 100%;
+        }
+    }
+
+    .wprm-admin-modal-roundup-field-help {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-admin-modal-roundup-field-error {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: #b32d2e;
+    }
+
+    // Another website: the address, with the button that loads its details next to it.
+    .wprm-admin-modal-roundup-link-row {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--wprm-modal-space-2);
+
+        .button {
+            flex: none;
+            min-height: 40px;
+            margin: 0;
+        }
+    }
+
+    textarea.wprm-admin-modal-roundup-link {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        // Match the button and the other single-line fields. Long addresses can still wrap.
+        min-height: 40px;
+        field-sizing: content;
+        max-height: 90px;
+        line-height: 22px;
+        resize: vertical;
+        word-break: break-all;
+
+        // It grows with a long URL by itself; the grip is only for browsers where it can't.
+        @supports ( field-sizing: content ) {
+            resize: none;
+        }
+
+        &[aria-invalid="true"] {
+            border-color: #d63638;
+        }
+    }
+
+    .wprm-roundup-metadata-status {
+        margin-top: 8px;
+        font-size: 12px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+
+        &:empty {
+            margin-top: 0;
+        }
+
+        &.wprm-roundup-metadata-status-loading {
+            color: var(--wprm-modal-color-muted);
+        }
+
+        &.wprm-roundup-metadata-status-success {
+            color: #007017;
+        }
+
+        &.wprm-roundup-metadata-status-error {
+            padding: 6px 8px;
+            color: var(--wprm-modal-color-text);
+            background-color: #fcf0f1;
+            border-left: 4px solid #d63638;
+        }
+    }
+
+    .wprm-admin-modal-roundup-checkbox,
+    .wprm-roundup-metadata-replace {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+
+        input {
+            margin: 0;
+        }
+    }
+
+    .wprm-roundup-metadata-replace {
+        margin-top: 10px;
+    }
+
+    .wprm-roundup-metadata-replace-help {
+        margin: 6px 0 0;
+        font-size: 12px;
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-roundup-metadata-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 10px;
+    }
+
+    .wprm-roundup-provider-retry.button-link {
+        font-size: 13px;
+        text-align: left;
+        text-decoration: underline;
+    }
+
+    // Details: image.
+    .wprm-admin-modal-roundup-image-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 10px;
+        margin-bottom: 4px;
+
+        .wprm-admin-modal-roundup-field-label {
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-roundup-image-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .wprm-admin-modal-roundup-image-preview {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        background-color: var(--wprm-modal-color-subtle);
+        border-radius: var(--wprm-modal-radius);
+        overflow: hidden;
+
+        img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+        }
+    }
+
+    .wprm-admin-modal-roundup-image-saving {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        color: var(--wprm-modal-color-muted);
+
+        .wprm-admin-loader {
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-roundup-image-failure {
+        margin-top: 6px;
+        color: #b32d2e;
+    }
+
+    .wprm-admin-modal-roundup-image-badge {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        padding: 2px 8px;
+        font-size: 12px;
+        background-color: rgba(255,255,255,0.9);
+        border-radius: 10px;
+    }
+
+    .wprm-admin-modal-roundup-image-credit {
+        margin-top: 10px;
+    }
+
+    // The summary's text toolbar shows at the end of its label line
+    // (fields/FieldRichText/Toolbar/FieldToolbar.js): placed within the field.
+    .wprm-admin-modal-roundup-field {
+        position: relative;
+    }
+}
+
+// The preview takes the whole body, edge to edge. The form stays mounted (hidden) to keep its state.
+.wprm-recipe-editor-dialog-body:has(> .wprm-roundup-preview) {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+// Preview first in the footer, apart from the buttons that close the window.
+.wprm-recipe-editor-dialog-footer .wprm-roundup-preview-toggle {
+    margin-right: auto;
+
+    &[aria-pressed="true"] {
+        border-color: var(--wprm-modal-color-accent);
+        background: var(--wprm-modal-color-accent-light);
+    }
+}
+
+@media (max-width: 781px) {
+    .wprm-admin-modal-roundup-container .wprm-admin-modal-roundup-picker {
+        height: 320px;
+    }
+
+    .wprm-admin-modal-roundup-container .wprm-admin-modal-roundup-link-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+.wprm-roundup-preview {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #f0f0f1;
+    &-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: white;
+        border-bottom: 1px solid #dcdcde;
+        [role="group"] { display: flex; gap: 4px; }
+        [aria-pressed="true"] { background: var(--wprm-modal-color-accent-light); border-color: var(--wprm-modal-color-accent); }
+    }
+    &-status { padding: 0 16px; &:not(:empty) { padding: 16px; } }
+    &-frame {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        justify-content: center;
+        iframe { display: block; border: 0; background: white; width: 100%; height: 100%; }
+        &-desktop iframe { width: 720px; max-width: 100%; }
+        &-phone iframe { width: 390px; max-width: 100%; }
+    }
+}
+
+.wprm-admin-modal .wprm-roundup-preview-toolbar .button[aria-pressed="true"] { background: var(--wprm-modal-color-accent-light); border-color: var(--wprm-modal-color-accent); }
+
+.wprm-roundup-preview-template {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    select { width: 240px; max-width: 100%; }
+}
+.wprm-roundup-preview-template-notice { margin: 0; padding: 8px 16px; background: #fff8e5; }
+@media screen and (max-width: 480px) {
+    .wprm-roundup-preview-template { width: 100%; }
+    .wprm-roundup-preview-template select { width: 100%; }
 }

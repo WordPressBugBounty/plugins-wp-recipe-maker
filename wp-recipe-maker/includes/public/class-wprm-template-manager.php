@@ -28,6 +28,24 @@ class WPRM_Template_Manager {
 	private static $templates = array();
 
 	/**
+	 * Drafts used in place of templates for this request (Template Editor previews only).
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array $preview_templates Slug => template.
+	 */
+	private static $preview_templates = array();
+
+	/**
+	 * Templates found by slug without loading all of them, see get_templates_for_slug().
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array    $templates_by_slug    Slug => templates array in the shape get_templates() returns.
+	 */
+	private static $templates_by_slug = array();
+
+	/**
 	 * Templates loaded in the head.
 	 *
 	 * @since    6.9.0
@@ -35,6 +53,15 @@ class WPRM_Template_Manager {
 	 * @var      array    $head_templates    Array containing all templates that have been loaded in the head.
 	 */
 	private static $head_templates = array();
+
+	/**
+	 * Built-in templates whose CSS is in the head without their fonts.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array    $head_templates_without_fonts    Slugs of templates whose fonts the footer prints when they are used.
+	 */
+	private static $head_templates_without_fonts = array();
 
 	/**
 	 * Templates used in the output.
@@ -53,6 +80,25 @@ class WPRM_Template_Manager {
 	 * @var      boolean    $currently_outputting    IDs of recipes that are currently being output.
 	 */
 	private static $currently_outputting = array();
+
+	/**
+	 * Templates whose shortcodes are running, the innermost last.
+	 *
+	 * @since    20.0.0
+	 * @var      array
+	 */
+	private static $rendering_templates = array();
+
+	/**
+	 * The template whose shortcodes are running, for a shortcode that needs to know it (a
+	 * tip looks a CSS variable of its template up, WPRM_Tip::get_render_contrast_color()).
+	 *
+	 * @since    20.0.0
+	 * @return   array|false Template, or false outside of one.
+	 */
+	public static function get_rendering_template() {
+		return self::$rendering_templates ? end( self::$rendering_templates ) : false;
+	}
 
 	/**
 	 * Register actions and filters.
@@ -78,16 +124,28 @@ class WPRM_Template_Manager {
 		
 		$templates_to_load = array();
 
+		// Templates in a food slot are used on every site with these settings. The how-to and
+		// other defaults often are not (no such recipes), so built-in ones get their fonts only
+		// where they are rendered, see templates_css().
+		$food_templates = array();
+
 		if ( false === WPRM_Settings::get( 'snippet_templates_in_footer' ) ) {
 			$templates_to_load[] = WPRM_Settings::get( 'recipe_snippets_template' );
 			$templates_to_load[] = WPRM_Settings::get( 'howto_recipe_snippets_template' );
 			$templates_to_load[] = WPRM_Settings::get( 'other_recipe_snippets_template' );
+
+			$food_templates[] = WPRM_Settings::get( 'recipe_snippets_template' );
 		}
 
 		if ( false === WPRM_Settings::get( 'recipe_templates_in_footer' ) ) {
 			$templates_to_load[] = WPRM_Settings::get( 'default_recipe_template_modern' );
 			$templates_to_load[] = WPRM_Settings::get( 'default_howto_recipe_template_modern' );
 			$templates_to_load[] = WPRM_Settings::get( 'default_other_recipe_template_modern' );
+
+			// In legacy mode this setting is not what renders a food recipe.
+			if ( 'modern' === WPRM_Settings::get( 'recipe_template_mode' ) ) {
+				$food_templates[] = WPRM_Settings::get( 'default_recipe_template_modern' );
+			}
 		}
 
 		$style = '';
@@ -98,7 +156,15 @@ class WPRM_Template_Manager {
 
 			if ( $template ) {
 				self::$head_templates[] = $slug;
-				$style .= self::get_template_css( $template );
+
+				// Database and theme templates keep their fonts in the head, as before.
+				$include_fonts = ! WPRM_Template_Fonts::is_file_template( $template ) || in_array( $slug, $food_templates, true );
+
+				if ( ! $include_fonts ) {
+					self::$head_templates_without_fonts[] = $slug;
+				}
+
+				$style .= self::get_template_css( $template, $include_fonts );
 			}
 		}
 		
@@ -121,6 +187,15 @@ class WPRM_Template_Manager {
 				// Only output in footer if not already output in head.
 				if ( ! in_array( $slug, self::$head_templates ) ) {
 					$style .= self::get_template_css( $template );
+				} elseif ( in_array( $slug, self::$head_templates_without_fonts, true ) ) {
+					// Its CSS is in the head, its fonts only now that it is used.
+					$style .= WPRM_Template_Fonts::get_css_for_fonts_in_template( $template );
+
+					// Fonts of the site styles it follows, if any are set.
+					if ( WPRM_Template_Site_Styles::get() ) {
+						$roles = WPRM_Template_Site_Styles::get_followed_roles( (string) self::get_template_css( $template, false, false ) );
+						$style .= WPRM_Template_Site_Styles::get_font_css( array_keys( $roles ) );
+					}
 				}
 			}
 
@@ -189,6 +264,7 @@ class WPRM_Template_Manager {
 	 * @param		 int    $public_post_id Optional public post rendering the recipe.
 	 */
 	public static function get_template( $recipe, $type = 'single', $slug = false, $public_post_id = 0 ) {
+		// The template's shortcodes can ask for it while they run: get_rendering_template().
 		if ( $slug ) {
 			$template = self::get_template_by_slug( $slug );
 		}
@@ -201,19 +277,6 @@ class WPRM_Template_Manager {
 		self::add_used_template( $template );
 
 		$wprm_template_output = '';
-		// Get HTML.
-		switch( $template['mode'] ) {
-			case 'legacy':
-				ob_start();
-				require( $template['dir'] . '/' . $template['slug'] . '.php' );
-				$wprm_template_output .= ob_get_contents();
-				ob_end_clean();
-				break;
-			case 'modern':
-				$wprm_template_output .= '<div class="wprm-recipe wprm-recipe-template-' . $template['slug'] . '">' . $template['html'] . '</div>';
-				break;
-		}
-
 		// Recursion prevention.
 		if ( isset( self::$currently_outputting[ $recipe->id() ] ) ) {
 			return '';
@@ -223,9 +286,24 @@ class WPRM_Template_Manager {
 		$previous_context = WPRM_Template_Shortcodes::get_recipe_context();
 		WPRM_Template_Shortcodes::set_current_recipe_id( $recipe->id(), $public_post_id, in_array( $type, array( 'print', 'print-collection', 'pdf' ), true ) );
 		self::$currently_outputting[ $recipe->id() ] = true;
+		self::$rendering_templates[] = $template;
 		try {
+			// Legacy templates call recipe methods directly and need the same print context as shortcodes.
+			switch( $template['mode'] ) {
+				case 'legacy':
+					ob_start();
+					require( $template['dir'] . '/' . $template['slug'] . '.php' );
+					$wprm_template_output .= ob_get_contents();
+					ob_end_clean();
+					break;
+				case 'modern':
+					$wprm_template_output .= '<div class="wprm-recipe wprm-recipe-template-' . $template['slug'] . '">' . $template['html'] . '</div>';
+					break;
+			}
+
 			$wprm_template_output = do_shortcode( $wprm_template_output );
 		} finally {
+			array_pop( self::$rendering_templates );
 			unset( self::$currently_outputting[ $recipe->id() ] );
 			WPRM_Template_Shortcodes::set_current_recipe_id( ...$previous_context );
 		}
@@ -250,9 +328,12 @@ class WPRM_Template_Manager {
 	 * Get CSS for a specific template.
 	 *
 	 * @since	4.0.0
-	 * @param	object $template Template to get the CSS for.
+	 * @param	object $template      Template to get the CSS for.
+	 * @param	bool   $include_fonts Whether to add the font faces the template needs.
+	 * @param	bool   $site_styles   Whether to swap in the site styles (20.0.0). Pass false where the
+	 *                                template's own CSS is needed: export, editing, font detection.
 	 */
-	public static function get_template_css( $template, $include_fonts = true ) {
+	public static function get_template_css( $template, $include_fonts = true, $site_styles = true ) {
 		$css = '';
 
 		if ( ! $template ) {
@@ -283,6 +364,12 @@ class WPRM_Template_Manager {
 					$css .= ob_get_contents();
 					ob_end_clean();
 				}
+
+				// Built-in templates whose values follow a site style without saying so in their
+				// files (20.0.0): marked when read as their own CSS or when that style is set.
+				if ( class_exists( 'WPRM_Template_Site_Styles' ) ) {
+					$css = WPRM_Template_Site_Styles::mark_built_in_css( $template, $css, $site_styles );
+				}
 			} else {
 				// Get virtual CSS.
 				$css = $template['css'];
@@ -295,9 +382,20 @@ class WPRM_Template_Manager {
 			ob_end_clean();
 		}
 
-		// Maybe need to load fonts for template.
+		// Site styles, swapped in at render time only. Costs nothing while none is set.
+		$site_font_css = '';
+		if ( $site_styles && 'modern' === $template['mode'] ) {
+			$applied = WPRM_Template_Site_Styles::apply( $css );
+			$css = $applied['css'];
+
+			if ( $include_fonts && $applied['roles'] ) {
+				$site_font_css = WPRM_Template_Site_Styles::get_font_css( $applied['roles'] );
+			}
+		}
+
+		// Maybe need to load fonts for template. File templates find theirs in the CSS read above.
 		if ( $include_fonts ) {
-			$css = WPRM_Template_Fonts::get_css_for_fonts_in_template( $template ) . $css;
+			$css = WPRM_Template_Fonts::get_css_for_fonts_in_template( $template, $css ) . $site_font_css . $css;
 		}
 
 		return $css;
@@ -310,7 +408,12 @@ class WPRM_Template_Manager {
 	 * @param	mixed $slug Slug of the template we want to get.
 	 */
 	public static function get_template_by_slug( $slug ) {
-		$templates = self::get_templates();
+		// On the front end, look the one template up instead of loading every template from disk. Not while
+		// the Template Editor shows a draft in a template's place: that lives in the full list only.
+		$templates = empty( self::$templates ) && empty( self::$preview_templates ) && ! is_admin() ? self::get_templates_for_slug( $slug ) : false;
+		if ( false === $templates ) {
+			$templates = self::get_templates();
+		}
 
 		// Find by template mode first.
 		$template = isset( $templates[ WPRM_Settings::get( 'recipe_template_mode' ) ][ $slug ] ) ? $templates[ WPRM_Settings::get( 'recipe_template_mode' ) ][ $slug ] : false;
@@ -583,7 +686,7 @@ class WPRM_Template_Manager {
 		$sanitized_template['stylesheet'] = false;
 		$sanitized_template['screenshot'] = false;
 
-		$sanitized_template['premium'] = (bool) $template['premium'];
+		$sanitized_template['premium'] = ! empty( $template['premium'] );
 		$sanitized_template['type'] = sanitize_key( $template['type'] );
 		$sanitized_template['slug'] = $slug;
 		$sanitized_template['name'] = sanitize_text_field( $template['name'] );
@@ -594,6 +697,20 @@ class WPRM_Template_Manager {
 		$fonts = isset( $template['fonts'] ) ? $template['fonts'] : array();
 		$sanitized_template['fonts'] = array_map( 'sanitize_text_field', $fonts );
 
+		// Format version (20.0.0): absent means 1. The Template Editor of 20.0.0 saves 2, see
+		// docs/plans/20.0.0-template-editor.md. Older plugin versions ignore it.
+		if ( isset( $template['formatVersion'] ) ) {
+			$sanitized_template['formatVersion'] = max( 1, min( 99, intval( $template['formatVersion'] ) ) );
+		}
+
+		// The template this one was made from when the Template Editor made the site's own version.
+		if ( isset( $template['basedOn'] ) && is_array( $template['basedOn'] ) ) {
+			$sanitized_template['basedOn'] = array(
+				'slug' => isset( $template['basedOn']['slug'] ) ? self::slugify( $template['basedOn']['slug'] ) : '',
+				'location' => isset( $template['basedOn']['location'] ) ? sanitize_key( $template['basedOn']['location'] ) : '',
+				'name' => isset( $template['basedOn']['name'] ) ? sanitize_text_field( $template['basedOn']['name'] ) : '',
+			);
+		}
 
 		return $sanitized_template;
 	}
@@ -633,7 +750,7 @@ class WPRM_Template_Manager {
 	 * @since    1.2.0
 	 * @param	 mixed $mode Mode to get the templates for.
 	 */
-	public static function reset_cache() { self::$templates = array(); }
+	public static function reset_cache() { self::$templates = array(); self::$templates_by_slug = array(); }
 
 	public static function get_templates() {
 		if ( empty( self::$templates ) ) {
@@ -641,7 +758,112 @@ class WPRM_Template_Manager {
 		}
 
 		foreach ( self::$templates['modern'] as $slug => $template ) { self::$templates['modern'][$slug] = WPRM_Template_Store::describe( $template ); }
+
+		// Drafts shown to their editor in place of the published template (Template Editor previews).
+		foreach ( self::$preview_templates as $slug => $template ) { self::$templates['modern'][ $slug ] = $template; }
+
 		return self::$templates;
+	}
+
+	/**
+	 * Use a draft in place of a template for the rest of this request. Only the Template Editor's
+	 * previews call this, after checking that the person may edit templates.
+	 *
+	 * @since	20.0.0
+	 * @param	string $slug     Slug the draft takes the place of.
+	 * @param	array  $template Template (mode modern, location database).
+	 */
+	public static function set_preview_template( $slug, $template ) {
+		self::$preview_templates[ $slug ] = $template;
+	}
+
+	/**
+	 * Stop using drafts in place of templates.
+	 *
+	 * @since	20.0.0
+	 */
+	public static function clear_preview_templates() {
+		self::$preview_templates = array();
+	}
+
+	/**
+	 * Get the templates with one slug, in the shape and with the precedence of get_templates(): a later location
+	 * overrides an earlier one with the same slug and mode, a database template overrides a modern file template.
+	 *
+	 * @since    20.0.0
+	 * @param	 mixed $slug Template slug.
+	 * @return	 array|false Templates by mode, or false when the slug cannot be looked up directly.
+	 */
+	private static function get_templates_for_slug( $slug ) {
+		// Only plain slugs map to a directory name directly. Anything else goes through the full list.
+		if ( ! is_string( $slug ) || ! preg_match( '/^[a-z0-9_-]+$/', $slug ) ) {
+			return false;
+		}
+
+		if ( ! isset( self::$templates_by_slug[ $slug ] ) ) {
+			$templates = array(
+				'legacy' => array(),
+				'modern' => array(),
+			);
+
+			foreach ( self::get_template_locations() as $location ) {
+				$dir = $location['dir'] . $slug;
+
+				if ( is_dir( $dir ) ) {
+					$template = self::load_template( $dir, $location['url'], $location['custom'], $location['premium'] );
+					$templates[ $template['mode'] ][ $slug ] = $template;
+				}
+			}
+
+			$db_templates = WPRM_Template_Store::get_option( 'wprm_templates', array() );
+
+			if ( in_array( $slug, $db_templates, true ) ) {
+				$template = WPRM_Template_Store::get_option( 'wprm_template_' . $slug, false );
+
+				if ( is_array( $template ) && $template ) {
+					// Same broken slug check as load_templates().
+					if ( $slug !== self::slugify( $slug ) ) {
+						$template['brokenSlug'] = true;
+					}
+
+					$templates['modern'][ $slug ] = $template;
+				}
+			}
+
+			if ( isset( $templates['modern'][ $slug ] ) ) {
+				$templates['modern'][ $slug ] = WPRM_Template_Store::describe( $templates['modern'][ $slug ] );
+			}
+
+			self::$templates_by_slug[ $slug ] = $templates;
+		}
+
+		return self::$templates_by_slug[ $slug ];
+	}
+
+	/**
+	 * Directories that hold one template per subdirectory, from lowest to highest precedence.
+	 *
+	 * @since    20.0.0
+	 */
+	private static function get_template_locations() {
+		$locations = array(
+			array( 'dir' => WPRM_DIR . 'templates/recipe/legacy/', 'url' => WPRM_URL . 'templates/recipe/legacy/', 'custom' => false, 'premium' => false ),
+			array( 'dir' => WPRM_DIR . 'templates/recipe/modern/', 'url' => WPRM_URL . 'templates/recipe/modern/', 'custom' => false, 'premium' => false ),
+			array( 'dir' => WPRM_DIR . 'templates/recipe/premium/', 'url' => WPRM_URL . 'templates/recipe/premium/', 'custom' => false, 'premium' => true ),
+		);
+
+		if ( WPRM_Addons::is_active( 'premium' ) ) {
+			$locations[] = array( 'dir' => WPRMP_DIR . 'templates/recipe/legacy/', 'url' => WPRMP_URL . 'templates/recipe/legacy/', 'custom' => false, 'premium' => true );
+		}
+
+		$theme_dir = get_template_directory();
+		$locations[] = array( 'dir' => $theme_dir . '/wprm-templates/recipe/', 'url' => get_template_directory_uri() . '/wprm-templates/recipe/', 'custom' => true, 'premium' => false );
+
+		if ( get_stylesheet_directory() !== $theme_dir ) {
+			$locations[] = array( 'dir' => get_stylesheet_directory() . '/wprm-templates/recipe/', 'url' => get_stylesheet_directory_uri() . '/wprm-templates/recipe/', 'custom' => true, 'premium' => false );
+		}
+
+		return $locations;
 	}
 
 	/**
@@ -757,7 +979,10 @@ class WPRM_Template_Manager {
 		$name = ucwords( str_replace( '-', ' ', $slug ) );
 		$screenshot = false;
 
-		if ( defined( 'GLOB_BRACE' ) ) {
+		// Screenshots are only for choosing a template in the admin.
+		if ( ! is_admin() ) {
+			$screenshots = array();
+		} elseif ( defined( 'GLOB_BRACE' ) ) {
 			$screenshots = glob( $dir . '/' . $slug . '.{jpg,jpeg,png,gif}', GLOB_BRACE );
 		} else {
 			$screenshots = array();
@@ -790,6 +1015,9 @@ class WPRM_Template_Manager {
 			$type = 'favorites';
 		}
 
+		// Bundled fonts declared at the top of the stylesheet, e.g. /* @wprm-fonts frank-ruhl-libre */.
+		$fonts = 'modern' === $mode ? self::get_declared_fonts( $dir . '/' . $stylesheet ) : array();
+
 		return array(
 			'mode' => $mode,
 			'type' => $type,
@@ -803,7 +1031,42 @@ class WPRM_Template_Manager {
 			'stylesheet' => $stylesheet,
 			'html' => $html,
 			'screenshot' => $screenshot,
+			'fonts' => $fonts,
 		);
+	}
+
+	/**
+	 * Get the bundled fonts a file template declares in its stylesheet.
+	 *
+	 * File templates have no stored font list, so they declare the fonts to load
+	 * with a comment near the top of their stylesheet: /* @wprm-fonts slug, slug *\/
+	 * Only slugs of bundled fonts are kept, in declared order and without duplicates.
+	 *
+	 * @param	string $stylesheet Path to the template stylesheet.
+	 * @return	array Bundled font slugs.
+	 */
+	private static function get_declared_fonts( $stylesheet ) {
+		if ( ! is_file( $stylesheet ) ) {
+			return array();
+		}
+
+		// The declaration belongs to the stylesheet header, so the start of the file is enough.
+		$header = file_get_contents( $stylesheet, false, null, 0, 2048 );
+
+		if ( ! $header || ! preg_match( '/\/\*\s*@wprm-fonts\s+([a-z0-9,\s-]+?)\s*\*\//i', $header, $match ) ) {
+			return array();
+		}
+
+		$available = WPRM_Template_Fonts::get_available_fonts();
+		$fonts = array();
+
+		foreach ( preg_split( '/[\s,]+/', strtolower( $match[1] ) ) as $font ) {
+			if ( $font && isset( $available[ $font ] ) && ! in_array( $font, $fonts, true ) ) {
+				$fonts[] = $font;
+			}
+		}
+
+		return $fonts;
 	}
 }
 

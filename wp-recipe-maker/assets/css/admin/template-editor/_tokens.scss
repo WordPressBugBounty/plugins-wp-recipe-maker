@@ -1,0 +1,38 @@
+// Colours of the Template Editor, like wp-admin. The accent follows WordPress's admin colour
+// through the plugin's tokens (shared/accent.scss, loaded with dist/admin.css): #3858e9 on
+// WordPress 7.1 and later in the default scheme, #2271b1 up to 7.0. These are var() values, so
+// Sass colour functions (rgba, darken, mix) do not take them: use color-mix() for a tint, as
+// below. The colours of a recipe card are never these.
+$te-accent: var(--wprm-admin-accent, #2271b1);
+// Hover of something filled with the accent.
+$te-accent-hover: var(--wprm-admin-accent-dark, #135e96);
+// Text and icons in the accent, on white or on the soft tint.
+$te-accent-ink: var(--wprm-admin-accent-dark, #135e96);
+// Tints on white: a bar's background, what is selected, a quiet line, a line that counts less
+// than the accent itself.
+$te-accent-tint: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+$te-accent-soft: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 10%, #fff);
+$te-accent-faint: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 35%, #fff);
+$te-accent-mid: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 55%, #fff);
+// Links and focus rings on the dark surfaces (the message at the bottom, the block bar).
+$te-accent-on-dark: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 45%, #fff);
+$te-ink: #1e1e1e;
+$te-muted: #646970;
+$te-line: #dcdcde;
+$te-line-strong: #c3c4c7;
+$te-bg: #f0f0f1;
+$te-live: #1a7f37;
+$te-draft: #8a6200;
+$te-danger: #b32d2e;
+
+// Messages look like the admin notices of WordPress 7 (core .notice: square, a 4px bar of the
+// kind's colour on the left, a light tint), round 6.
+$te-notice-neutral: #c3c4c7;
+$te-notice-info: $te-accent;
+$te-notice-info-bg: #fff;
+$te-notice-success: #4ab866;
+$te-notice-success-bg: #eff9f1;
+$te-notice-warning: #f0b849;
+$te-notice-warning-bg: #fef8ee;
+$te-notice-error: #cc1818;
+$te-notice-error-bg: #fcf0f0;

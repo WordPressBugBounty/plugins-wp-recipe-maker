@@ -125,3 +125,33 @@
         }
     }
 }
+.wprm-toggle-text-container {
+    --wprm-media-toggle-text-color: inherit;
+
+    display: inline-flex;
+    align-items: center;
+
+    button.wprm-recipe-media-toggle-text {
+        padding: 0;
+        margin: 0;
+        background: none;
+        color: var( --wprm-media-toggle-text-color );
+
+        &.wprm-toggle-text-decoration-underline {
+            text-decoration: underline;
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    }
+}

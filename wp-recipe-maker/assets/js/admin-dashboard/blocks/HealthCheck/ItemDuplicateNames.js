@@ -11,7 +11,8 @@ const ItemDuplicateNames = ( props ) => {
 
     return (
         <Item
-            header={ `✍️ Duplicate recipe names: ${ duplicates.length }` }>
+            icon="admin-page"
+            header={ `Duplicate recipe names: ${ duplicates.length }` }>
             <p>These recipe names are used in more than 1 recipe and might be duplicates. Click to find them on the manage page:</p>
             <div className="wprm-admin-dashboard-health-check-list">
                 {

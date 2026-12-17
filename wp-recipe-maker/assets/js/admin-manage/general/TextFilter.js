@@ -57,3 +57,6 @@ export default class TextFilter extends Component {
         );
     }
 }
+
+// Premium bundles its own copy of this class, so the Manage shell recognises it by this flag, not by identity.
+TextFilter.isTextFilter = true;

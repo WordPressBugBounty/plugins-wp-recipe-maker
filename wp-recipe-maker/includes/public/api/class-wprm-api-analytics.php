@@ -114,7 +114,7 @@ class WPRM_Api_Analytics {
 		$post_id = isset( $params['postId'] ) ? intval( $params['postId'] ) : 0;
 		$type = isset( $params['type'] ) ? sanitize_key( $params['type'] ) : '';
 		$meta = isset( $params['meta'] ) ? $params['meta'] : array();
-		$uid = isset( $params['uid'] ) ? sanitize_key( $params['uid'] ) : '';
+		$uid = isset( $params['uid'] ) ? WPRM_Analytics::sanitize_visitor_id( $params['uid'] ) : '';
 
 		return rest_ensure_response( WPRM_Analytics::register_action( $recipe_id, $post_id, $type, $meta, $uid ) );
 	}

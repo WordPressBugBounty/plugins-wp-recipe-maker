@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "package": "wp-recipe-maker",
-  "version": "10.9.3",
+  "version": "20.0.0",
   "runtime": 1,
   "families": {
     "free-public": {
@@ -12,15 +12,15 @@
           "assets": [
             {
               "name": "public-legacy.css",
-              "size": 15352
+              "size": 17173
             },
             {
               "name": "public-legacy.js",
-              "size": 97935
+              "size": 114735
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 113287,
+          "assetsSize": 131908,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -29,15 +29,15 @@
           "assets": [
             {
               "name": "public-modern.css",
-              "size": 59480
+              "size": 125728
             },
             {
               "name": "public-modern.js",
-              "size": 97491
+              "size": 114810
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 156971,
+          "assetsSize": 240538,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -46,7 +46,7 @@
           "assets": [
             {
               "name": "amp.css",
-              "size": 46330
+              "size": 110888
             },
             {
               "name": "amp.js",
@@ -54,7 +54,7 @@
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 46941,
+          "assetsSize": 111499,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -63,7 +63,7 @@
           "assets": [
             {
               "name": "instacart-font.css",
-              "size": 114
+              "size": 132
             },
             {
               "name": "instacart-font.js",
@@ -71,7 +71,58 @@
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 736,
+          "assetsSize": 754,
+          "filteredAuxiliaryAssets": 0,
+          "auxiliaryAssetsSize": 0
+        },
+        "wp-recipe-maker/dist/editor-frame": {
+          "name": "wp-recipe-maker/dist/editor-frame",
+          "assets": [
+            {
+              "name": "editor-frame.css",
+              "size": 2299
+            },
+            {
+              "name": "editor-frame.js",
+              "size": 3925
+            }
+          ],
+          "filteredAssets": 0,
+          "assetsSize": 6224,
+          "filteredAuxiliaryAssets": 0,
+          "auxiliaryAssetsSize": 0
+        },
+        "wp-recipe-maker/dist/public-admin-bar": {
+          "name": "wp-recipe-maker/dist/public-admin-bar",
+          "assets": [
+            {
+              "name": "public-admin-bar.css",
+              "size": 3544
+            },
+            {
+              "name": "public-admin-bar.js",
+              "size": 622
+            }
+          ],
+          "filteredAssets": 0,
+          "assetsSize": 4166,
+          "filteredAuxiliaryAssets": 0,
+          "auxiliaryAssetsSize": 0
+        },
+        "wp-recipe-maker/dist/public-video-facade": {
+          "name": "wp-recipe-maker/dist/public-video-facade",
+          "assets": [
+            {
+              "name": "public-video-facade.css",
+              "size": 1411
+            },
+            {
+              "name": "public-video-facade.js",
+              "size": 627
+            }
+          ],
+          "filteredAssets": 0,
+          "assetsSize": 2038,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -85,15 +136,15 @@
           "assets": [
             {
               "name": "print.css",
-              "size": 5481
+              "size": 17136
             },
             {
               "name": "print.js",
-              "size": 14430
+              "size": 29251
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 19911,
+          "assetsSize": 46387,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -107,11 +158,11 @@
           "assets": [
             {
               "name": "public-modern-split.js",
-              "size": 87221
+              "size": 28711
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 87221,
+          "assetsSize": 28711,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -125,11 +176,11 @@
           "assets": [
             {
               "name": "shared.js",
-              "size": 529797
+              "size": 550540
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 529797,
+          "assetsSize": 550540,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -138,15 +189,15 @@
           "assets": [
             {
               "name": "admin.css",
-              "size": 31392
+              "size": 71644
             },
             {
               "name": "admin.js",
-              "size": 115983
+              "size": 72152
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 147375,
+          "assetsSize": 143796,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -155,15 +206,15 @@
           "assets": [
             {
               "name": "admin-dashboard.css",
-              "size": 24487
+              "size": 48294
             },
             {
               "name": "admin-dashboard.js",
-              "size": 555333
+              "size": 353318
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 579820,
+          "assetsSize": 401612,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -172,15 +223,15 @@
           "assets": [
             {
               "name": "admin-manage.css",
-              "size": 32578
+              "size": 95746
             },
             {
               "name": "admin-manage.js",
-              "size": 232472
+              "size": 590700
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 265050,
+          "assetsSize": 686446,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -189,15 +240,15 @@
           "assets": [
             {
               "name": "admin-modal.css",
-              "size": 107626
+              "size": 347773
             },
             {
               "name": "admin-modal.js",
-              "size": 781359
+              "size": 1226521
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 888985,
+          "assetsSize": 1574294,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -206,15 +257,15 @@
           "assets": [
             {
               "name": "admin-faq.css",
-              "size": 89567
+              "size": 14635
             },
             {
               "name": "admin-faq.js",
-              "size": 514129
+              "size": 69274
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 603696,
+          "assetsSize": 83909,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -223,15 +274,15 @@
           "assets": [
             {
               "name": "admin-settings.css",
-              "size": 45383
+              "size": 119702
             },
             {
               "name": "admin-settings.js",
-              "size": 977736
+              "size": 1061861
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1023119,
+          "assetsSize": 1181563,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -240,15 +291,15 @@
           "assets": [
             {
               "name": "admin-template.css",
-              "size": 113717
+              "size": 104040
             },
             {
               "name": "admin-template.js",
-              "size": 1130897
+              "size": 1166695
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1244614,
+          "assetsSize": 1270735,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -262,15 +313,15 @@
           "assets": [
             {
               "name": "blocks.css",
-              "size": 2199
+              "size": 3376
             },
             {
               "name": "blocks.js",
-              "size": 22400
+              "size": 25335
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 24599,
+          "assetsSize": 28711,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -341,96 +392,128 @@
   },
   "assets": {
     "admin-dashboard.css": {
-      "bytes": 24487,
-      "sha256": "96347d11873102e18e91cdb0e856c393ddc018eba2ddf54caf35d8803764c8e2"
+      "bytes": 48294,
+      "sha256": "1bb50fac80ac053b89d7513da93704fb9c7ab099065d4c7477c2da277a44e402"
     },
     "admin-dashboard.js": {
-      "bytes": 555333,
-      "sha256": "b985a106cb567072c057ccbd3a9d7cf98a2aabead8917fba0d8b203d4f8950d3"
+      "bytes": 353318,
+      "sha256": "aad5e0db1342d6471a404529de949b9bf07ca1bfa7b3d353953454078d9cc00e"
     },
     "admin-faq.css": {
-      "bytes": 89567,
-      "sha256": "86d45cdbc87f62f943bb8b014b29d10c0407f2bf3a93a46807623555429271ac"
+      "bytes": 14635,
+      "sha256": "c62ecf864093af895c247c90d04dc8873b46a19aec517d0a5ed78ab04caa5638"
     },
     "admin-faq.js": {
-      "bytes": 514129,
-      "sha256": "835fee10b186c58035d39f2f00c769ff87c7d70c7c48d806ed432b1ea6007a6a"
+      "bytes": 69274,
+      "sha256": "5ea61461e67f5293e0f41420e34f8b37a028fe819be62134df69036f990cc6bb"
     },
     "admin-manage.css": {
-      "bytes": 32578,
-      "sha256": "854b4679f60df83b34491b130b7bdd9ae445366d16a2963a05c19fb76c451fe4"
+      "bytes": 95746,
+      "sha256": "4528f37e9ddfde5a413053704803df8b5a3f3f3124b71556e9c102b62fc2b6de"
     },
     "admin-manage.js": {
-      "bytes": 232472,
-      "sha256": "8397458173fdb672f0d0d0b8679d82c209b83d91a4f24d83f451a827b9894524"
+      "bytes": 590700,
+      "sha256": "c401d6398911eb13b830d272ffd95a7d6c72e027b171d970d0a7b0d66c9b8418"
     },
     "admin-modal.css": {
-      "bytes": 107626,
-      "sha256": "3dea9da59ab869d0848b6c7d38fd6c85ca1eab2f180fb568cef294560a53bb9f"
+      "bytes": 347773,
+      "sha256": "ea9fa62f43c4e9359496eedcfa7a3f49954e337723b45d6953f6499a11c1f8d4"
     },
     "admin-modal.js": {
-      "bytes": 781359,
-      "sha256": "d24b6b4e9786548152c37912e167d5e91964d4b1371655394a3ac3c3fb88fdbb"
+      "bytes": 1226521,
+      "sha256": "de2dbb4f46c93fa058a46f384f689329bfa85fce44074b939858edaeea028bb1"
     },
     "admin-settings.css": {
-      "bytes": 45383,
-      "sha256": "8ca3793477e617eac8c71ba8663db78c9bdd347707e87c74a3b398898d69f2f8"
+      "bytes": 119702,
+      "sha256": "601502482123385e2c66947e1d6727cde01777105bb5887796bc552da9994b53"
     },
     "admin-settings.js": {
-      "bytes": 977736,
-      "sha256": "52ad6ecce52f962b137feeae560f49548a230c2fca5697c14240e38753e3e719"
+      "bytes": 1061861,
+      "sha256": "6972581c4152d69e3d4b76b57fcbe7a5a135e4c859b94f8b0ac2a51c52e31f8d"
     },
     "admin-template.css": {
-      "bytes": 113717,
-      "sha256": "205d5c79037737cfc05f79e85ab951dd013192a1e9df84e912785e1b8ab09864"
+      "bytes": 104040,
+      "sha256": "27fcd624ff9d784d1bd14b2d81a14fb0dfcea62d3d47651535b15c76c786ee3c"
     },
     "admin-template.js": {
-      "bytes": 1130897,
-      "sha256": "d976f05c4e398a0f57aff5ca1b972f7aa5518d9ead2cba0e3b5e58037a4f95b3"
+      "bytes": 1166695,
+      "sha256": "aadb89429cbf2c5e4400f1d6cd2adff8143ffb69d12d9da387cb8d8aa6b77a23"
     },
     "admin.css": {
-      "bytes": 31392,
-      "sha256": "6c1d41682947cc37050b5e00bb43e01419a94806c287f2dea583c3b7fb296ec2"
+      "bytes": 71644,
+      "sha256": "edfae67b4ac7c1b629b6cafe0e6ef1f64da4aa2f7d4e79d127599a70cbfb2c20"
     },
     "admin.js": {
-      "bytes": 115983,
-      "sha256": "0f9fe24722777ec5ce610b3303eeea3ab9d2a55f81da1374dccbc0651de34aca"
+      "bytes": 72152,
+      "sha256": "fa713fe611c0c6a57a28a5806acebde8b33c0c1e55ac44c1503c3faeaa843ff0"
     },
     "amp.css": {
-      "bytes": 46330,
-      "sha256": "57564b4e6e1edc7f2a9285fc399743a993ee062e27246d9399df1eba553d4f26"
+      "bytes": 110888,
+      "sha256": "34ea63daae87d597f9823c508f6486e889c2792d309d5da1ddb02733482300e5"
     },
     "amp.js": {
       "bytes": 611,
       "sha256": "c2ce7f9ce3b00ea39bfb2a43404710525b8fba9b53840c0f05d71daaf0771376"
     },
     "blocks.css": {
-      "bytes": 2199,
-      "sha256": "63bf4553ec000e9ee72d432e1d70876a1c5b021e9729a4b37e2e49c053ad6f20"
+      "bytes": 3376,
+      "sha256": "ffa9a76d88ec1355bd6fe28e9f891c3d495d489a726bc8d606bdbb03f9d1675c"
     },
     "blocks.js": {
-      "bytes": 22400,
-      "sha256": "6df27fffa325ddeb395c14aab769b87d19b052f73b92d9f871903e65900a40a4"
+      "bytes": 25335,
+      "sha256": "42596e265c2b162ed0e36af7107040b6c243e03222235f4248313664cd958508"
+    },
+    "editor-frame.css": {
+      "bytes": 2299,
+      "sha256": "15078a64325bf5f02b1aab300059f07458763dfbac07d865a782eb80b78782c0"
+    },
+    "editor-frame.js": {
+      "bytes": 3925,
+      "sha256": "9f51439ade600847b6ed7805d7a86991bef01f5e00a0b7ba297ee488638e9d3c"
     },
     "fonts/instacart.woff2": {
       "bytes": 31988,
       "sha256": "6acc7cae120de2df2975093b5cf828a28597798350c57dcbb1b6a4c24f5e9eea"
     },
     "instacart-font.css": {
-      "bytes": 114,
-      "sha256": "95876d6992344d6b869efc6145d9cdcce95c917939927dfc76e4f18a90f022ce"
+      "bytes": 132,
+      "sha256": "2363f34a6a10dec8dbe5713ffdbe00acabe98db853432db5b5ca4e8182ba17fb"
     },
     "instacart-font.js": {
       "bytes": 622,
       "sha256": "442d74121358a772ea6e9b0681af07acefef39bf54ca9de71f50ddffac1e430a"
     },
+    "print-email-collection.bc4b503c.js": {
+      "bytes": 14058,
+      "sha256": "37e7bfefc54fcf68de3b476691e2b8e41c19211b60ccea0794dc1bebe438fe39"
+    },
+    "print-email-collection.fc07e179.css": {
+      "bytes": 4828,
+      "sha256": "e9a3c8224f7307f147f61777214204d8ee711d645b6766d8ec75cc35b6f9615c"
+    },
     "print.css": {
-      "bytes": 5481,
-      "sha256": "8b0da98d7fd2cde225ce78285ff7eb59d770018a63038eb6ed5d506b017b6c5d"
+      "bytes": 17136,
+      "sha256": "164dff92fbb4dc47e77449bd169c25f14bec77a1aaff455ca3bba4cb02cc6551"
     },
     "print.js": {
-      "bytes": 14430,
-      "sha256": "95472204761fe46f04ca13c158c4266c9e43cf3040e91b4b3b72905f660693cb"
+      "bytes": 29251,
+      "sha256": "25fe51611412cf9f67af4f58949e917495da9bc76791e779ad32aaaa1792d7f1"
+    },
+    "public-admin-bar.css": {
+      "bytes": 3544,
+      "sha256": "8782d4922cd99d174978966ad92a93066ebdcc4ce44c0bd5707f39b06caa037a"
+    },
+    "public-admin-bar.js": {
+      "bytes": 622,
+      "sha256": "0f68093f3a0446c4efa855868ffbc366dbffd09deb4eb18915b50bd3b9ea93f6"
+    },
+    "public-feature-analytics.cc264458.js": {
+      "bytes": 11324,
+      "sha256": "f82bd4c9b8fd0dcbf3e7e4538f2677468e5806e2992644f15c0085cdf1f676e1"
+    },
+    "public-feature-comment-rating.61b4c260.js": {
+      "bytes": 1595,
+      "sha256": "da7489fbd997b8e386580c4187a38c028d87c97a0129bee8a6f8aba3252f8033"
     },
     "public-feature-cookpal.836d8d7d.js": {
       "bytes": 1231,
@@ -440,65 +523,97 @@
       "bytes": 1652,
       "sha256": "5fd01dd9cde9f05d0c6613653b2f7a7d8047993b4aebd8777d15bac91498efde"
     },
+    "public-feature-dialog.ffe7a280.js": {
+      "bytes": 5499,
+      "sha256": "b23ff53f789af9fafddf02529a3b923859319d6f01f8be8e7316ed3826cf08b1"
+    },
+    "public-feature-email-collection.6fd02124.js": {
+      "bytes": 13833,
+      "sha256": "38098a88ef5b3d584c123cae7ec964b01a1b825985381ff65d4bde1c76e48a2a"
+    },
+    "public-feature-email-collection.cc89b3a2.js": {
+      "bytes": 13821,
+      "sha256": "001ee23992d9654943571f2cb7bf7c1212893689244fe8ad22f6c16c308866c0"
+    },
+    "public-feature-email-collection.fc07e179.css": {
+      "bytes": 4828,
+      "sha256": "e9a3c8224f7307f147f61777214204d8ee711d645b6766d8ec75cc35b6f9615c"
+    },
     "public-feature-expandable.bc5c7925.js": {
       "bytes": 1136,
       "sha256": "2f14b87e1bf8455048fa5d5e7abd5d5949833f1f489db56c401c708c1a8dae81"
     },
-    "public-feature-grow.b25b67e2.js": {
-      "bytes": 1589,
-      "sha256": "f0e78a221974bfcd5844c4c80e8d690a4fb8f199fc0c111048fb68152feb2ec9"
+    "public-feature-grow.5f8c58d1.js": {
+      "bytes": 1549,
+      "sha256": "600b09b05800bd4ed06ae70c9cf7d7e20ec95ab1dd25a0b4cd65f1a648a7671b"
     },
-    "public-feature-instacart.9d8bb6a9.js": {
-      "bytes": 2907,
-      "sha256": "3037398672bdd4cce97561d0aefd80503176f893a0fb5eae5e84840305801e33"
+    "public-feature-instacart.eb0ed921.js": {
+      "bytes": 3337,
+      "sha256": "d26698f5dea93327a04623ab4b3ff5f2e9e470305455024f841e02ded07e0979"
     },
-    "public-feature-jump-to-section.cd5b4ae0.js": {
-      "bytes": 1065,
-      "sha256": "8060ceab592a0d51f348cf4c625a3cee01efb4b0b241e6be8a7cafc02ab6c343"
+    "public-feature-jump-to-section.2e2de5df.js": {
+      "bytes": 2368,
+      "sha256": "9d36dc078e7321f96382658427aee08af2ae50bf273b7907f731b52f4897b962"
     },
-    "public-feature-media-toggle.1c4b01a3.js": {
-      "bytes": 1606,
-      "sha256": "3a51ecfba79335aae7e4de960953f78bc1178881d353a197ffb1d7f4f3a3b225"
+    "public-feature-media-toggle.d6c14fc2.js": {
+      "bytes": 2579,
+      "sha256": "480d1440c237bb852527c4a0921bb30ad2935a00b593fdf7b4d7c887f3c6a012"
+    },
+    "public-feature-modal.3633bc7a.js": {
+      "bytes": 9345,
+      "sha256": "cc1923885382c7192620e992524cf1e33c52abf6e09da874a5c09cef1a6096ac"
     },
     "public-feature-my-shopping-help.38a4446f.js": {
       "bytes": 1969,
       "sha256": "5e5a3d5722ec6efe3dd1fde60f934a60eb07b3c06e70903d35204f3bc13ed41c"
     },
-    "public-feature-pinterest.2e5e3449.js": {
-      "bytes": 1028,
-      "sha256": "ca2688c2766b9dd80c91987cb6f41265e5de02062120f733974381ca4eaaf617"
+    "public-feature-pinterest.47b928b7.js": {
+      "bytes": 2473,
+      "sha256": "76d5741cb22d45820dc8c6b24dad93456282c9b42f0ff4cf812e16417af3ed74"
     },
     "public-feature-slickstream.8793edff.js": {
       "bytes": 1895,
       "sha256": "0445bc47234ebcc1f52e89dc9b11e937d7f2a91ebddd27a1531392f46f4f598c"
     },
-    "public-feature-video.86f952f9.js": {
-      "bytes": 1108,
-      "sha256": "4690738c1e0b2d5e9f5122083ce1916c841af57d3bef8f766627b54dcb9fcb4f"
+    "public-feature-tippy.d8b452b6.js": {
+      "bytes": 41170,
+      "sha256": "b26b306349cfc83688f22795753f101e6aa302c53ad24691962828f8ed00cfdc"
+    },
+    "public-feature-video.2585d684.js": {
+      "bytes": 3852,
+      "sha256": "eee3f97a6707b6b01987723dd60d7d55f65325360df44a87aec0975af8de7335"
     },
     "public-legacy.css": {
-      "bytes": 15352,
-      "sha256": "24d40b7975160bc75dde66b76d069b901a5350311fce429b5a0e643fad87c436"
+      "bytes": 17173,
+      "sha256": "e269f2f129727aa29c2b5dc0e929f8ecb4bdbef867ff070d79d699eaed4634a5"
     },
     "public-legacy.js": {
-      "bytes": 97935,
-      "sha256": "c2276c0ba509decee5805e5193d6b20bca5a48f37ad11cdad2fb3c7174e9f47b"
+      "bytes": 114735,
+      "sha256": "4f1c2b849c4b9aaa390d6f6213bf080e1c483e1057a6986b65790fc8f5e85130"
     },
     "public-modern-split.js": {
-      "bytes": 87221,
-      "sha256": "0d1a59ef4b3ec408b1dc0b079aca93434cbb497fbc21e3617992fa507130c33a"
+      "bytes": 28711,
+      "sha256": "a4bee839f817e8eb09a7bf771c8ba83e6c233924fb3ec0586875af955b5fed17"
     },
     "public-modern.css": {
-      "bytes": 59480,
-      "sha256": "f8dc4f018123f9c016bee3eaf1ad3e3e79ad4c697eab3e7b6a031f3404dd5aad"
+      "bytes": 125728,
+      "sha256": "8f9ed06405ad4a10bcf53fac7f12fac1d791b7557eb1949edf5deb7406f24852"
     },
     "public-modern.js": {
-      "bytes": 97491,
-      "sha256": "cf06e9dded232f2a29b31815b830a019bd2dcfdf9a43ec72dfff52ec9812dc56"
+      "bytes": 114810,
+      "sha256": "c42a4428a6a8dd6180f360280f0445b34521557bfc3167b2938dc15d0b1e03bc"
+    },
+    "public-video-facade.css": {
+      "bytes": 1411,
+      "sha256": "34535344294c58a0a8e676fd4549f93483eafe3e94fade5d94df89a3528f9a58"
+    },
+    "public-video-facade.js": {
+      "bytes": 627,
+      "sha256": "2b5171cb018e2798aac0d8e856feb8591e51088b394281e3b3b3a7fa98df3829"
     },
     "shared.js": {
-      "bytes": 529797,
-      "sha256": "c91770f364a2411f95223027b64152257a7ad50fefcfa5f8d45c046d15ef4b92"
+      "bytes": 550540,
+      "sha256": "e9aa1ae07b4c375ded657631ceaff037049ecc10988590f243a74d5087daaff8"
     }
   },
   "tier": "free"

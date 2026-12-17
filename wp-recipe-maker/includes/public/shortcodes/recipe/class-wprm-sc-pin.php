@@ -183,6 +183,11 @@ class WPRM_SC_Pin extends WPRM_Template_Shortcode {
 			$pin_url .= '&is_video=false';
 		}
 
+		// Saving the existing Pin comes first, as in pinterest.js. Also when the link is followed without it.
+		if ( $repin_id && 'any' !== $atts['action'] ) {
+			$pin_url = 'https://www.pinterest.com/pin/' . rawurlencode( $repin_id ) . '/repin/x/';
+		}
+
 		// Get optional icon.
 		$icon = '';
 		if ( $atts['icon'] ) {

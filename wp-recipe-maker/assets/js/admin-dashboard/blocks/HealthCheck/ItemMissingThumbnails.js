@@ -11,7 +11,8 @@ const ItemMissingThumbnails = ( props ) => {
 
     return (
         <Item
-            header={ `📸 Missing recipe thumbnails: ${ Object.keys( missingThumbnails ).length }` }>
+            icon="format-image"
+            header={ `Missing recipe thumbnails: ${ Object.keys( missingThumbnails ).length }` }>
             <p>Google expects to see 3 different ratios for the recipe image in the recipe metadata. WP Recipe Maker automatically generates those ratios for the recipe images, but some of them seem to be missing. This can happen if you converted those recipes from another plugin, for example.</p>
             <p>Try using a plugin like <a href="https://wordpress.org/plugins/regenerate-thumbnails/" target="_blank">Regenerate Thumbnails</a> to make sure all thumbnail sizes exist.</p>
             <p>If that doesn't fix things, the problem could also be that the original recipe image is too small. A recipe image should be at least 500 by 500 pixels to be able to generate all thumbnail sizes.</p>

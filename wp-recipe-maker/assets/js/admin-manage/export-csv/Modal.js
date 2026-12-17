@@ -1,8 +1,7 @@
-import React, { Component, Fragment } from 'react';
+import React, { Component } from 'react';
 
 import { __wprm } from 'Shared/Translations';
-import Header from '../../admin-modal/general/Header';
-import Footer from '../../admin-modal/general/Footer';
+import DialogContents from '../../admin-modal/general/DialogContents';
 import '../../../css/admin/modal/manage-export-csv.scss';
 
 const normalizeCount = ( value ) => {
@@ -16,15 +15,38 @@ const normalizeCount = ( value ) => {
 };
 
 export default class Modal extends Component {
+    // The recipe editor's dialog frame, like Bulk Edit (App.js).
+    static dialogFrame = true;
+
     constructor(props) {
         super(props);
+
+        // Which fields each column that writes several (args.details) puts in the file.
+        const details = {};
+        ( this.getDetails( props ) ).forEach( ( group ) => {
+            details[ group.id ] = group.fields.filter( ( field ) => field.checked ).map( ( field ) => field.key );
+        } );
 
         this.state = {
             scope: 'current_view',
             exporting: false,
+            details,
         };
 
         this.handleExport = this.handleExport.bind(this);
+    }
+
+    getDetails( props = this.props ) {
+        const details = props.args && Array.isArray( props.args.details ) ? props.args.details : [];
+        return details.filter( ( group ) => group && group.id && Array.isArray( group.fields ) && group.fields.length );
+    }
+
+    toggleDetail( id, key, checked ) {
+        const group = this.getDetails().find( ( entry ) => entry.id === id );
+        const current = this.state.details[ id ] || [];
+        // In the column's order.
+        const keys = group.fields.map( ( field ) => field.key ).filter( ( entry ) => ( entry === key ? checked : current.includes( entry ) ) );
+        this.setState( { details: { ...this.state.details, [ id ]: keys } } );
     }
 
     allowCloseModal() {
@@ -44,7 +66,7 @@ export default class Modal extends Component {
 
         try {
             if ( this.props.args && 'function' === typeof this.props.args.onConfirm ) {
-                const result = await this.props.args.onConfirm( this.state.scope );
+                const result = await this.props.args.onConfirm( this.state.scope, this.state.details );
                 success = false !== result;
             }
         } catch ( error ) {
@@ -71,20 +93,21 @@ export default class Modal extends Component {
         const options = [
             {
                 value: 'current_view',
-                label: `${ __wprm( 'Current view' ) } (${ currentRows } ${ __wprm( 'rows' ) })`,
+                // Not "view": a view is a saved set of filters on this page.
+                label: `${ __wprm( 'This page' ) } (${ currentRows.toLocaleString() } ${ 1 === currentRows ? __wprm( 'row' ) : __wprm( 'rows' ) })`,
             },
         ];
 
         if ( showFilteredOption ) {
             options.push({
                 value: 'all_filtered',
-                label: `${ __wprm( 'All filtered rows' ) } (${ filteredRows } ${ __wprm( 'rows' ) })`,
+                label: `${ __wprm( 'All filtered rows' ) } (${ filteredRows.toLocaleString() } ${ 1 === filteredRows ? __wprm( 'row' ) : __wprm( 'rows' ) })`,
             });
         }
 
         options.push({
             value: 'all_rows',
-            label: `${ __wprm( 'All rows' ) } (${ totalRows } ${ __wprm( 'rows' ) })`,
+            label: `${ __wprm( 'All rows' ) } (${ totalRows.toLocaleString() } ${ 1 === totalRows ? __wprm( 'row' ) : __wprm( 'rows' ) })`,
         });
 
         return options;
@@ -92,55 +115,63 @@ export default class Modal extends Component {
 
     render() {
         const options = this.getOptions();
+        const { exporting } = this.state;
 
         return (
-            <Fragment>
-                <Header onCloseModal={ this.props.maybeCloseModal }>
-                    { __wprm( 'Export to CSV' ) }
-                </Header>
-                <div className="wprm-admin-modal-input-fields-container">
-                    <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Choose what you want to export:' ) }</div>
-                    <div className="wprm-admin-modal-bulk-edit-actions">
+            <DialogContents
+                title={ __wprm( 'Export to CSV' ) }
+                titleId={ this.props.titleId }
+                onClose={ this.props.maybeCloseModal }
+                busy={ exporting }
+                footer={
+                    <>
+                        { exporting && <span className="wprm-admin-modal-export-csv-status" role="status">{ __wprm( 'Generating CSV...' ) }</span> }
+                        <button type="button" className="button button-compact" disabled={ exporting } onClick={ this.props.maybeCloseModal }>{ __wprm( 'Cancel' ) }</button>
+                        <button type="button" className="button button-primary button-compact" disabled={ exporting } onClick={ this.handleExport }>{ __wprm( 'Export to CSV' ) }</button>
+                    </>
+                }
+            >
+                <div className="wprm-admin-modal-export-csv">
+                    <fieldset disabled={ exporting }>
+                        <legend className="wprm-admin-modal-export-csv-label">{ __wprm( 'Choose what you want to export:' ) }</legend>
                         {
                             options.map( ( option ) => (
-                                <div className="wprm-admin-modal-bulk-edit-action" key={ option.value }>
+                                <label className="wprm-admin-modal-export-csv-choice" key={ option.value }>
                                     <input
                                         type="radio"
+                                        name="wprm-export-csv-scope"
                                         value={ option.value }
-                                        name="wprm-admin-radio-export-csv-scope"
-                                        id={ `wprm-admin-radio-export-csv-scope-${ option.value }` }
                                         checked={ this.state.scope === option.value }
-                                        disabled={ this.state.exporting }
-                                        onChange={ () => {
-                                            this.setState({
-                                                scope: option.value,
-                                            });
-                                        }}
-                                    /><label htmlFor={ `wprm-admin-radio-export-csv-scope-${ option.value }` }>{ option.label }</label>
-                                </div>
+                                        onChange={ () => this.setState( { scope: option.value } ) }
+                                    />
+                                    <span>{ option.label }</span>
+                                </label>
                             ) )
                         }
-                    </div>
-                    <div className="wprm-admin-modal-export-csv-description">{ __wprm( 'This particular CSV export is only for record keeping or analysing your data in a different tool. The information cannot be imported back into WP Recipe Maker afterwards.' ) }</div>
+                    </fieldset>
+                    {
+                        this.getDetails().map( ( group ) => (
+                            <fieldset disabled={ exporting } key={ group.id } className="wprm-admin-modal-export-csv-details">
+                                <legend className="wprm-admin-modal-export-csv-label">{ `${ group.label }: ${ __wprm( 'columns in the file' ) }` }</legend>
+                                {
+                                    group.fields.map( ( field ) => (
+                                        <label className="wprm-admin-modal-export-csv-choice" key={ field.key }>
+                                            <input
+                                                type="checkbox"
+                                                checked={ ( this.state.details[ group.id ] || [] ).includes( field.key ) }
+                                                onChange={ ( event ) => this.toggleDetail( group.id, field.key, event.target.checked ) }
+                                            />
+                                            <span>{ field.header }</span>
+                                        </label>
+                                    ) )
+                                }
+                            </fieldset>
+                        ) )
+                    }
+                    <p className="wprm-admin-modal-export-csv-description">{ __wprm( 'This particular CSV export is only for record keeping or analysing your data in a different tool. The information cannot be imported back into WP Recipe Maker afterwards.' ) }</p>
+                    { this.props.args && this.props.args.note && <p className="wprm-admin-modal-export-csv-description">{ this.props.args.note }</p> }
                 </div>
-                <Footer
-                    savingChanges={ this.state.exporting }
-                    alwaysShow={ () => {
-                        if ( this.state.exporting ) {
-                            return <span>{ __wprm( 'Generating CSV...' ) }</span>;
-                        }
-
-                        return null;
-                    }}
-                >
-                    <button
-                        className="button button-primary button-compact"
-                        onClick={ this.handleExport }
-                    >
-                        { __wprm( 'Export to CSV' ) }
-                    </button>
-                </Footer>
-            </Fragment>
+            </DialogContents>
         );
     }
 }

@@ -26,7 +26,7 @@ export const Element = ({ attributes, children, element }) => {
 				>{children}</a>
 			)
 		case 'code':
-			return <wprm-code>{children}</wprm-code>
+			return <wprm-code {...attributes}>{children}</wprm-code>
 		case 'heading-1':
 			return <h1 {...attributes}>{children}</h1>
 		case 'heading-2':
@@ -59,12 +59,14 @@ export const Element = ({ attributes, children, element }) => {
 						icon={ element.icon }
 						unit={ element.unit }
 						help={ element.help }
+						{...attributes}
 					>{ icon }{ children }{ unit }</wprm-temperature>
 		case 'ingredient':
 			return (
 				<wprm-ingredient
 					uid={ element.uid }
 					removed={ element.removed ? '1' : '0' }
+					{...attributes}
 				>{children}</wprm-ingredient>
 			)
 		default:

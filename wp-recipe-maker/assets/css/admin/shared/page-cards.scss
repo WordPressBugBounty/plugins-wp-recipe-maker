@@ -76,8 +76,8 @@
         border-radius: 999px;
         font-size: 12px;
         font-weight: 600;
-        background: #f0f6fc;
-        color: #0a4b78;
+        background: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+        color: var(--wprm-admin-accent-darker, #0a4b78);
 
         &.is-admin {
             background: #fef8ee;
@@ -130,12 +130,12 @@
 
         &:hover,
         &:focus {
-            color: #0a4b78;
+            color: var(--wprm-admin-accent-darker, #0a4b78);
             text-decoration: none;
         }
 
         &:focus-visible {
-            outline: 2px solid #2271b1;
+            outline: 2px solid var(--wprm-admin-accent, #2271b1);
             outline-offset: 1px;
         }
     }

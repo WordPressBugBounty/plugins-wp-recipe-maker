@@ -119,8 +119,8 @@
         cursor: pointer;
 
         &.is-selected {
-            border-color: #2271b1;
-            box-shadow: 0 0 0 1px #2271b1;
+            border-color: var(--wprm-admin-accent, #2271b1);
+            box-shadow: 0 0 0 1px var(--wprm-admin-accent, #2271b1);
         }
 
         input {

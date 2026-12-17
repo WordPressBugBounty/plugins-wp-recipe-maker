@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 
 import ApiWrapper from '../../../shared/ApiWrapper';
+import { alertDialog, confirmDialog } from '../../../shared/DialogRequest';
+import { __wprm } from '../../../shared/Translations';
+
+const saveFirst = () => alertDialog( {
+    title: __wprm( 'Save your changes first' ),
+    message: __wprm( 'Save or cancel your settings changes before managing the Jupiter access token.' ),
+} );
 
 const tokenEndpoint = `${wprm_admin.endpoints.integrations}/jupiter/token`;
 
@@ -30,29 +37,40 @@ const JupiterAccessToken = (props) => {
 
     const canManageToken = () => {
         if ( props.settingsChanged ) {
-            alert('Please save or cancel your settings changes before managing the Jupiter access token.');
+            saveFirst();
             return false;
         }
 
         if ( ! props.settings.integration_jupiter ) {
-            alert('Activate Jupiter and save your settings before generating an access token.');
+            alertDialog( {
+                title: __wprm( 'Activate Jupiter first' ),
+                message: __wprm( 'Activate Jupiter and save your settings before generating an access token.' ),
+            } );
             return false;
         }
 
         if ( status && false === status.ingredient_links_available ) {
-            alert('Ingredient links require WP Recipe Maker Premium.');
+            alertDialog( {
+                title: __wprm( 'Part of a paid version' ),
+                message: __wprm( 'Ingredient links require WP Recipe Maker Premium.' ),
+            } );
             return false;
         }
 
         return true;
     };
 
-    const generateToken = () => {
+    const generateToken = async () => {
         if ( ! canManageToken() ) {
             return;
         }
 
-        if ( status && status.has_token && ! confirm('Regenerating the token will immediately stop the previous Jupiter token from working. Continue?') ) {
+        if ( status && status.has_token && ! await confirmDialog( {
+            title: __wprm( 'Regenerate the token?' ),
+            message: __wprm( 'The current Jupiter token stops working right away.' ),
+            confirmLabel: __wprm( 'Regenerate token' ),
+            destructive: true,
+        } ) ) {
             return;
         }
 
@@ -70,13 +88,18 @@ const JupiterAccessToken = (props) => {
         });
     };
 
-    const revokeToken = () => {
+    const revokeToken = async () => {
         if ( props.settingsChanged ) {
-            alert('Please save or cancel your settings changes before managing the Jupiter access token.');
+            saveFirst();
             return;
         }
 
-        if ( ! confirm('Revoking the token will immediately stop Jupiter from reading or updating ingredient links. Continue?') ) {
+        if ( ! await confirmDialog( {
+            title: __wprm( 'Revoke the token?' ),
+            message: __wprm( 'Jupiter stops reading and updating ingredient links right away.' ),
+            confirmLabel: __wprm( 'Revoke token' ),
+            destructive: true,
+        } ) ) {
             return;
         }
 

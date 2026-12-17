@@ -156,9 +156,10 @@ class WPRM_Tools_Refresh_Video_Metadata {
 			return array( 'recipe_id' => intval( $recipe_id ), 'status' => 'skipped', 'message' => __( 'Recipe is missing or inaccessible.', 'wp-recipe-maker' ) );
 		}
 		$state = WPRM_MetadataVideo::get_refresh_state( $recipe_id );
-		$metadata = get_post_meta( $recipe_id, 'wprm_video_metadata', true );
+		// Empty when nothing usable is stored.
+		$metadata = WPRM_Meta_Storage::read_post_meta_array( $recipe_id, 'wprm_video_metadata', 'video_metadata' );
 		$saved_at = intval( get_post_meta( $recipe_id, 'wprm_video_metadata_updated', true ) );
-		$status = $result ? $result['outcome'] : ( $state ? $state['status'] : ( $saved_at && is_array( $metadata ) ? 'saved' : 'idle' ) );
+		$status = $result ? $result['outcome'] : ( $state ? $state['status'] : ( $saved_at && $metadata ? 'saved' : 'idle' ) );
 		$reason = $result ? $result['reason'] : $status;
 		if ( ! $result && ! $state && ! WPRM_MetadataVideo::has_video_sources( $recipe ) ) {
 			$status = 'skipped';

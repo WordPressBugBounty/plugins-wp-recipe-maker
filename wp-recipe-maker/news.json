@@ -1,6 +1,60 @@
 {
     "news": [
         {
+            "date": "2026-12-03",
+            "label": "Blog",
+            "title": "WP Tasty alternatives for food bloggers",
+            "url": "https://bootstrapped.ventures/wp-tasty-alternatives/"
+        },
+        {
+            "date": "2026-12-01",
+            "label": "Blog",
+            "title": "Create by Mediavine alternatives: which plugin should take over your recipe cards?",
+            "url": "https://bootstrapped.ventures/create-by-mediavine-alternatives/"
+        },
+        {
+            "date": "2026-11-26",
+            "label": "Blog",
+            "title": "WP Delicious to WP Recipe Maker: What Moves and What You Rebuild",
+            "url": "https://bootstrapped.ventures/wp-delicious-to-wp-recipe-maker/"
+        },
+        {
+            "date": "2026-11-24",
+            "label": "Blog",
+            "title": "WP Delicious Alternatives for WordPress Recipe Sites",
+            "url": "https://bootstrapped.ventures/wp-delicious-alternatives/"
+        },
+        {
+            "date": "2026-11-17",
+            "label": "Blog",
+            "title": "WordPress Recipe Submissions: How They Work, From Form to Published",
+            "url": "https://bootstrapped.ventures/wordpress-recipe-submissions/"
+        },
+        {
+            "date": "2026-10-27",
+            "label": "Blog",
+            "title": "WP Recipe Maker Review: Pros, Cons, and Pricing",
+            "url": "https://bootstrapped.ventures/wp-recipe-maker-review/"
+        },
+        {
+            "date": "2026-10-22",
+            "label": "Blog",
+            "title": "WP Recipe Maker vs Cooked: Which Plugin Fits Your Blog",
+            "url": "https://bootstrapped.ventures/wp-recipe-maker-vs-cooked/"
+        },
+        {
+            "date": "2026-10-20",
+            "label": "Blog",
+            "title": "How to import Tasty Recipes into WP Recipe Maker",
+            "url": "https://bootstrapped.ventures/tasty-recipes-to-wp-recipe-maker/"
+        },
+        {
+            "date": "2026-10-16",
+            "label": "Blog",
+            "title": "Is WP Recipe Maker Premium Worth It for Your Food Blog?",
+            "url": "https://bootstrapped.ventures/wp-recipe-maker-free-vs-premium-comparison/"
+        },
+        {
             "date": "2026-10-13",
             "label": "Release",
             "title": "WP Recipe Maker 10.9.0",

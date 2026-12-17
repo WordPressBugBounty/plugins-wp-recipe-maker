@@ -1,0 +1,192 @@
+@use '../progress-bar';
+
+// The plural window (admin-manage/plural/Modal.js) in the dialog frame (general/frame.scss): the
+// plural, then the recipes that use the term, checked and updated in steps.
+.wprm-admin-modal-manage-plural {
+    // The suggested changes as a table: room for the recipe names.
+    &.wprm-admin-modal-frame:has(.wprm-admin-modal-plural-step-preview .wprm-admin-modal-plural-table) {
+        width: min(720px, 94%);
+
+        @media (max-width: 781px) {
+            width: 100%;
+        }
+    }
+
+    .wprm-admin-modal-plural-edit {
+        display: flex;
+        flex-direction: column;
+        gap: var(--wprm-modal-space-3);
+        margin: 0;
+    }
+
+    .wprm-admin-modal-plural-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--wprm-modal-space-4);
+        align-items: start;
+    }
+
+    .wprm-admin-modal-plural-field {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        input[type="text"] {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-plural-label {
+        display: block;
+        margin: 0 0 var(--wprm-modal-space-1);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    // The singular as text, at the height of the field next to it.
+    .wprm-admin-modal-plural-singular {
+        display: flex;
+        align-items: center;
+        min-height: 30px;
+        font-size: 14px;
+    }
+
+    // "1 egg · 2 eggs", updated while typing.
+    .wprm-admin-modal-plural-example {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--wprm-modal-space-1) var(--wprm-modal-space-3);
+        margin: 0;
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        border-radius: var(--wprm-modal-radius);
+        background: var(--wprm-modal-color-subtle);
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .wprm-admin-modal-plural-example-label {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+
+    .wprm-admin-modal-plural-description {
+        margin: 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .wprm-admin-modal-plural-saved {
+        margin: 0 0 var(--wprm-modal-space-3);
+        color: #00703c;
+        font-weight: 600;
+    }
+
+    .wprm-admin-modal-plural-error {
+        margin-bottom: var(--wprm-modal-space-3);
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        border-left: 4px solid #d63638;
+        background: #fcf0f1;
+    }
+
+    .wprm-admin-modal-plural-loading {
+        display: flex;
+        justify-content: center;
+        padding: 24px 0;
+    }
+
+    .wprm-admin-modal-plural-progress {
+        padding: var(--wprm-modal-space-3) 0;
+
+        .wprm-progress-container {
+            max-width: none;
+        }
+    }
+
+    .wprm-admin-modal-plural-summary {
+        margin: 0 0 var(--wprm-modal-space-3);
+        padding: 0;
+        list-style: none;
+
+        li {
+            margin-bottom: 2px;
+        }
+    }
+
+    .wprm-admin-modal-plural-empty {
+        font-weight: 600;
+    }
+
+    .wprm-admin-modal-plural-selection {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        margin-bottom: var(--wprm-modal-space-2);
+
+        > span {
+            margin-right: auto;
+        }
+    }
+
+    .wprm-admin-modal-plural-table {
+        th, td {
+            vertical-align: top;
+        }
+
+        .wprm-admin-modal-plural-check {
+            width: 24px;
+        }
+    }
+
+    .wprm-admin-modal-plural-current {
+        text-decoration: line-through;
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-admin-modal-plural-muted {
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-admin-modal-plural-pager {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--wprm-modal-space-2);
+        margin-top: var(--wprm-modal-space-2);
+    }
+
+    .wprm-admin-modal-plural-skipped {
+        margin-top: var(--wprm-modal-space-4);
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+    }
+
+    .wprm-admin-modal-plural-problems {
+        margin: 0 0 0 16px;
+        list-style: disc;
+    }
+
+    // What runs now, at the start of the footer while Stop waits at its end.
+    .wprm-admin-modal-plural-footer-status {
+        flex: 1 1 auto;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+    }
+
+    @media (max-width: 480px) {
+        .wprm-admin-modal-plural-fields {
+            grid-template-columns: 1fr;
+        }
+    }
+}

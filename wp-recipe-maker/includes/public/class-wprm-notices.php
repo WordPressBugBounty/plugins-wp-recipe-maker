@@ -135,6 +135,24 @@ class WPRM_Notices {
 			return false;
 		}
 
+		$site_meta_key = self::get_site_meta_key( $id );
+		if ( $site_meta_key ) {
+			// Same care as for the shared list below: update_user_meta() would load all of the
+			// user's (possibly polluted) meta, and concurrent requests must leave one row.
+			if ( ! self::is_dismissed( $id ) && ! add_user_meta( $current_user_id, $site_meta_key, '1' ) ) {
+				return false;
+			}
+			$deduplicated = $wpdb->query( $wpdb->prepare(
+				"DELETE duplicate FROM {$wpdb->usermeta} duplicate INNER JOIN {$wpdb->usermeta} original
+				ON duplicate.user_id = original.user_id AND duplicate.meta_key = original.meta_key
+				AND duplicate.umeta_id > original.umeta_id
+				WHERE duplicate.user_id = %d AND duplicate.meta_key = %s",
+				$current_user_id, $site_meta_key
+			) );
+			wp_cache_delete( $current_user_id, 'user_meta' );
+			return false !== $deduplicated;
+		}
+
 		if ( ! self::is_dismissed( $id ) && ! add_user_meta( $current_user_id, 'wprm_dismissed_notices', $id ) ) {
 			return false;
 		}
@@ -171,10 +189,36 @@ class WPRM_Notices {
 		if ( ! $current_user_id || ! is_string( $id ) || ! $id || 100 < strlen( $id ) ) {
 			return false;
 		}
+		$site_meta_key = self::get_site_meta_key( $id );
+		if ( $site_meta_key ) {
+			return (bool) $wpdb->get_var( $wpdb->prepare(
+				"SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1",
+				$current_user_id, $site_meta_key
+			) );
+		}
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT umeta_id FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s AND BINARY meta_value = %s LIMIT 1",
 			$current_user_id, 'wprm_dismissed_notices', $id
 		) );
+	}
+
+	/**
+	 * On multisite a user is shared by all sites, and the dismissals in the
+	 * wprm_dismissed_notices user meta are too. A notice about one site's own state can
+	 * register its ID with the wprm_per_site_notice_ids filter to have its dismissal stored
+	 * for the current site only, in a user meta key with the site's table prefix (as
+	 * update_user_option() does). Those dismissals are not in the shared list, so pruning
+	 * that list on one site cannot remove them. Single sites keep the shared list.
+	 *
+	 * @param string $id Notice ID, already validated.
+	 * @return string|false Meta key, or false when the shared list is used.
+	 */
+	private static function get_site_meta_key( $id ) {
+		global $wpdb;
+		if ( ! is_multisite() || ! in_array( $id, (array) apply_filters( 'wprm_per_site_notice_ids', array() ), true ) ) {
+			return false;
+		}
+		return $wpdb->get_blog_prefix() . 'wprm_dismissed_notice_' . $id;
 	}
 
 	/**
@@ -191,8 +235,12 @@ class WPRM_Notices {
 			if ( WPRM_Version::migration_needed_to( '7.6.0' ) ) {
 				$notices[] = array(
 					'id' => 'ingredient_units',
-					'title' => __( 'Ingredient Units', 'wp-recipe-maker' ),
-					'text' => 'Version 7.6.0 introduced a new WP Recipe Maker > Manage > Recipe Fields > Ingredient Units screen. To make sure all units are there, run the <a href="' . admin_url( 'admin.php?page=wprm_find_ingredient_units' ) . '" target="_blank">"Find Ingredient Units" tool</a>.',
+					'title' => __( 'Ingredient units', 'wp-recipe-maker' ),
+					'text' => sprintf(
+						/* translators: %s: link to the Find Ingredient Units tool. */
+						esc_html__( 'Run %s to list all the units used in your recipes under Manage > Recipe Fields > Ingredient Units.', 'wp-recipe-maker' ),
+						'<a href="' . esc_url( admin_url( 'admin.php?page=wprm_find_ingredient_units' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Find Ingredient Units', 'wp-recipe-maker' ) . '</a>'
+					),
 				);
 			}
 		}
@@ -219,13 +267,16 @@ class WPRM_Notices {
 					$title = isset( $notice['title'] ) ? $notice['title'] : '';
 					$text = isset( $notice['text'] ) ? $notice['text'] : '';
 					
-					echo '<div class="notice notice-error wprm-notice' . ( $dismissable ? ' is-dismissible' : '' ) . '" data-notice-id="' . esc_attr( $notice_id ) . '" data-user-id="' . esc_attr( $current_user_id ) . '">';
+					$recommended = 'update_recommended_' . WPRM_PREMIUM_VERSION_RECOMMENDED === $notice_id;
+					$type = $recommended ? 'notice-warning' : 'notice-error';
+					echo '<div class="notice ' . $type . ' wprm-notice' . ( $dismissable ? ' is-dismissible' : '' ) . '" data-notice-id="' . esc_attr( $notice_id ) . '" data-user-id="' . esc_attr( $current_user_id ) . '">';
 					
 					if ( $title ) {
 						echo '<p><strong>' . esc_html( $title ) . '</strong></p>';
 					}
 					
-					echo '<p>' . wp_kses_post( $text ) . '</p>';
+					// The recommendation already supplies its own paragraphs.
+					echo $recommended ? wp_kses_post( $text ) : '<p>' . wp_kses_post( $text ) . '</p>';
 					echo '</div>';
 				}
 			}

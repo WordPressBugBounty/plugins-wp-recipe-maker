@@ -1,3 +1,5 @@
+import { dividersSelector, updateDividers, watchDividers } from '../shared/JumpToSectionDividers';
+
 window.WPRecipeMaker = typeof window.WPRecipeMaker === "undefined" ? {} : window.WPRecipeMaker;
 
 window.WPRecipeMaker.jumpToSection = {
@@ -7,6 +9,7 @@ window.WPRecipeMaker.jumpToSection = {
             for ( let container of containers ) {
                 window.WPRecipeMaker.jumpToSection.updateFade( container );
             }
+            window.WPRecipeMaker.jumpToSection.updateAllDividers();
         } );
         window.WPRecipeMaker.jumpToSection.init();
     },
@@ -25,7 +28,20 @@ window.WPRecipeMaker.jumpToSection = {
             // Initial state.
             window.WPRecipeMaker.jumpToSection.updateFade( container );
         }
+
+        window.WPRecipeMaker.jumpToSection.initDividers();
 	},
+    // Optional dividers between items, see the shared helper for why they need to know where rows start.
+    initDividers: () => {
+        for ( let container of document.querySelectorAll( dividersSelector ) ) {
+            watchDividers( container );
+        }
+    },
+    updateAllDividers: () => {
+        for ( let container of document.querySelectorAll( dividersSelector ) ) {
+            updateDividers( container );
+        }
+    },
 	updateFade: ( container ) => {
         const scrollLeft = container.scrollLeft;
         const maxScrollLeft = container.scrollWidth - container.clientWidth;

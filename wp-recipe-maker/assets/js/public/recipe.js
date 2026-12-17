@@ -29,9 +29,9 @@ window.WPRecipeMaker.recipe = {
 	
 				if ( args.hasOwnProperty( 'id' ) ) {	
 					if ( args.hasOwnProperty( 'servings' ) ) {
-						const servings = parseInt( args.servings );
+						const servings = 'string' === typeof args.servings ? Number( args.servings ) : args.servings;
 	
-						if ( servings ) {
+						if ( Number.isFinite( servings ) && 0 < servings ) {
 							setTimeout( () => {
 								window.WPRecipeMaker.quantities.setServings( args.id, servings );
 							}, 100 );
@@ -62,6 +62,9 @@ window.WPRecipeMaker.recipe = {
 	
 			if ( window.WPRecipeMaker.hasOwnProperty( 'tooltip' ) ) {
 				window.WPRecipeMaker.tooltip.init();
+			}
+			if ( window.WPRecipeMaker.hasOwnProperty( 'media' ) ) {
+				window.WPRecipeMaker.media.refresh();
 			}
 			if ( window.WPRecipeMaker.hasOwnProperty( 'video' ) ) {
 				if ( wprm_public.settings.video_force_ratio ) {

@@ -41,6 +41,14 @@ class WPRM_Recipe_Manager {
 	private static $public_render_contexts = array();
 
 	/**
+	 * Recipe cards authorized in this request, with the post rendering them.
+	 *
+	 * @since 20.0.0
+	 * @var array
+	 */
+	private static $rendered_recipes = array();
+
+	/**
 	 * Register actions and filters.
 	 *
 	 * @since    1.0.0
@@ -105,6 +113,99 @@ class WPRM_Recipe_Manager {
 		}
 
 		return $recipes;
+	}
+
+	/**
+	 * How many posts get_latest_readable_posts() checks at most, readable or not.
+	 *
+	 * @since    20.0.0
+	 * @var      int
+	 */
+	const LATEST_READABLE_MAX_CHECKED = 200;
+
+	/**
+	 * The newest posts the current user may read, newest first, then by highest ID. Posts the
+	 * user may not read (other users' drafts, for example) are skipped and the next ones taken,
+	 * so they cannot crowd out older readable posts. Used by the picker's search without a
+	 * search term only.
+	 *
+	 * To keep this bounded on a site with many unreadable posts, it looks at no more than
+	 * $limit + LATEST_READABLE_MAX_CHECKED posts in all, whatever page size a query ends up
+	 * with (a pre_get_posts filter can change it); past that, fewer than $limit posts are
+	 * returned. It also stops when a query brings nothing it has not seen yet.
+	 *
+	 * The first query asks for exactly $limit posts, so a user who can read them all costs no
+	 * more than a single query did.
+	 *
+	 * @since    20.0.0
+	 * @param    array $args  WP_Query arguments: the post type, status and so on. Order, number
+	 *                        and offset are set here.
+	 * @param    int   $limit Number of posts to return.
+	 * @return   WP_Post[]
+	 */
+	public static function get_latest_readable_posts( $args, $limit ) {
+		$limit = max( 1, intval( $limit ) );
+		$max_checked = $limit + self::LATEST_READABLE_MAX_CHECKED;
+		$posts = array();
+		$seen = array();
+		$checked = 0;
+		$offset = 0;
+		$per_page = $limit;
+
+		$args['orderby'] = array(
+			'date' => 'DESC',
+			'ID' => 'DESC',
+		);
+		$args['no_found_rows'] = true;
+		unset( $args['order'], $args['paged'], $args['nopaging'] );
+
+		while ( count( $posts ) < $limit && $checked < $max_checked ) {
+			$args['posts_per_page'] = $per_page;
+			$args['offset'] = $offset;
+
+			$query = new WP_Query( $args );
+			$returned = is_array( $query->posts ) ? $query->posts : array();
+			$new = 0;
+
+			foreach ( $returned as $post ) {
+				// The bound counts the posts looked at, not the page size asked for.
+				if ( $checked >= $max_checked || count( $posts ) >= $limit ) {
+					break;
+				}
+
+				$post = get_post( $post );
+
+				// A post can move between two pages when one is added meanwhile; each post once.
+				if ( ! $post || isset( $seen[ $post->ID ] ) ) {
+					continue;
+				}
+				$seen[ $post->ID ] = true;
+				$checked++;
+				$new++;
+
+				// The query alone does not keep out other users' drafts.
+				if ( current_user_can( 'read_post', $post->ID ) ) {
+					$posts[] = $post;
+				}
+			}
+
+			// Nothing new: the end of the posts, or a filter that keeps giving the same ones.
+			if ( 0 === $new ) {
+				break;
+			}
+
+			// A shorter page than the query used is the last one. The query's own number, as a
+			// filter may have changed the one asked for.
+			$used_per_page = isset( $query->query_vars['posts_per_page'] ) ? intval( $query->query_vars['posts_per_page'] ) : $per_page;
+			if ( 0 < $used_per_page && count( $returned ) < $used_per_page ) {
+				break;
+			}
+
+			$offset += count( $returned );
+			$per_page = max( 1, min( 50, $max_checked - $checked ) );
+		}
+
+		return $posts;
 	}
 
 	/**
@@ -241,6 +342,86 @@ class WPRM_Recipe_Manager {
 	}
 
 	/**
+	 * One page for Add items. Advance past the queried rows, including any removed
+	 * by the caller's read_post checks. Fetch one extra to avoid a count query.
+	 *
+	 * @since 20.0.0
+	 * @param array $args Search query.
+	 * @param int   $offset Number of results already scanned.
+	 * @return array Posts and next offset, or zero at the end.
+	 */
+	public static function get_roundup_page( $args, $offset ) {
+		$limit = 50;
+		$args['offset'] = $offset;
+		$args['posts_per_page'] = $limit + 1;
+		$args['no_found_rows'] = true;
+		$args['orderby'] = array( 'date' => 'DESC', 'ID' => 'DESC' );
+		if ( '' !== $args['s'] ) {
+			$args['orderby'] = array( 'relevance' => 'DESC' ) + $args['orderby'];
+		} else {
+			unset( $args['s'] );
+		}
+		$query = new WP_Query( $args );
+		$more = count( $query->posts ) > $limit;
+		return array( array_slice( $query->posts, 0, $limit ), $more ? $offset + $limit : 0 );
+	}
+
+	/**
+	 * Extra fields only requested by the list builder. Keep the same read checks and
+	 * query constraints for the latest, typed search and exact ID paths.
+	 */
+	private static function roundup_search_filters( $taxonomies, &$args ) {
+		$filters = array();
+		foreach ( $taxonomies as $taxonomy ) {
+			if ( ! taxonomy_exists( $taxonomy ) ) {
+				continue;
+			}
+			$id = isset( $_POST[ $taxonomy ] ) ? absint( $_POST[ $taxonomy ] ) : 0;
+			if ( $id ) {
+				$args['tax_query'][] = array(
+					'taxonomy' => $taxonomy,
+					'terms'    => array( $id ),
+				);
+			}
+			if ( ! empty( $_POST['include_terms'] ) ) {
+				$terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true ) );
+				if ( ! is_wp_error( $terms ) ) {
+					foreach ( $terms as $term ) {
+						$filters[ $taxonomy ][] = array( 'id' => $term->term_id, 'name' => self::roundup_term_label( $term ) );
+					}
+				}
+			}
+		}
+		return $filters;
+	}
+
+	private static function roundup_term_label( $term ) {
+		$name = $term->name;
+		if ( 'wprm_suitablefordiet' === $term->taxonomy ) {
+			$labels = WPRM_Taxonomies::get_diet_taxonomy_terms();
+			$label = get_term_meta( $term->term_id, 'wprm_term_label', true );
+			$name = $label ? $label : ( isset( $labels[ $name ] ) ? $labels[ $name ] : $name );
+		}
+		return self::search_details_text( $name );
+	}
+
+	private static function roundup_search_details( $post, $taxonomies ) {
+		$labels = array();
+		foreach ( $taxonomies as $taxonomy ) {
+			$terms = get_the_terms( $post, $taxonomy );
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				foreach ( $terms as $term ) {
+					$labels[] = self::roundup_term_label( $term );
+				}
+			}
+		}
+		return array(
+			'image_url' => get_the_post_thumbnail_url( $post, 'thumbnail' ),
+			'terms'     => $labels,
+		);
+	}
+
+	/**
 	 * Search for recipes by keyword.
 	 *
 	 * @since    1.8.0
@@ -257,8 +438,13 @@ class WPRM_Recipe_Manager {
 
 			$search = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : ''; // Input var okay.
 
+			// The recipe editor's "Duplicate a recipe" asks for a date and the post a recipe is used
+			// in as well, in a separate "details" list. Other callers don't ask and get what they always got.
+			$details = isset( $_POST['details'] ) ? rest_sanitize_boolean( wp_unslash( $_POST['details'] ) ) : false; // Input var okay.
+
 			$recipes = array();
 			$recipes_with_id = array();
+			$recipes_details = array();
 
 			$args = array(
 				'post_type' => WPRM_POST_TYPE,
@@ -269,16 +455,32 @@ class WPRM_Recipe_Manager {
 				'lang' => '',
 			);
 
-			$query = new WP_Query( $args );
+			$roundup = $details && ! empty( $_POST['roundup'] );
+			if ( $roundup ) {
+				$taxonomies = array( 'wprm_course', 'wprm_cuisine', 'wprm_suitablefordiet' );
+				$filters = self::roundup_search_filters( $taxonomies, $args );
+			}
 
-			$posts = $query->posts;
+			$offset = $roundup && isset( $_POST['roundup_offset'] ) ? absint( $_POST['roundup_offset'] ) : 0;
+			if ( $roundup ) {
+				list( $posts, $next_offset ) = self::get_roundup_page( $args, $offset );
+			} elseif ( $details && '' === $search ) {
+				// Without a search, the latest recipes the user can read.
+				unset( $args['s'] );
+				$posts = self::get_latest_readable_posts( $args, 20 );
+			} else {
+				$query = new WP_Query( $args );
+				$posts = $query->posts;
+			}
 
 			// If searching for number, include exact result first.
-			if ( is_numeric( $search ) ) {
+			if ( ! $offset && is_numeric( $search ) ) {
 				$id = abs( intval( $search ) );
 
 				if ( $id > 0 ) {
+					$tax_query = isset( $args['tax_query'] ) ? $args['tax_query'] : array();
 					$args = array(
+						'tax_query' => $tax_query,
 						'post_type' => WPRM_POST_TYPE,
 						'post_status' => 'any',
 						'posts_per_page' => 100,
@@ -291,11 +493,29 @@ class WPRM_Recipe_Manager {
 				}
 			}
 
+			if ( $details ) {
+				// The posts the recipes are in, in one query instead of one each.
+				$parent_ids = array();
+				foreach ( $posts as $post ) {
+					$parent_ids[] = absint( get_post_meta( $post->ID, 'wprm_parent_post_id', true ) );
+				}
+				_prime_post_caches( array_unique( array_filter( $parent_ids ) ), false, false );
+			}
+
+			$found = array();
+
 			foreach ( $posts as $post ) {
+				// The exact result for a number can also match the search; each recipe once.
+				if ( isset( $found[ $post->ID ] ) ) {
+					continue;
+				}
+
 				// Only include recipes the user can read/edit to respect WordPress access controls.
 				if ( ! current_user_can( 'read_post', $post->ID ) ) {
 					continue;
 				}
+
+				$found[ $post->ID ] = true;
 
 				$recipes[] = array(
 					'id' => $post->ID,
@@ -306,15 +526,196 @@ class WPRM_Recipe_Manager {
 					'id' => $post->ID,
 					'text' => $post->ID . ' - ' . $post->post_title,
 				);
+
+				if ( $details ) {
+					$detail = self::get_search_details( $post );
+					$recipes_details[] = $roundup ? $detail + self::roundup_search_details( $post, $taxonomies ) : $detail;
+				}
 			}
 
-			wp_send_json_success( array(
+			$response = array(
 				'recipes' => $recipes,
 				'recipes_with_id' => $recipes_with_id,
-			) );
+			);
+
+			if ( $details ) {
+				$response['details'] = $recipes_details;
+			}
+
+			if ( $roundup ) {
+				$response['filters'] = $filters;
+				$response['next_offset'] = $next_offset;
+			}
+
+			wp_send_json_success( $response );
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * What the recipe picker shows for a recipe in a search: its name, date, status and the post
+	 * it is used in, as plain text. The post's title is only given to who can read that post.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_Post $post Recipe post.
+	 * @return   array
+	 */
+	private static function get_search_details( $post ) {
+		$parent_id = absint( get_post_meta( $post->ID, 'wprm_parent_post_id', true ) );
+		$parent = '';
+
+		if ( $parent_id && current_user_can( 'read_post', $parent_id ) ) {
+			$parent_post = get_post( $parent_id );
+
+			if ( $parent_post && WPRM_POST_TYPE !== $parent_post->post_type ) {
+				$parent = $parent_post->post_title;
+			}
+		}
+
+		return array(
+			'id' => $post->ID,
+			'name' => self::search_details_text( $post->post_title ),
+			'date' => self::search_details_text( get_the_date( '', $post ) ),
+			'parent' => self::search_details_text( $parent ),
+			'status' => self::search_details_status( $post ),
+		);
+	}
+
+	/**
+	 * Plain text for the search details: no tags, entities decoded, so the editor shows it as text.
+	 * Also used for the lists' details (WPRM_List_Manager).
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $text Text that may hold HTML.
+	 * @return   string
+	 */
+	public static function search_details_text( $text ) {
+		return trim( html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	/**
+	 * The status of a post for the search details, like "Draft", or nothing when it is published.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_Post $post Recipe, list or other post.
+	 * @return   string
+	 */
+	public static function search_details_status( $post ) {
+		if ( 'publish' === $post->post_status ) {
+			return '';
+		}
+
+		$status = get_post_status_object( $post->post_status );
+
+		return $status ? self::search_details_text( $status->label ) : '';
+	}
+
+	/**
+	 * Whether the current user may read a post. A visitor has no capabilities at all,
+	 * so for a visitor this is whether anybody can view the post.
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $post Post or ID of the post.
+	 * @return   bool
+	 */
+	public static function current_user_can_read_post( $post ) {
+		// get_post() falls back to the global post for an empty value.
+		$post = $post instanceof WP_Post || 0 < intval( $post ) ? get_post( $post ) : null;
+
+		if ( ! $post instanceof WP_Post ) {
+			return false;
+		}
+
+		return is_user_logged_in() ? current_user_can( 'read_post', $post->ID ) : is_post_publicly_viewable( $post );
+	}
+
+	/**
+	 * Whether the current user may learn the title of the post a recipe is in.
+	 *
+	 * Behind WPRM_Recipe::parent_post_name(), so it runs for every visitor on the front end.
+	 * A post with a publicly viewable status is named for everybody, as it always was, whatever
+	 * its post type. Any other status (draft, pending, future, private, trash, a custom one)
+	 * only for who may read that post, or for a visitor on a validated public preview of it.
+	 * A post that does not exist has nothing to hide.
+	 *
+	 * The URL needs no such check: WordPress itself gives the plain URL ("?p=", "?page_id="),
+	 * without the slug, for a post that is not public to who may not read it.
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $post Post or ID of the post.
+	 * @return   bool
+	 */
+	public static function current_user_can_see_parent_post( $post ) {
+		// get_post() falls back to the global post for an empty value.
+		$post = $post instanceof WP_Post || 0 < intval( $post ) ? get_post( $post ) : null;
+
+		if ( ! $post instanceof WP_Post ) {
+			return true;
+		}
+
+		if ( is_post_status_viewable( get_post_status( $post ) ) ) {
+			return true;
+		}
+
+		// A visitor who opened a valid Public Post Preview link is looking at that post.
+		if ( WPRM_Compatibility::is_public_post_preview( $post->ID ) ) {
+			return true;
+		}
+
+		return current_user_can( 'read_post', $post->ID );
+	}
+
+	/**
+	 * How the Manage page and the dashboard describe the post a recipe or list is used in.
+	 *
+	 * These pages can be opened up to users who cannot read every post, so like the search
+	 * details above this only gives what the current user may see of that post: nothing but
+	 * its ID when they cannot read it, and its title, status and link, without its body or
+	 * password, when they can read but not edit it. Who can edit the post gets it in full.
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $parent_post_id ID of the parent post, empty when there is none.
+	 * @return   array Values for parent_post, parent_post_url, parent_post_edit_url and parent_post_hidden.
+	 *                 parent_post is a WP_Post, false, or for a post the user reads but cannot edit
+	 *                 a plain object with only ID, post_title, post_status and post_type.
+	 */
+	public static function get_parent_post_manage_data( $parent_post_id ) {
+		// The same test as current_user_can_read_post(): absint() would turn a corrupt negative ID into another post.
+		$parent_post_id = 0 < intval( $parent_post_id ) ? intval( $parent_post_id ) : 0;
+		$parent_post = $parent_post_id ? get_post( $parent_post_id ) : false;
+
+		$data = array(
+			'parent_post' => $parent_post,
+			'parent_post_url' => '',
+			'parent_post_edit_url' => '',
+			'parent_post_hidden' => false,
+		);
+
+		if ( ! $parent_post instanceof WP_Post ) {
+			return $data;
+		}
+
+		if ( ! self::current_user_can_read_post( $parent_post ) ) {
+			$data['parent_post'] = false;
+			$data['parent_post_hidden'] = true;
+
+			return $data;
+		}
+
+		$data['parent_post_url'] = get_permalink( $parent_post );
+		$data['parent_post_edit_url'] = get_edit_post_link( $parent_post_id );
+
+		if ( ! current_user_can( 'edit_post', $parent_post_id ) ) {
+			$data['parent_post'] = (object) array(
+				'ID' => $parent_post->ID,
+				'post_title' => $parent_post->post_title,
+				'post_status' => $parent_post->post_status,
+				'post_type' => $parent_post->post_type,
+			);
+		}
+
+		return $data;
 	}
 
 	/**
@@ -334,8 +735,13 @@ class WPRM_Recipe_Manager {
 
 			$search = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : ''; // Input var okay.
 
+			// The post picker (Roundup, Add recipe to post) asks for the type, date and status as
+			// well, in a separate "details" list. Other callers don't ask and get what they always got.
+			$details = isset( $_POST['details'] ) ? rest_sanitize_boolean( wp_unslash( $_POST['details'] ) ) : false; // Input var okay.
+
 			$found_posts = array();
 			$found_posts_with_id = array();
+			$found_posts_details = array();
 			$seen_post_ids = array(); // Track post IDs to prevent duplicates.
 
 			// Get allowed post types (exclude recipes and attachments).
@@ -364,16 +770,32 @@ class WPRM_Recipe_Manager {
 				'lang' => '',
 			);
 
-			$query = new WP_Query( $args );
+			$roundup = $details && ! empty( $_POST['roundup'] );
+			if ( $roundup ) {
+				$taxonomies = array( 'category' );
+				$filters = self::roundup_search_filters( $taxonomies, $args );
+			}
 
-			$posts = $query->posts;
+			$offset = $roundup && isset( $_POST['roundup_offset'] ) ? absint( $_POST['roundup_offset'] ) : 0;
+			if ( $roundup ) {
+				list( $posts, $next_offset ) = self::get_roundup_page( $args, $offset );
+			} elseif ( $details && '' === $search ) {
+				// Without a search, the latest posts the user can read.
+				unset( $args['s'] );
+				$posts = self::get_latest_readable_posts( $args, 20 );
+			} else {
+				$query = new WP_Query( $args );
+				$posts = $query->posts;
+			}
 
 			// If searching for number, include exact result first.
-			if ( is_numeric( $search ) ) {
+			if ( ! $offset && is_numeric( $search ) ) {
 				$id = abs( intval( $search ) );
 
 				if ( $id > 0 ) {
+					$tax_query = isset( $args['tax_query'] ) ? $args['tax_query'] : array();
 					$args = array(
+						'tax_query' => $tax_query,
 						'post_type' => $allowed_post_types,
 						'post_status' => 'any',
 						'posts_per_page' => 100,
@@ -423,12 +845,34 @@ class WPRM_Recipe_Manager {
 					'id' => $post->ID,
 					'text' => $post_type_label . ' - ' . $post->ID . ' - ' . $post->post_title,
 				);
+
+				if ( $details ) {
+					$detail = array(
+						'id' => $post->ID,
+						'name' => self::search_details_text( $post->post_title ),
+						'type' => self::search_details_text( $post_type_label ),
+						'date' => self::search_details_text( get_the_date( '', $post ) ),
+						'status' => self::search_details_status( $post ),
+					);
+					$found_posts_details[] = $roundup ? $detail + self::roundup_search_details( $post, $taxonomies ) : $detail;
+				}
 			}
 
-			wp_send_json_success( array(
+			$response = array(
 				'posts' => $found_posts,
 				'posts_with_id' => $found_posts_with_id,
-			) );
+			);
+
+			if ( $details ) {
+				$response['details'] = $found_posts_details;
+			}
+
+			if ( $roundup ) {
+				$response['filters'] = $filters;
+				$response['next_offset'] = $next_offset;
+			}
+
+			wp_send_json_success( $response );
 		}
 
 		wp_die();
@@ -479,15 +923,32 @@ class WPRM_Recipe_Manager {
 	 * @return   bool True if user prefers block editor, false for classic editor.
 	 */
 	private static function get_user_editor_preference() {
-		$use_block_editor = true;
-		
-		if ( class_exists( 'Classic_Editor' ) ) {
-			$user_id = get_current_user_id();
-			$user_editor = get_user_meta( $user_id, 'editor', true );
-			$use_block_editor = ( 'classic' !== $user_editor );
+		return self::user_uses_block_editor();
+	}
+
+	/**
+	 * Whether a new post of the current user opens in the block editor.
+	 *
+	 * With the Classic Editor plugin active, the person's own choice counts when the site lets
+	 * people choose, and otherwise the site's choice (the plugin's option, classic by default).
+	 *
+	 * @since    20.0.0
+	 * @return   bool
+	 */
+	public static function user_uses_block_editor() {
+		if ( ! class_exists( 'Classic_Editor' ) ) {
+			return ! ( function_exists( 'use_block_editor_for_post_type' ) && ! use_block_editor_for_post_type( 'post' ) );
 		}
-		
-		return $use_block_editor;
+
+		$site_editor = get_option( 'classic-editor-replace', 'classic' );
+		$allow_users = 'allow' === get_option( 'classic-editor-allow-users', 'disallow' );
+		$user_editor = $allow_users ? get_user_meta( get_current_user_id(), 'editor', true ) : '';
+
+		if ( 'classic' === $user_editor || 'block' === $user_editor ) {
+			return 'block' === $user_editor;
+		}
+
+		return 'block' === $site_editor;
 	}
 
 	/**
@@ -584,65 +1045,23 @@ class WPRM_Recipe_Manager {
 			$recipe_id = isset( $_POST['recipe_id'] ) ? absint( $_POST['recipe_id'] ) : 0; // Input var okay.
 
 			if ( $recipe_id > 0 ) {
-				// Only create post if the user can read/edit the recipe.
-				if ( ! current_user_can( 'read_post', $recipe_id ) ) {
+				// Placing a recipe changes it (its parent post): the same check as the place route.
+				if ( ! self::current_user_can_place_recipe( $recipe_id ) ) {
 					wp_send_json_error( array(
 						'message' => __( 'You do not have permission to access this recipe.', 'wp-recipe-maker' ),
 					) );
 					wp_die();
 				}
 
-				$recipe = self::get_recipe( $recipe_id );
+				$result = self::create_post_for_recipe( $recipe_id );
 
-				if ( $recipe ) {
-					// Validate post type capabilities
-					$post_type = 'post';
-					$post_type_object = get_post_type_object( $post_type );
-					
-					if ( ! $post_type_object || ! current_user_can( $post_type_object->cap->create_posts ) ) {
-						wp_send_json_error( array(
-							'message' => __( 'You do not have permission to create posts.', 'wp-recipe-maker' ),
-						) );
-						wp_die();
-					}
-
-					// Determine if post will use block editor
-					$use_block_editor = self::get_user_editor_preference();
-
-					// Format content based on editor type
-					$content = self::format_recipe_content( $recipe_id, $use_block_editor );
-
-					$post = array(
-						'post_type' => $post_type,
-						'post_status' => 'draft',
-						'post_title' => sanitize_text_field( $recipe->name() ),
-						'post_content' => $content,
-					);
-
-					$post_id = wp_insert_post( $post );
-
-					if ( is_wp_error( $post_id ) ) {
-						wp_send_json_error( array(
-							'message' => __( 'Failed to create post: ', 'wp-recipe-maker' ) . $post_id->get_error_message(),
-						) );
-						wp_die();
-					}
-
-					if ( $post_id ) {
-						// Set editor preference and get edit link
-						$edit_link = self::set_post_editor_preference( $post_id, $use_block_editor );
-
-						wp_send_json_success( array(
-							'editLink' => $edit_link,
-						) );
-					} else {
-						wp_send_json_error( array(
-							'message' => __( 'Failed to create post.', 'wp-recipe-maker' ),
-						) );
-					}
-				} else {
+				if ( is_wp_error( $result ) ) {
 					wp_send_json_error( array(
-						'message' => __( 'Recipe not found.', 'wp-recipe-maker' ),
+						'message' => $result->get_error_message(),
+					) );
+				} else {
+					wp_send_json_success( array(
+						'editLink' => $result['edit_link'],
 					) );
 				}
 			} else {
@@ -653,6 +1072,85 @@ class WPRM_Recipe_Manager {
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * Create a draft post containing a recipe. The caller checks access to the recipe itself.
+	 *
+	 * @since    20.0.0
+	 * @param    int   $recipe_id Recipe to put in the post.
+	 * @param    array $args      Optional. 'post_type' (default post), 'title' (default the recipe name),
+	 *                            'content' before the recipe, 'excerpt', 'meta_input' and 'guid'.
+	 * @return   array|WP_Error The post_id and edit_link of the new post.
+	 */
+	public static function create_post_for_recipe( $recipe_id, $args = array() ) {
+		$recipe = self::get_recipe( $recipe_id );
+
+		if ( ! $recipe ) {
+			return new WP_Error( 'wprm_recipe_not_found', __( 'Recipe not found.', 'wp-recipe-maker' ) );
+		}
+
+		// Validate post type capabilities
+		$post_type = isset( $args['post_type'] ) ? $args['post_type'] : 'post';
+		$post_type_object = get_post_type_object( $post_type );
+
+		if ( ! $post_type_object || ! current_user_can( $post_type_object->cap->create_posts ) ) {
+			return new WP_Error( 'wprm_create_post_forbidden', __( 'You do not have permission to create posts.', 'wp-recipe-maker' ) );
+		}
+
+		// Determine if post will use block editor
+		$use_block_editor = self::get_user_editor_preference();
+
+		if ( $use_block_editor && 'post' !== $post_type ) {
+			$use_block_editor = function_exists( 'use_block_editor_for_post_type' )
+				? use_block_editor_for_post_type( $post_type )
+				: post_type_supports( $post_type, 'editor' ) && ! empty( $post_type_object->show_in_rest );
+		}
+
+		// Format content based on editor type
+		$content = self::format_recipe_content( $recipe_id, $use_block_editor );
+
+		if ( isset( $args['content'] ) && '' !== $args['content'] ) {
+			$content = $args['content'] . "\n\n" . $content;
+		}
+
+		// WordPress removes slashes while storing posts.
+		$post = array(
+			'post_type' => $post_type,
+			'post_status' => 'draft',
+			'post_title' => wp_slash( isset( $args['title'] ) ? $args['title'] : sanitize_text_field( $recipe->name() ) ),
+			'post_content' => wp_slash( $content ),
+		);
+
+		if ( isset( $args['excerpt'] ) ) {
+			$post['post_excerpt'] = wp_slash( $args['excerpt'] );
+		}
+
+		if ( ! empty( $args['meta_input'] ) && is_array( $args['meta_input'] ) ) {
+			$post['meta_input'] = $args['meta_input'];
+		}
+
+		if ( ! empty( $args['guid'] ) ) {
+			$post['guid'] = $args['guid'];
+		}
+
+		$post_id = wp_insert_post( $post, true );
+
+		if ( is_wp_error( $post_id ) ) {
+			return new WP_Error( 'wprm_create_post_failed', __( 'Failed to create post: ', 'wp-recipe-maker' ) . $post_id->get_error_message() );
+		}
+
+		if ( ! $post_id ) {
+			return new WP_Error( 'wprm_create_post_failed', __( 'Failed to create post.', 'wp-recipe-maker' ) );
+		}
+
+		// Set editor preference and get edit link
+		$edit_link = self::set_post_editor_preference( $post_id, $use_block_editor );
+
+		return array(
+			'post_id' => $post_id,
+			'edit_link' => $edit_link,
+		);
 	}
 
 	/**
@@ -674,55 +1172,31 @@ class WPRM_Recipe_Manager {
 			$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0; // Input var okay.
 
 			if ( $recipe_id > 0 && $post_id > 0 ) {
-				// Only add recipe if the user can read/edit both the recipe and the post.
-				if ( ! current_user_can( 'read_post', $recipe_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+				// The same checks as the place route: may edit the recipe, and the post is one a
+				// recipe can be added to (type, status) that this person may edit.
+				if ( ! self::current_user_can_place_recipe( $recipe_id ) ) {
 					wp_send_json_error( array(
 						'message' => __( 'You do not have permission to perform this action.', 'wp-recipe-maker' ),
 					) );
 					wp_die();
 				}
-
-				$recipe = self::get_recipe( $recipe_id );
-				$post = get_post( $post_id );
-
-				if ( $recipe && $post ) {
-					// Determine if post uses block editor (consistent with new post creation)
-					$use_block_editor = self::post_uses_block_editor( $post );
-
-					// Format content based on editor type
-					$recipe_block = "\n\n" . self::format_recipe_content( $recipe_id, $use_block_editor );
-
-					// Append recipe to existing content
-					$content = $post->post_content . $recipe_block;
-
-					$updated = wp_update_post( array(
-						'ID' => $post_id,
-						'post_content' => $content,
-					) );
-
-					if ( is_wp_error( $updated ) ) {
-						wp_send_json_error( array(
-							'message' => __( 'Failed to update post: ', 'wp-recipe-maker' ) . $updated->get_error_message(),
-						) );
-						wp_die();
-					}
-
-					if ( $updated ) {
-						// Don't change editor preference for existing posts - use get_edit_post_link
-						// which respects the post's current editor preference
-						$edit_link = get_edit_post_link( $post_id, '' );
-
-						wp_send_json_success( array(
-							'editLink' => $edit_link,
-						) );
-					} else {
-						wp_send_json_error( array(
-							'message' => __( 'Failed to update post.', 'wp-recipe-maker' ),
-						) );
-					}
-				} else {
+				$target = self::check_placement_post( get_post( $post_id ) );
+				if ( is_wp_error( $target ) ) {
 					wp_send_json_error( array(
-						'message' => __( 'Recipe or post not found.', 'wp-recipe-maker' ),
+						'message' => $target->get_error_message(),
+					) );
+					wp_die();
+				}
+
+				$result = self::add_recipe_to_post( $recipe_id, $post_id );
+
+				if ( is_wp_error( $result ) ) {
+					wp_send_json_error( array(
+						'message' => $result->get_error_message(),
+					) );
+				} else {
+					wp_send_json_success( array(
+						'editLink' => $result['edit_link'],
 					) );
 				}
 			} else {
@@ -733,6 +1207,214 @@ class WPRM_Recipe_Manager {
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * Post types a recipe can be added to from "Add to a post" and "Where does this recipe go?".
+	 *
+	 * @since    20.0.0
+	 * @return   array Post types.
+	 */
+	public static function get_placement_post_types() {
+		return (array) apply_filters( 'wprm_place_recipe_post_types', array( 'post', 'page' ) );
+	}
+
+	/**
+	 * Post statuses of the posts a recipe can be added to: what a person writes, not trash,
+	 * automatic drafts or revisions.
+	 *
+	 * @since    20.0.0
+	 * @return   array Post statuses.
+	 */
+	public static function get_placement_statuses() {
+		return array( 'publish', 'future', 'draft', 'pending', 'private' );
+	}
+
+	/**
+	 * Whether the current user may put a recipe in a post: that changes the recipe (its parent
+	 * post), so it needs the right to edit the recipe.
+	 *
+	 * @since    20.0.0
+	 * @param    int $recipe_id Recipe.
+	 * @return   bool
+	 */
+	public static function current_user_can_place_recipe( $recipe_id ) {
+		$recipe_id = absint( $recipe_id );
+		return $recipe_id && WPRM_POST_TYPE === get_post_type( $recipe_id ) && current_user_can( 'edit_post', $recipe_id );
+	}
+
+	/**
+	 * Whether the current user may add a recipe to this post: a type and status from
+	 * get_placement_post_types() and get_placement_statuses(), and a post the user may edit.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_Post|null $post Post.
+	 * @return   true|WP_Error
+	 */
+	public static function check_placement_post( $post ) {
+		if ( ! $post || ! in_array( $post->post_type, self::get_placement_post_types(), true ) || ! in_array( $post->post_status, self::get_placement_statuses(), true ) ) {
+			return new WP_Error( 'wprm_place_post', __( 'This post cannot be found.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
+		}
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+			return new WP_Error( 'wprm_place_forbidden', __( 'You may not change this post.', 'wp-recipe-maker' ), array( 'status' => 403 ) );
+		}
+		return true;
+	}
+
+	/**
+	 * The editor a post opens in, as WP Recipe Maker places a recipe in it.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_Post|int $post Post.
+	 * @return   string 'block' or 'classic'.
+	 */
+	public static function get_post_editor( $post ) {
+		return self::post_uses_block_editor( $post ) ? 'block' : 'classic';
+	}
+
+	/**
+	 * Add a recipe at the end of an existing post, in the format of the editor the post uses.
+	 * The caller checks access to the recipe and the post.
+	 *
+	 * The post is read again at the moment of writing, under a lock, so two requests never append
+	 * from the same old content. A post someone else has open in the editor right now (the
+	 * WordPress post lock) is refused: their next save would remove the recipe again. A post
+	 * that already holds the recipe is left as it is ('already' in the answer).
+	 *
+	 * @since    20.0.0
+	 * @param    int $recipe_id Recipe.
+	 * @param    int $post_id   Post.
+	 * @return   array|WP_Error The post_id, edit_link and already (bool).
+	 */
+	public static function add_recipe_to_post( $recipe_id, $post_id ) {
+		$recipe = self::get_recipe( $recipe_id );
+
+		if ( ! $recipe || ! get_post( $post_id ) ) {
+			return new WP_Error( 'wprm_add_to_post_missing', __( 'Recipe or post not found.', 'wp-recipe-maker' ) );
+		}
+
+		$lock = 'place_post_' . absint( $post_id );
+		if ( ! WPRM_Lock::acquire( $lock, 5 ) ) {
+			return new WP_Error( 'wprm_add_to_post_busy', __( 'This post is being changed right now. Try again in a moment.', 'wp-recipe-maker' ), array( 'status' => 409 ) );
+		}
+
+		try {
+			clean_post_cache( $post_id );
+			$post = get_post( $post_id );
+
+			if ( ! function_exists( 'wp_check_post_lock' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/post.php';
+			}
+			$editing = wp_check_post_lock( $post );
+			if ( $editing ) {
+				$person = get_userdata( $editing );
+				return new WP_Error(
+					'wprm_post_locked',
+					sprintf(
+						// translators: 1: name of the person editing the post, 2: title of the post.
+						__( '%1$s is editing "%2$s" right now. Choose another post, or add the recipe when they are done.', 'wp-recipe-maker' ),
+						$person ? $person->display_name : __( 'Someone else', 'wp-recipe-maker' ),
+						html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' )
+					),
+					array( 'status' => 409 )
+				);
+			}
+
+			if ( in_array( absint( $recipe_id ), array_map( 'absint', self::get_recipe_ids_from_content( $post->post_content ) ), true ) ) {
+				return array(
+					'post_id' => $post->ID,
+					'edit_link' => get_edit_post_link( $post->ID, '' ),
+					'already' => true,
+				);
+			}
+
+			// Determine if post uses block editor (consistent with new post creation)
+			$use_block_editor = self::post_uses_block_editor( $post );
+			$recipe_content = self::format_recipe_content( $recipe_id, $use_block_editor );
+
+			/**
+			 * Runs between reading the post and writing it with the recipe added.
+			 *
+			 * @since 20.0.0
+			 * @param int $post_id   Post.
+			 * @param int $recipe_id Recipe.
+			 */
+			do_action( 'wprm_add_recipe_to_post_before_write', $post->ID, $recipe_id );
+
+			// Read the post again, straight from the database, right before writing: a save that
+			// landed since the first read is kept and the recipe is added to its text. WordPress
+			// has no compare-and-save for posts, so a save in the last few milliseconds before
+			// wp_update_post() is not covered, as with any two WordPress saves.
+			$fresh = self::read_post_for_write( $post->ID );
+			if ( is_wp_error( $fresh ) ) {
+				return $fresh;
+			}
+
+			if ( in_array( absint( $recipe_id ), array_map( 'absint', self::get_recipe_ids_from_content( $fresh->post_content ) ), true ) ) {
+				return array(
+					'post_id' => $post->ID,
+					'edit_link' => get_edit_post_link( $post->ID, '' ),
+					'already' => true,
+				);
+			}
+
+			// Append recipe to existing content
+			$content = $fresh->post_content . "\n\n" . $recipe_content;
+
+			// WordPress removes slashes while storing posts, so the backslashes already in the content need slashing.
+			$updated = wp_update_post( array(
+				'ID' => $post->ID,
+				'post_content' => wp_slash( $content ),
+			), true );
+		} finally {
+			WPRM_Lock::release( $lock );
+		}
+
+		if ( is_wp_error( $updated ) ) {
+			return new WP_Error( 'wprm_add_to_post_failed', __( 'Failed to update post: ', 'wp-recipe-maker' ) . $updated->get_error_message() );
+		}
+
+		if ( ! $updated ) {
+			return new WP_Error( 'wprm_add_to_post_failed', __( 'Failed to update post.', 'wp-recipe-maker' ) );
+		}
+
+		// Don't change editor preference for existing posts - use get_edit_post_link
+		// which respects the post's current editor preference
+		return array(
+			'post_id' => $post_id,
+			'edit_link' => get_edit_post_link( $post_id, '' ),
+			'already' => false,
+		);
+	}
+
+	/**
+	 * Read a post straight from the database right before a recipe is added to it, and check
+	 * again that it is a post a recipe can go in and that the current user may edit it.
+	 *
+	 * @since    20.0.0
+	 * @param    int $post_id Post.
+	 * @return   object|WP_Error Row with ID, post_type, post_status and post_content.
+	 */
+	private static function read_post_for_write( $post_id ) {
+		global $wpdb;
+
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_type, post_status, post_content FROM {$wpdb->posts} WHERE ID = %d", $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Must bypass the cache.
+		clean_post_cache( $post_id );
+
+		if ( ! $row ) {
+			return new WP_Error( 'wprm_place_post', __( 'This post cannot be found.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
+		}
+
+		$post = get_post( $post_id );
+		$checked = self::check_placement_post( $post );
+		if ( is_wp_error( $checked ) ) {
+			return $checked;
+		}
+		if ( $row->post_type !== $post->post_type || $row->post_status !== $post->post_status ) {
+			return new WP_Error( 'wprm_add_to_post_busy', __( 'This post is being changed right now. Try again in a moment.', 'wp-recipe-maker' ), array( 'status' => 409 ) );
+		}
+
+		return $row;
 	}
 
 	/**
@@ -826,8 +1508,7 @@ class WPRM_Recipe_Manager {
 	 * @since 10.9.0
 	 */
 	public static function can_use_public_render_context( $recipe_id, $post_id ) {
-		return ! is_admin() && ! wp_doing_ajax() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) && ! is_feed()
-			&& self::can_access_public_render_context( $recipe_id, $post_id );
+		return self::is_frontend_render_request() && ! is_feed() && self::can_access_public_render_context( $recipe_id, $post_id );
 	}
 
 	/** Check live restrictions for a public recipe/post pair. */
@@ -972,6 +1653,189 @@ class WPRM_Recipe_Manager {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether WordPress is serving a frontend page or feed.
+	 *
+	 * @since 20.0.0
+	 */
+	private static function is_frontend_render_request() {
+		return ! is_admin() && ! wp_doing_ajax() && ! wp_is_rest_endpoint();
+	}
+
+	/**
+	 * Singular page this request asked for, in an ordinary page request. Its own
+	 * restrictions apply to every recipe card and every footer ID on it.
+	 *
+	 * @since 20.0.0
+	 */
+	private static function get_requested_page_id() {
+		if ( ! self::is_frontend_render_request() || is_feed() || ! is_singular() ) {
+			return 0;
+		}
+		return intval( get_queried_object_id() );
+	}
+
+	/**
+	 * Posts a recipe card render may rely on.
+	 *
+	 * - host:    post that embeds the card and stands in for the stored parent. Only in a page
+	 *            request, and only when the global post is the post being rendered: the requested
+	 *            page, a post in the main loop or a post whose content is being filtered. Outside
+	 *            that (a sidebar after an archive loop, say) the global post can be stale, so the
+	 *            stored parent stays authoritative.
+	 * - lookup:  post to load an out-of-sync unpublished recipe through. The host in page requests.
+	 *            Elsewhere the caller chooses the post, so get_recipe_for_card() only accepts it
+	 *            after the public containment check.
+	 * - checked: outside page requests, the caller's post. Its restrictions apply, it grants nothing.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $recipe_id Recipe ID.
+	 * @param int   $post_id   Global post at render time.
+	 */
+	public static function get_card_render_context( $recipe_id, $post_id ) {
+		$context = array( 'host' => 0, 'lookup' => 0, 'checked' => 0 );
+		$post_id = intval( $post_id );
+		if ( $post_id <= 0 || $post_id === intval( $recipe_id ) || ! get_post( $post_id ) ) {
+			return $context;
+		}
+
+		if ( ! self::is_frontend_render_request() ) {
+			$context['checked'] = $post_id;
+		} elseif ( is_feed() ) {
+			// Only the item WordPress is serving can supply the embedding post in a feed.
+			$query = $GLOBALS['wp_the_query'];
+			if ( $query->in_the_loop && $post_id === intval( $query->post->ID ?? 0 ) ) {
+				$context['host'] = $post_id;
+				$context['lookup'] = $post_id;
+			} else {
+				$context['checked'] = $post_id;
+			}
+		} elseif ( $post_id === self::get_requested_page_id() || in_the_loop() || doing_filter( 'the_content' ) ) {
+			$context['host'] = $post_id;
+			$context['lookup'] = $post_id;
+		}
+		return $context;
+	}
+
+	/**
+	 * Load a recipe for a card. A caller-chosen post outside page requests only helps an
+	 * out-of-sync unpublished recipe when it is public and really contains the recipe.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $recipe_id Recipe ID.
+	 * @param array $context   From get_card_render_context(), lookup updated when used.
+	 */
+	public static function get_recipe_for_card( $recipe_id, &$context ) {
+		static $checking_posts = array();
+		$recipe = self::get_recipe( $recipe_id, $context['lookup'] );
+
+		$post_id = $context['checked'];
+		if ( ! $recipe && $post_id && ! isset( $checking_posts[ $post_id ] ) && is_numeric( $recipe_id )
+			&& in_array( get_post_status( intval( $recipe_id ) ), array( 'draft', 'pending', 'future' ), true ) ) {
+			// A builder can render this shortcode again while its post is being checked.
+			$checking_posts[ $post_id ] = true;
+			try {
+				$verified_post_id = self::get_public_render_post_id( intval( $recipe_id ), array( 'wprm_public_post' => (string) $post_id ) );
+			} finally {
+				unset( $checking_posts[ $post_id ] );
+			}
+			if ( $verified_post_id ) {
+				$context['lookup'] = $verified_post_id;
+				$recipe = self::get_recipe( $recipe_id, $verified_post_id );
+			}
+		}
+		return $recipe;
+	}
+
+	/**
+	 * Membership check for a frontend recipe card or its frontend data.
+	 *
+	 * Every post involved is checked on its own, so a recipe-level wprm_can_access result
+	 * cannot skip any of them: the requested singular page, the embedding host or the
+	 * caller's post, and the stored parent whenever no host stands in for it. No containment
+	 * scan: it could render builders reentrantly. Passwords keep their existing handling.
+	 * Recipe editors keep access, as in recipe_allows_public_read().
+	 *
+	 * @since 20.0.0
+	 * @param mixed $recipe  Loaded recipe.
+	 * @param array $context From get_card_render_context(), or empty for a footer ID no card rendered.
+	 */
+	public static function recipe_allows_frontend_render( $recipe, $context = array() ) {
+		if ( ! $recipe instanceof WPRM_Recipe || intval( $recipe->id() ) <= 0 ) {
+			return false;
+		}
+		$recipe_id = intval( $recipe->id() );
+		if ( current_user_can( 'edit_post', $recipe_id ) ) {
+			return true;
+		}
+
+		$host = intval( $context['host'] ?? 0 );
+		$post_ids = array( self::get_requested_page_id(), $host, intval( $context['checked'] ?? 0 ) );
+		if ( ! $host ) {
+			$post_ids[] = intval( $recipe->parent_post_id() );
+		}
+		foreach ( array_unique( $post_ids ) as $post_id ) {
+			if ( $post_id > 0 && $post_id !== $recipe_id && ! WPRM_Access::can_access( $post_id ) ) {
+				return false;
+			}
+		}
+
+		return WPRM_Access::can_access( $recipe_id, $recipe, $host );
+	}
+
+	/**
+	 * Remember a recipe card rendered in this request with its context, every context
+	 * once, so footer data can authorize it again at serialization.
+	 *
+	 * @since 20.0.0
+	 * @param int   $recipe_id Recipe ID.
+	 * @param array $context   From get_card_render_context().
+	 */
+	public static function remember_rendered_recipe( $recipe_id, $context ) {
+		$recipe_id = intval( $recipe_id );
+		if ( $recipe_id > 0 ) {
+			$context = array(
+				'host' => intval( $context['host'] ?? 0 ),
+				'lookup' => intval( $context['lookup'] ?? 0 ),
+				'checked' => intval( $context['checked'] ?? 0 ),
+			);
+			self::$rendered_recipes[ $recipe_id ][ implode( ':', $context ) ] = $context;
+		}
+	}
+
+	/**
+	 * Frontend data for one footer ID, authorized again now. A card rendered in this request
+	 * may use any of its contexts that still passes. Other IDs, added through
+	 * wprm_recipes_on_page, get the canonical check: stored parent and requested page,
+	 * never a remembered rendering context.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $recipe_id Recipe ID.
+	 */
+	private static function get_footer_recipe( $recipe_id ) {
+		// These two identifiers load built-in demo shells rather than stored recipes.
+		if ( in_array( $recipe_id, array( 'demo', 'feature-explorer' ), true ) ) {
+			return self::get_recipe( $recipe_id );
+		}
+		if ( ! is_numeric( $recipe_id ) ) {
+			return false;
+		}
+		$recipe_id = intval( $recipe_id );
+
+		if ( isset( self::$rendered_recipes[ $recipe_id ] ) ) {
+			foreach ( self::$rendered_recipes[ $recipe_id ] as $context ) {
+				$recipe = self::get_recipe( $recipe_id, $context['lookup'] );
+				if ( $recipe && self::recipe_allows_frontend_render( $recipe, $context ) ) {
+					return $recipe;
+				}
+			}
+			return false;
+		}
+
+		$recipe = self::get_recipe( $recipe_id );
+		return $recipe && self::recipe_allows_frontend_render( $recipe ) ? $recipe : false;
 	}
 
 	/**
@@ -1670,7 +2534,13 @@ class WPRM_Recipe_Manager {
 			$recipes = array_unique( $recipes );
 
 			foreach( $recipes as $recipe_id ) {
-				$recipe = $for_print ? WPRM_Print::get_recipe( $recipe_id ) : self::get_recipe( $recipe_id, self::get_public_render_context( $recipe_id ) );
+				if ( $for_print ) {
+					// Print documents authorize through WPRM_Print::get_recipe().
+					$recipe = WPRM_Print::get_recipe( $recipe_id );
+				} else {
+					// Any code can add IDs to this list, so a card must have been authorized for it.
+					$recipe = self::get_footer_recipe( $recipe_id );
+				}
 
 				if ( $recipe ) {
 					$recipe_data[ 'recipe-' . $recipe_id ] = $recipe->get_data_frontend();

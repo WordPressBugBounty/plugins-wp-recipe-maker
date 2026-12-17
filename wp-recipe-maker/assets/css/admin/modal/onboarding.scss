@@ -1,0 +1,232 @@
+// "Where does this recipe go?" (admin-modal/onboarding/Place.js), in the editor's dialog frame.
+
+.wprm-onboarding-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: var(--wprm-modal-space-5);
+    color: var(--wprm-modal-color-text);
+    font-family: var(--wprm-modal-font);
+
+    @media (max-width: 781px) {
+        grid-template-columns: minmax(0, 1fr);
+
+        .wprm-onboarding-place-side {
+            display: none;
+        }
+    }
+
+    p {
+        margin: 0 0 var(--wprm-modal-space-3);
+    }
+}
+
+.wprm-onboarding-place-choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wprm-modal-space-2);
+}
+
+.wprm-onboarding-choice {
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+
+    &.wprm-onboarding-choice-checked {
+        border-color: var(--wprm-modal-color-accent);
+        box-shadow: 0 0 0 1px var(--wprm-modal-color-accent);
+        background: var(--wprm-modal-color-accent-light);
+    }
+
+    > label {
+        display: flex;
+        gap: var(--wprm-modal-space-3);
+        align-items: flex-start;
+        padding: var(--wprm-modal-space-3);
+        cursor: pointer;
+
+        input {
+            margin-top: 3px;
+        }
+    }
+}
+
+.wprm-onboarding-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    span {
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+.wprm-onboarding-choice-extra {
+    padding: 0 var(--wprm-modal-space-3) var(--wprm-modal-space-3) calc(var(--wprm-modal-space-3) * 2 + 16px);
+}
+
+.wprm-onboarding-field {
+    width: 100%;
+    min-height: 36px;
+}
+
+.wprm-onboarding-posts {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--wprm-modal-space-2);
+
+    label {
+        display: flex;
+        gap: var(--wprm-modal-space-2);
+        align-items: baseline;
+        padding: var(--wprm-modal-space-1) 0;
+        cursor: pointer;
+
+        > span:first-of-type {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    p {
+        margin: var(--wprm-modal-space-1) 0 0;
+    }
+}
+
+.wprm-onboarding-muted {
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-onboarding-error {
+    color: var(--wprm-modal-color-warning);
+}
+
+.wprm-onboarding-eyebrow {
+    margin-bottom: var(--wprm-modal-space-2);
+    color: var(--wprm-modal-color-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.wprm-onboarding-place-picture {
+    margin: 0;
+
+    figcaption {
+        margin-top: var(--wprm-modal-space-2);
+        color: var(--wprm-modal-color-muted);
+    }
+}
+
+.wprm-onboarding-place-picture-frame {
+    padding: var(--wprm-modal-space-3);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: #fffdf8;
+    font-family: Georgia, serif;
+
+    span {
+        display: block;
+        height: 5px;
+        margin-top: 5px;
+        border-radius: 3px;
+        background: #ebe4d6;
+    }
+}
+
+.wprm-onboarding-place-picture-site {
+    margin-bottom: var(--wprm-modal-space-3);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.wprm-onboarding-place-picture-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.wprm-onboarding-place-picture-story {
+    margin-bottom: var(--wprm-modal-space-3);
+
+    span:last-child {
+        width: 70%;
+    }
+}
+
+.wprm-onboarding-place-picture-card {
+    display: flex;
+    gap: var(--wprm-modal-space-2);
+    padding: var(--wprm-modal-space-2);
+    border-top: 1px solid #c9bfa9;
+    background: #fff;
+
+    img,
+    .wprm-onboarding-place-picture-image {
+        flex: 0 0 64px;
+        width: 64px;
+        height: 64px;
+        border-radius: 6px;
+        background: #ebe4d6;
+        object-fit: cover;
+    }
+
+    > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    span:nth-child(3) {
+        width: 80%;
+    }
+
+    span:nth-child(4) {
+        width: 60%;
+    }
+}
+
+.wprm-onboarding-place-picture-name {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.wprm-onboarding-place-footer {
+    display: flex;
+    flex: 1;
+    gap: var(--wprm-modal-space-4);
+    align-items: center;
+    justify-content: space-between;
+
+    p {
+        margin: 0;
+    }
+
+    .button {
+        flex: none;
+    }
+}
+
+// The quiet line in the editor's save status: "Not in a post yet · Add to a post".
+.wprm-recipe-editor-status-not-in-post .button-link {
+    padding: 0;
+}
+
+// In a narrow top bar the save status gives way to this line, which stays whole: its button is
+// the only way to place the recipe from here (the bar's status otherwise shrinks from the end).
+.wprm-recipe-editor-topbar .wprm-recipe-editor-status {
+    > .wprm-recipe-editor-status-not-in-post {
+        flex: none;
+    }
+
+    // At least as wide as the line: the recipe's name is cut short before it is.
+    &:has(> .wprm-recipe-editor-status-not-in-post) {
+        min-width: min-content;
+
+        > span:first-child {
+            flex: 0 1 auto;
+        }
+    }
+}

@@ -5,6 +5,8 @@ import { useSlate } from 'slate-react'
 import { __wprm } from 'Shared/Translations';
 import Icon from 'Shared/Icon';
 import Spacer from './Spacer';
+import DialogButton from 'Modal/general/DialogButton';
+import { promptDialog } from 'Modal/general/Dialog';
 
 const editNode = ( editor, block, field, value ) => {
 	const temperature = block[0];
@@ -66,6 +68,8 @@ const ToolbarTemperature = (props) => {
 			<span className="wprm-admin-modal-toolbar-temperature-label">Unit:</span>
 			<Icon
 				type={ 'F' === temperature.unit ? 'checkbox-checked' : 'checkbox-empty' }
+				label={ `${ __wprm( 'Unit' ) }: °F` }
+				pressed={ 'F' === temperature.unit }
 				onClick={() => editNode( editor, block, 'unit', 'F' ) }
 			/>
 			<span
@@ -75,6 +79,8 @@ const ToolbarTemperature = (props) => {
 			<Spacer />
 			<Icon
 				type={ 'C' === temperature.unit ? 'checkbox-checked' : 'checkbox-empty' }
+				label={ `${ __wprm( 'Unit' ) }: °C` }
+				pressed={ 'C' === temperature.unit }
 				onClick={() => editNode( editor, block, 'unit', 'C' ) }
 			/>
 			<span
@@ -83,10 +89,13 @@ const ToolbarTemperature = (props) => {
 			> °C</span>
 			<Spacer />
 			<span className="wprm-admin-modal-toolbar-temperature-label">Tooltip:</span>
-			<span
+			<DialogButton
 				className="wprm-admin-modal-toolbar-temperature-value"
-				onMouseDown={ () => {
-					const help = window.prompt( __wprm( 'Temperature tooltip (e.g. Fan Assisted Heating):' ), temperature.help );
+				aria-label={ __wprm( 'Temperature tooltip (e.g. Fan Assisted Heating):' ) }
+				onActivate={ async () => {
+					const help = await promptDialog( { label: __wprm( 'Temperature tooltip (e.g. Fan Assisted Heating):' ), value: temperature.help } );
+
+					if ( null === help ) { return; }
 
 					if ( help ) {
 						editNode( editor, block, 'help', help );
@@ -94,7 +103,7 @@ const ToolbarTemperature = (props) => {
 						editNode( editor, block, 'help', '' );
 					}
 				} }
-			>{ temperature.help ? temperature.help : __wprm( 'Click to set an optional tooltip' ) }</span>
+			>{ temperature.help ? temperature.help : __wprm( 'Click to set an optional tooltip' ) }</DialogButton>
 		</div>
 	);
 }

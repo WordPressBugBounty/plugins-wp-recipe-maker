@@ -9,7 +9,8 @@ const ItemSeoTypes = ( props ) => {
     if ( 0 === totalNbrRecipes ) {
         return (
             <Item
-                header={ `🤷‍♂️ No recipes yet` }>
+                icon="info-outline"
+                header="No recipes yet">
                 <p>We can't seem to find any recipes yet. Start adding them!</p>
             </Item>
         )
@@ -25,7 +26,8 @@ const ItemSeoTypes = ( props ) => {
 
     return (
         <Item
-            header={ `🔍 Recipes with a good SEO rating: ${ seo.good } of ${ totalNbrRecipes - seo.other }` }>
+            icon="search"
+            header={ `Recipes with a good SEO rating: ${ seo.good } of ${ totalNbrRecipes - seo.other }` }>
             <p>Google has a list of required and recommended fields they want to see in the metadata. You definitely need to fill in all required fields. Not filling in recommended fields will get you a warning, but is not a huge problem. Click to see those recipes on the manage page:</p>
             <div className="wprm-admin-dashboard-health-check-list">
                 {

@@ -1,37 +1,28 @@
+// The idea window (admin-modal/idea) in the dialog frame (general/frame.scss); its form is
+// drawn with general/dialog-form.scss.
 .wprm-admin-modal-idea {
-    max-width: 1000px;
+    // Summary's and Notes' text toolbars show at the end of their label lines
+    // (fields/FieldRichText/Toolbar/FieldToolbar.js): placed within the field.
+    .wprm-admin-modal-idea-summary,
+    .wprm-admin-modal-idea-notes {
+        position: relative;
+    }
 
-    .wprm-admin-modal-field-container-idea-name,
-    .wprm-admin-modal-field-container-idea-summary {
-        .wprm-admin-modal-field {
-            max-width: 650px;
+    // Notes' label line: "Back to the editor" at its end while Notes show as HTML.
+    .wprm-admin-modal-idea-notes-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--wprm-modal-space-2, 8px);
+
+        .button-link {
+            margin-bottom: var(--wprm-modal-space-1);
+            font-size: 13px;
         }
     }
 
-    .wprm-admin-modal-field-container-idea-status,
-    .wprm-admin-modal-field-container-idea-type {
-        .wprm-admin-modal-field {
-            max-width: 200px;
-        }
+    // The notes editor (fields/FieldNotes) as tall as a few paragraphs.
+    .wprm-admin-modal-field-richtext.wprm-admin-modal-field-notes-editor {
+        min-height: 180px !important;
     }
-}
-
-.wprm-admin-modal-idea-content {
-    padding: 20px;
-    overflow-y: auto;
-}
-
-.wprm-admin-modal-idea-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
-.wprm-admin-modal-idea-readonly {
-    min-height: 38px;
-    padding: 9px 12px;
-    background: #f6f7f7;
-    border: 1px solid #dcdcde;
-    border-radius: 4px;
-    color: #1d2327;
 }

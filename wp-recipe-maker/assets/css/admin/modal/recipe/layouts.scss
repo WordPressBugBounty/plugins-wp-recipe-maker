@@ -1,0 +1,680 @@
+// Layouts (docs/plans/20.0.0-recipe-modal.md, section 14). The shell adds
+// .wprm-recipe-editor-{desktop|tablet|phone} by width and .wprm-recipe-editor-compact below
+// 600px tall; the media queries here only size the modal itself.
+
+// A wide Manage table behind the modal must not enlarge a mobile layout viewport.
+// Clipping the root also keeps the page behind this modal from scrolling.
+html:has(.wprm-admin-modal > .wprm-recipe-editor),
+body:has(.wprm-admin-modal > .wprm-recipe-editor) {
+    overflow: hidden;
+}
+
+// Below 1100px the editor fills the screen.
+@media screen and (max-width: 1099px) {
+    .wprm-admin-modal.wprm-admin-modal-recipe:has(> .wprm-recipe-editor) {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        height: 100dvh;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .wprm-recipe-editor .wprm-recipe-editor-topbar,
+    .wprm-recipe-editor .wprm-recipe-editor-footer {
+        border-radius: 0;
+    }
+}
+
+// With an on-screen keyboard open the page keeps its size and the keyboard covers its
+// bottom. The shell says what is still in sight (Shell.js); the editor fits that, so its
+// bars stay in sight instead of being pushed away or covered.
+html.wprm-modal-keyboard-open .wprm-admin-modal.wprm-admin-modal-recipe:has(> .wprm-recipe-editor) {
+    align-self: flex-start;
+    height: var(--wprm-modal-viewport-height, 100dvh);
+    margin-top: var(--wprm-modal-viewport-top, 0px);
+}
+
+// Short screens fill the height too.
+@media screen and (max-height: 599px) {
+    .wprm-admin-modal.wprm-admin-modal-recipe:has(> .wprm-recipe-editor) {
+        height: 100%;
+        height: 100dvh;
+        max-height: none;
+    }
+}
+
+// Keep focused fields clear of the scroll container's edges.
+.wprm-admin-modal .wprm-recipe-editor-content {
+    scroll-padding-top: var(--wprm-modal-space-4);
+    scroll-padding-bottom: var(--wprm-modal-space-5);
+}
+
+// Tablet: the rail becomes a strip of chips above the editor.
+.wprm-recipe-editor-tablet {
+    .wprm-recipe-editor-body {
+        flex-direction: column;
+    }
+
+    .wprm-recipe-editor-topbar {
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    }
+
+    .wprm-admin-modal .wprm-recipe-editor-content,
+    .wprm-recipe-editor-content {
+        padding: 0 var(--wprm-modal-space-4) var(--wprm-modal-space-4);
+    }
+}
+
+.wprm-recipe-editor-rail.wprm-recipe-editor-rail-strip {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    width: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--wprm-modal-color-border);
+    scrollbar-width: thin;
+
+    .wprm-recipe-editor-rail-group {
+        display: flex;
+        gap: var(--wprm-modal-space-1);
+    }
+
+    .wprm-recipe-editor-rail-upgrades {
+        display: flex;
+        flex: none;
+        align-items: center;
+        margin: 0;
+        padding: 0 0 0 var(--wprm-modal-space-2);
+        border-left: 1px solid var(--wprm-modal-color-border);
+    }
+
+    .wprm-recipe-editor-rail-upgrade {
+        width: auto;
+        padding: 4px var(--wprm-modal-space-3);
+        border-top: 0;
+        white-space: nowrap;
+    }
+
+    .wprm-recipe-editor-rail-entry {
+        flex: none;
+        width: auto;
+        min-height: 32px;
+        padding: 4px var(--wprm-modal-space-3);
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: 999px;
+        background: var(--wprm-modal-color-surface);
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .wprm-recipe-editor-rail-entry-active {
+        border-color: var(--wprm-modal-color-accent);
+        background: var(--wprm-modal-color-accent-light);
+    }
+
+    .wprm-recipe-editor-rail-label {
+        overflow: visible;
+    }
+}
+
+// Recipe checks slides over the editor at 360px below 1440px; on phones it's a sheet.
+.wprm-recipe-editor-phone {
+    .wprm-recipe-editor-side-overlay {
+        top: auto;
+        left: 0;
+        width: 100%;
+        max-height: 85%;
+        border-left: 0;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.16);
+    }
+}
+
+// Phone: no rail, a one-line top bar, sections in a sheet, the bottom action bar.
+.wprm-recipe-editor-phone {
+    .wprm-recipe-editor-topbar {
+        gap: var(--wprm-modal-space-2);
+        padding: var(--wprm-modal-space-1) var(--wprm-modal-space-2) var(--wprm-modal-space-1) var(--wprm-modal-space-3);
+
+        h2 {
+            font-size: 16px;
+        }
+
+        .wprm-recipe-editor-chip {
+            display: none;
+        }
+    }
+
+    .wprm-recipe-editor-actions {
+        gap: var(--wprm-modal-space-1);
+    }
+
+    // The top bar's padding is already narrow here.
+    .wprm-recipe-editor-close {
+        margin-right: 0;
+    }
+
+    .wprm-admin-modal .wprm-recipe-editor-content,
+    .wprm-recipe-editor-content {
+        padding: 0 var(--wprm-modal-space-3) var(--wprm-modal-space-4);
+    }
+
+    .wprm-recipe-editor-section-header {
+        flex-wrap: nowrap;
+        gap: var(--wprm-modal-space-2);
+        padding-top: var(--wprm-modal-space-3);
+
+        .wprm-admin-modal-fields-group-header {
+            flex: none;
+            font-size: 17px;
+        }
+    }
+
+    // Views scroll sideways instead of wrapping under the heading.
+    .wprm-recipe-editor-views {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .wprm-recipe-editor-view {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    // 16px so iOS doesn't zoom in on focus.
+    input[type="text"],
+    input[type="number"],
+    input[type="url"],
+    select,
+    textarea,
+    .wprm-admin-modal-field-richtext {
+        font-size: 16px;
+    }
+
+    // 44px touch targets.
+    .wprm-recipe-editor-row-menu-button,
+    .wprm-recipe-editor-close,
+    .wprm-recipe-editor-panel-close {
+        min-width: 44px;
+        height: 44px;
+    }
+
+    .wprm-admin-modal-field-ingredient-handle,
+    .wprm-admin-modal-field-equipment-handle,
+    .wprm-admin-modal-field-instruction-handle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        min-height: 44px;
+    }
+
+    // Row actions live in the row menu; the icons would leave no room for the text.
+    .wprm-admin-modal-field-ingredient-after-container-icons,
+    .wprm-admin-modal-field-equipment-after-container-icons,
+    .wprm-admin-modal-field-instruction-after-container-icons {
+        margin: 0;
+
+        > span:not(.wprm-recipe-editor-row-menu):not(.wprm-recipe-editor-row-marks),
+        .wprm-icon-spacer {
+            display: none;
+        }
+    }
+
+    // Ingredient rows: the name at full width on the first line, then amount, unit and notes.
+    .wprm-admin-modal-field-ingredient-header-container {
+        display: none;
+    }
+
+    .wprm-admin-modal-field-ingredient {
+        display: flex;
+        align-items: flex-start;
+        padding: var(--wprm-modal-space-1) 0;
+        border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+        .wprm-admin-modal-field-ingredient-text-container {
+            display: grid;
+            flex: 1 1 auto;
+            grid-template-columns: 52px minmax(92px, 35%) 1fr;
+            gap: var(--wprm-modal-space-1);
+            min-width: 0;
+
+            .wprm-admin-modal-field-ingredient-name-container {
+                grid-column: 1 / -1;
+                grid-row: 1;
+            }
+
+            .wprm-admin-modal-field-ingredient-amount,
+            .wprm-admin-modal-field-ingredient-unit,
+            .wprm-admin-modal-field-ingredient-notes {
+                grid-row: 2;
+                margin: 0;
+            }
+        }
+
+        .wprm-admin-modal-field-ingredient-after-container {
+            flex: none;
+        }
+    }
+
+    .wprm-admin-modal-field-ingredient-group {
+        align-items: center;
+    }
+
+    // The 44px handle and menu centred on the 40px name field of a stacked row.
+    .wprm-admin-modal-field-ingredient,
+    .wprm-admin-modal-field-equipment {
+        .wprm-admin-modal-field-ingredient-handle,
+        .wprm-admin-modal-field-equipment-handle {
+            margin-top: -2px;
+        }
+
+        .wprm-admin-modal-field-ingredient-after-container .wprm-admin-modal-field-ingredient-after-container-icons,
+        .wprm-admin-modal-field-equipment-after-container .wprm-admin-modal-field-equipment-after-container-icons {
+            margin-top: -2px;
+        }
+    }
+
+    // Equipment rows like ingredient rows: the name on the first line, then amount and notes.
+    .wprm-admin-modal-field-equipment-header-container {
+        display: none;
+    }
+
+    .wprm-admin-modal-field-equipment {
+        display: flex;
+        align-items: flex-start;
+        margin: 0;
+        padding: var(--wprm-modal-space-1) 0;
+        border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+        .wprm-admin-modal-field-equipment-text-container {
+            display: grid;
+            flex: 1 1 auto;
+            grid-template-columns: 52px 1fr;
+            gap: var(--wprm-modal-space-1);
+            min-width: 0;
+
+            > div {
+                margin: 0;
+            }
+
+            > div:nth-of-type(1) {
+                grid-row: 2;
+            }
+
+            > div:nth-of-type(2) {
+                grid-column: 1 / -1;
+                grid-row: 1;
+            }
+
+            > div:nth-of-type(3) {
+                grid-row: 2;
+            }
+        }
+    }
+
+    // Steps: full-width text, then the media control and the row menu on one line.
+    .wprm-admin-modal-field-instruction .wprm-admin-modal-field-instruction-after-container {
+        align-items: center;
+        margin-left: 44px;
+    }
+
+    .wprm-recipe-editor-quick-entry,
+    .wprm-admin-modal-field-ingredient-actions,
+    .wprm-admin-modal-field-equipment-actions {
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+// Overlay panels fill the phone; preferences list one column.
+.wprm-recipe-editor-phone {
+    .wprm-recipe-editor-overlay {
+        padding: 0;
+    }
+
+    .wprm-recipe-editor-panel {
+        width: 100%;
+        min-height: 100%;
+        padding: var(--wprm-modal-space-4);
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .wprm-recipe-editor-preferences-item {
+        display: block;
+    }
+
+    .wprm-recipe-editor-preferences-options {
+        margin-top: var(--wprm-modal-space-2);
+    }
+
+    .wprm-recipe-editor-preferences-option,
+    .wprm-recipe-editor-switch {
+        min-height: 44px;
+    }
+}
+
+// A tablet's top bar is too narrow for the status next to the name: it gets its own line.
+// The name gives way to the buttons, so those stay on the first line.
+.wprm-recipe-editor-tablet .wprm-recipe-editor-topbar {
+    .wprm-recipe-editor-title {
+        flex: 1 1 0;
+        min-width: 96px;
+    }
+
+    .wprm-recipe-editor-actions {
+        flex: none;
+    }
+
+    .wprm-recipe-editor-status {
+        order: 3;
+        flex: 1 1 100%;
+        top: 0;
+    }
+}
+
+// The tablet and phone text toolbar: hidden until a text field has the cursor, then docked
+// at the bottom (above the keyboard, taking the place of the phone's bottom bar). One row
+// that scrolls sideways, with only what the field takes, touch-size buttons, and "Done".
+.wprm-recipe-editor-toolbar-phone {
+    flex: none;
+    position: relative;
+    z-index: 6;
+    display: none;
+    align-items: flex-end;
+    border-top: 1px solid var(--wprm-modal-color-border);
+    background: #fbfbfc;
+
+    &:has(.wprm-admin-modal-toolbar) {
+        display: flex;
+    }
+
+    // The bottom bar is back as soon as the field lets go of the cursor.
+    &:not(.wprm-recipe-editor-toolbar-off):has(.wprm-admin-modal-toolbar) ~ .wprm-recipe-editor-bottombar {
+        display: none;
+    }
+
+    #wprm-admin-modal-toolbar-container {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .wprm-admin-modal-toolbar {
+        border-top: 0;
+        background: none;
+    }
+
+    .wprm-admin-modal-toolbar-buttons {
+        flex-wrap: nowrap;
+        min-height: 44px;
+        padding: 0 var(--wprm-modal-space-1);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .wprm-admin-modal-toolbar-group {
+        padding: 0 var(--wprm-modal-space-1);
+    }
+
+    .wprm-admin-modal-toolbar-button {
+        min-width: 44px;
+        height: 44px;
+        font-size: 14px;
+    }
+
+    // No room for what this field doesn't take.
+    .wprm-admin-modal-toolbar-group-disabled,
+    .wprm-admin-modal-toolbar-button-disabled {
+        display: none;
+    }
+
+    // A menu opens above the bar, as wide as the screen. Fixed to the screen, so the row
+    // that scrolls sideways doesn't cut it off; the bar is at the bottom, or right above
+    // the keyboard (--wprm-modal-keyboard, set by the shell).
+    .wprm-admin-modal-toolbar .wprm-admin-modal-toolbar-popover {
+        position: fixed;
+        top: auto;
+        right: var(--wprm-modal-space-2);
+        bottom: calc(var(--wprm-modal-keyboard, 0px) + 46px);
+        left: var(--wprm-modal-space-2);
+        min-width: 0;
+        max-height: 50vh;
+        margin-bottom: 6px;
+        overflow-y: auto;
+
+        &.wprm-admin-modal-toolbar-popover-grid {
+            width: auto;
+        }
+    }
+}
+
+// Keep toolbar menus from stretching across the full width of a tablet screen.
+.wprm-recipe-editor-tablet .wprm-recipe-editor-toolbar-phone .wprm-admin-modal-toolbar .wprm-admin-modal-toolbar-popover {
+    max-width: 480px;
+    margin-inline: auto;
+}
+
+.wprm-admin-modal .wprm-recipe-editor-toolbar-done {
+    flex: none;
+    height: 44px;
+    margin: 0;
+    padding: 0 var(--wprm-modal-space-4);
+    border: 0;
+    border-left: 1px solid var(--wprm-modal-color-border);
+    border-radius: 0;
+    background: var(--wprm-modal-color-surface);
+    color: var(--wprm-modal-color-accent);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+// A phone's section header: what doesn't fit next to the name goes under it.
+.wprm-recipe-editor-phone .wprm-recipe-editor-section-header {
+    flex-wrap: wrap;
+
+    .wprm-recipe-editor-section-title {
+        flex: 1 1 auto;
+    }
+
+    .wprm-recipe-editor-views,
+    .wprm-recipe-editor-header-fields {
+        flex: 1 1 100%;
+    }
+}
+
+// The phone's bottom bar: status line, then Sections, Undo, Redo, Save and "⋯".
+.wprm-recipe-editor-footer.wprm-recipe-editor-bottombar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--wprm-modal-space-1);
+    padding: var(--wprm-modal-space-1) var(--wprm-modal-space-2) calc( var(--wprm-modal-space-1) + env( safe-area-inset-bottom, 0px ) );
+
+    .wprm-recipe-editor-status {
+        justify-content: center;
+        font-size: 12px;
+        text-align: center;
+    }
+}
+
+.wprm-recipe-editor-bottombar-actions {
+    display: flex;
+    // Labels that still don't fit, in a long translation, go to a second line instead of
+    // off the screen.
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wprm-modal-space-1);
+
+    // Buttons share the width by their labels and wrap between words only, so "Sections"
+    // stays whole and "Save & next" can take two lines.
+    .button {
+        flex: 1 1 auto;
+        min-width: min-content;
+        min-height: 44px;
+        margin: 0;
+        padding: 0 6px;
+        white-space: normal;
+        overflow-wrap: normal;
+        line-height: 1.2;
+    }
+
+    .button-primary {
+        flex-grow: 1.5;
+    }
+
+    .wprm-recipe-editor-row-menu {
+        flex: none;
+    }
+
+    .wprm-recipe-editor-more-button,
+    .wprm-recipe-editor-history-button {
+        flex: none;
+        min-width: 44px;
+    }
+
+    .wprm-recipe-editor-history-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .wprm-recipe-editor-history-icon {
+        fill: currentColor;
+    }
+
+    // Undo points back against the reading direction.
+    .rtl &,
+    [dir="rtl"] & {
+        .wprm-recipe-editor-history-icon {
+            transform: scaleX(-1);
+        }
+    }
+}
+
+// Sheets: the Sections sheet and other phone menus.
+.wprm-recipe-editor-sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    align-items: flex-end;
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.wprm-recipe-editor-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 85%;
+    border-radius: 12px 12px 0 0;
+    background: var(--wprm-modal-color-surface);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.16);
+    padding-bottom: env( safe-area-inset-bottom, 0px );
+}
+
+.wprm-recipe-editor-sheet-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-2) var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+    h2 {
+        margin: 0;
+        font-size: 17px;
+    }
+}
+
+.wprm-recipe-editor-sheet-content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.wprm-recipe-editor-rail.wprm-recipe-editor-rail-sheet {
+    width: auto;
+    border-right: 0;
+    background: transparent;
+
+    .wprm-recipe-editor-rail-entry {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .wprm-recipe-editor-rail-upgrade {
+        min-height: 44px;
+        font-size: 14px;
+    }
+}
+
+// Short screens: one-row top bar with Sections, Save and "⋯"; no footer.
+.wprm-recipe-editor-compact {
+    .wprm-recipe-editor-topbar {
+        padding-top: var(--wprm-modal-space-1);
+        padding-bottom: var(--wprm-modal-space-1);
+    }
+
+    // Three framed buttons, no groups to set apart. Phones keep their own, smaller gap.
+    &:not(.wprm-recipe-editor-phone) .wprm-recipe-editor-actions {
+        gap: var(--wprm-modal-space-2);
+    }
+
+    .wprm-recipe-editor-section-header {
+        padding-top: var(--wprm-modal-space-2);
+    }
+}
+
+// Text links keep a full touch target after removing the button/pill chrome.
+@mixin section-link-touch-targets {
+    .wprm-recipe-editor-view,
+    .wprm-recipe-editor-header-link,
+    .wprm-recipe-editor-list-links .button-link,
+    .wprm-admin-modal-field-media-actions .button-link,
+    .wprm-recipe-details-servings-links .button-link {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    // At 44px each, two stacked links would stand twice as tall as the small Pin Image and
+    // Video tiles beside them: put them side by side, in line with the tile.
+    .wprm-recipe-details-media {
+        .wprm-admin-modal-field-container-pin-image,
+        .wprm-admin-modal-field-container-video {
+            .wprm-admin-modal-field-media-actions {
+                flex-direction: row;
+                flex-wrap: wrap;
+                column-gap: var(--wprm-modal-space-3);
+            }
+        }
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-phone {
+    @include section-link-touch-targets;
+}
+
+@media (pointer: coarse) {
+    .wprm-admin-modal .wprm-recipe-editor {
+        @include section-link-touch-targets;
+    }
+}

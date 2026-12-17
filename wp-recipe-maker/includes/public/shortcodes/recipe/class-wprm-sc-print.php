@@ -27,8 +27,10 @@ class WPRM_SC_Print extends WPRM_Template_Shortcode {
 			),
 			'template' => array(
 				'default' => '',
-				'type' => 'text',
-				'help' => __( 'Set a specific template to use for this print button. Use template slug. Leave blank for default print template as defined in the settings.', 'wp-recipe-maker' ),
+				'type' => 'template',
+				'template_type' => 'recipe',
+				'follow' => __( 'Follow the print setting', 'wp-recipe-maker' ),
+				'help' => __( 'The template the print page uses for this button. "Follow the print setting" uses the print template chosen for the recipe type in the settings.', 'wp-recipe-maker' ),
 			),
 			'style' => array(
 				'default' => 'text',
@@ -117,6 +119,9 @@ class WPRM_SC_Print extends WPRM_Template_Shortcode {
 				),
 			),
 		);
+
+		self::$attributes = WPRM_Shortcode_Helper::insert_atts_after_key( self::$attributes, 'border_radius', WPRM_Shortcode_Helper::get_link_spacing_atts() );
+
 		parent::init();
 	}
 
@@ -193,8 +198,14 @@ class WPRM_SC_Print extends WPRM_Template_Shortcode {
 			$aria_label = ' aria-label="' . __( 'Print Recipe', 'wp-recipe-maker' ) . '"';
 		}
 
+		// Optional outer margin and icon gap.
+		$spacing = WPRM_Shortcode_Helper::get_link_spacing( $atts, $icon, $text );
+		$icon = $spacing['icon'];
+		$classes = array_merge( $classes, $spacing['classes'] );
+		$style .= $spacing['style'];
+
 		$print_url = $recipe->print_url( $template );
-		if ( ! $print_url && $atts['is_template_editor_preview'] ) {
+		if ( ! $print_url && ( $atts['is_template_editor_preview'] || 'demo' === $recipe->id() ) ) {
 			$print_url = '#';
 		}
 

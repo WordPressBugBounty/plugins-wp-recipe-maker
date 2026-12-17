@@ -31,37 +31,31 @@ class WPRM_Marketing {
 			'black-friday-2025' => array(
 				'start' => new DateTime( '2025-11-24 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
 				'end' => new DateTime( '2025-12-02 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
-				'notice_title' => 'Black Friday & Cyber Monday Deal',
-				'notice_text' => 'Get a 30% discount right now!',
-				'page_title' => 'Black Friday Discount!',
-				'page_text' => 'Good news: we\'re having a Black Friday & Cyber Monday sale and you can get a <strong>30% discount on any of our plugins</strong>.',
 				'url' => 'https://bootstrapped.ventures/black-friday/',
 			),
 			'birthday-2026' => array(
 				'start' => new DateTime( '2026-01-24 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
 				'end' => new DateTime( '2026-01-31 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
-				'notice_title' => 'Celebrating my birthday',
-				'notice_text' => 'Get a 30% discount right now!',
-				'page_title' => 'Birthday Discount!',
-				'page_text' => 'Good news: I\'m celebrating my birthday with a <strong>30% discount on any of our plugins</strong>.',
 				'url' => 'https://bootstrapped.ventures/birthday-discount/',
 			),
 			'black-friday-2026' => array(
 				'start' => new DateTime( '2026-11-23 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
 				'end' => new DateTime( '2026-12-01 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
-				'notice_title' => 'Black Friday & Cyber Monday Deal',
-				'notice_text' => 'Get a 30% discount right now!',
-				'page_title' => 'Black Friday Discount!',
-				'page_text' => 'Good news: we\'re having a Black Friday & Cyber Monday sale and you can get a <strong>30% discount on any of our plugins</strong>.',
 				'url' => 'https://bootstrapped.ventures/black-friday/',
 			),
 			'birthday-2027' => array(
 				'start' => new DateTime( '2027-01-24 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
 				'end' => new DateTime( '2027-01-31 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
-				'notice_title' => 'Celebrating my birthday',
-				'notice_text' => 'Get a 30% discount right now!',
-				'page_title' => 'Birthday Discount!',
-				'page_text' => 'Good news: I\'m celebrating my birthday with a <strong>30% discount on any of our plugins</strong>.',
+				'url' => 'https://bootstrapped.ventures/birthday-discount/',
+			),
+			'black-friday-2027' => array(
+				'start' => new DateTime( '2027-11-22 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
+				'end' => new DateTime( '2027-11-30 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
+				'url' => 'https://bootstrapped.ventures/black-friday/',
+			),
+			'birthday-2028' => array(
+				'start' => new DateTime( '2028-01-24 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
+				'end' => new DateTime( '2028-01-31 10:00:00', new DateTimeZone( 'Europe/Brussels' ) ),
 				'url' => 'https://bootstrapped.ventures/birthday-discount/',
 			),
 		);
@@ -100,6 +94,22 @@ class WPRM_Marketing {
 	}
 
 	/**
+	 * Translate the offer when it is displayed, after WordPress has loaded the text domain.
+	 */
+	private static function get_offer() {
+		$offer = self::$campaign;
+		$birthday = 0 === strpos( $offer['id'], 'birthday-' );
+		$offer['page_title'] = $birthday ? __( 'Birthday discount', 'wp-recipe-maker' ) : __( 'Black Friday & Cyber Monday', 'wp-recipe-maker' );
+		$offer['page_text'] = wp_kses_post( $birthday
+			? __( 'I’m celebrating my birthday with <strong>30% off any of our plugins</strong>.', 'wp-recipe-maker' )
+			: __( 'Save <strong>30% on any of our plugins</strong>.', 'wp-recipe-maker' )
+		);
+		$offer['notice_title'] = $offer['page_title'];
+		$offer['notice_text'] = __( 'Save 30% on any of our plugins', 'wp-recipe-maker' );
+		return $offer;
+	}
+
+	/**
 	 * Register the finite set of active campaign dismissal IDs.
 	 *
 	 * @param array $ids Known IDs.
@@ -122,7 +132,7 @@ class WPRM_Marketing {
 		$dismissed = WPRM_Notices::is_dismissed( 'menu_' . self::$campaign['id'] );
 
 		if ( ! WPRM_Addons::is_active( 'elite' ) && ! $dismissed ) {
-			add_submenu_page( 'wprecipemaker', 'WPRM Discount', '~ 30% Discount! ~', 'manage_options', 'wprm_marketing', array( __CLASS__, 'page_template' ) );
+			add_submenu_page( 'wprecipemaker', __( 'WPRM discount', 'wp-recipe-maker' ), __( '30% discount', 'wp-recipe-maker' ), 'manage_options', 'wprm_marketing', array( __CLASS__, 'page_template' ) );
 		}
 	}
 
@@ -132,29 +142,35 @@ class WPRM_Marketing {
 	 * @since    5.8.1
 	 */
 	public static function page_template() {
-		echo '<div class="wrap">';
-		echo '<h1>' . esc_html( self::$campaign['page_title'] ) . '</h1>';
-		echo '<p style="font-size: 14px; max-width: 600px;">' . wp_kses_post( self::$campaign['page_text'] ) . '</p>';
-
-		// Countdown.
-		echo '<p style="color: darkred; font-size: 14px;"><strong>Don\'t miss out!</strong><br/>Only ';
-		// translators: %s: days until and of sale.
-		printf( esc_html( _n( '%s day', '%s days', self::$campaign['countdown']['days'], 'wp-recipe-maker' ) ), esc_html( number_format_i18n( self::$campaign['countdown']['days'] ) ) );
-		echo ' ';
-		// translators: %s: hours until and of sale.
-		printf( esc_html( _n( '%s hour', '%s hours', self::$campaign['countdown']['hours'], 'wp-recipe-maker' ) ), esc_html( number_format_i18n( self::$campaign['countdown']['hours'] ) ) );
-		echo ' ';
-		// translators: %s: minutes until and of sale.
-		printf( esc_html( _n( '%s minute', '%s minutes', self::$campaign['countdown']['minutes'], 'wp-recipe-maker' ) ), esc_html( number_format_i18n( self::$campaign['countdown']['minutes'] ) ) );
-		echo ' left.</p>';
-
-		// CTA.
-		echo '<a href="' . esc_url( self::$campaign['url'] ) . '" target="_blank" class="button button-primary button-compact" style="font-size: 14px;">Learn more about the sale!</a>';
-
-		// Dismiss notice.
-		echo '<br/><br/><a href="' . esc_url( wp_nonce_url( admin_url( 'admin.php?page=wprecipemaker&wprm_dismiss=menu_' . self::$campaign['id'] ), 'wprm_dismiss_menu_' . self::$campaign['id'] ) ) . '" style="font-size: 12px;">Not interested right now, remove this page from my menu...</a>';
-		
-		echo '</div>';
+		$campaign = self::get_offer();
+		$time = $campaign['countdown'];
+		$dismiss_url = wp_nonce_url( admin_url( 'admin.php?page=wprecipemaker&wprm_dismiss=menu_' . $campaign['id'] ), 'wprm_dismiss_menu_' . $campaign['id'] );
+		?>
+		<div class="wrap wprm-offer-page">
+			<h1><?php echo esc_html( $campaign['page_title'] ); ?></h1>
+			<div class="wprm-admin-dashboard-marketing">
+				<div>
+					<p><?php echo wp_kses_post( $campaign['page_text'] ); ?></p>
+					<div class="wprm-admin-dashboard-marketing-countdown">
+						<span class="dashicons dashicons-clock" aria-hidden="true"></span>
+						<strong><?php esc_html_e( 'Time left', 'wp-recipe-maker' ); ?></strong>
+						<?php
+						/* translators: %s: days left in the sale. */
+						printf( '<span>' . esc_html( _n( '%s day', '%s days', $time['days'], 'wp-recipe-maker' ) ) . '</span>', esc_html( number_format_i18n( $time['days'] ) ) );
+						/* translators: %s: hours left in the sale. */
+						printf( '<span>' . esc_html( _n( '%s hour', '%s hours', $time['hours'], 'wp-recipe-maker' ) ) . '</span>', esc_html( number_format_i18n( $time['hours'] ) ) );
+						/* translators: %s: minutes left in the sale. */
+						printf( '<span>' . esc_html( _n( '%s minute', '%s minutes', $time['minutes'], 'wp-recipe-maker' ) ) . '</span>', esc_html( number_format_i18n( $time['minutes'] ) ) );
+						?>
+					</div>
+				</div>
+				<div class="wprm-admin-dashboard-marketing-actions">
+					<a href="<?php echo esc_url( $campaign['url'] ); ?>" target="_blank" rel="noopener" class="button button-primary button-compact"><?php esc_html_e( 'Learn more about the sale', 'wp-recipe-maker' ); ?></a>
+					<a href="<?php echo esc_url( $dismiss_url ); ?>" class="wprm-admin-dashboard-marketing-actions-remove"><?php esc_html_e( 'Remove from my menu', 'wp-recipe-maker' ); ?></a>
+				</div>
+			</div>
+		</div>
+		<?php
 	}
 
 	/**
@@ -168,7 +184,7 @@ class WPRM_Marketing {
 
 		if ( false !== self::$campaign ) {
 			if ( ! WPRM_Notices::is_dismissed( 'dashboard_' . self::$campaign['id'] ) ) {
-				$dashboard['marketing'] = self::$campaign;
+				$dashboard['marketing'] = self::get_offer();
 			}
 		}
 
@@ -183,10 +199,11 @@ class WPRM_Marketing {
 	 */
 	public static function marketing_notice( $notices ) {
 		if ( ! WPRM_Addons::is_active( 'elite' ) ) {
+			$campaign = self::get_offer();
 			$notices[] = array(
-				'id' => 'marketing_' . self::$campaign['id'],
-				'title' => self::$campaign['notice_title'],
-				'text' => '<p><a href="' . esc_url( self::$campaign['url'] ) . '" target="_blank">' . self::$campaign['notice_text'] . '</a></p>',
+				'id' => 'marketing_' . $campaign['id'],
+				'title' => $campaign['notice_title'],
+				'text' => '<p><a href="' . esc_url( $campaign['url'] ) . '" target="_blank" rel="noopener">' . esc_html( $campaign['notice_text'] ) . '</a></p>',
 			);
 		}
 

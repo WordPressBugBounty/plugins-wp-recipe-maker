@@ -1,0 +1,36 @@
+// The line on top of the recipe editor's content (recipe/shell/RolloutLine.js, mockup m4).
+
+.wprm-recipe-editor-rollout-line {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    padding: 8px var(--wprm-modal-space-4);
+    border-bottom: 1px solid color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 26%, #fff);
+    background: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+    color: var(--wprm-modal-color-text);
+    font-family: var(--wprm-modal-font);
+    font-size: 14px;
+
+    > svg {
+        flex: none;
+        color: var(--wprm-admin-accent, #2271b1);
+    }
+
+    p {
+        flex: 1 1 auto;
+        margin: 0;
+    }
+
+    .wprm-recipe-editor-rollout-close {
+        flex: none;
+    }
+}
+
+.wprm-recipe-editor-rollout-warning {
+    border-bottom-color: #f0c33c;
+    background: #fcf9e8;
+
+    > svg {
+        color: #b26200;
+    }
+}

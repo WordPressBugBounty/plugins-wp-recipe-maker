@@ -1,0 +1,210 @@
+.wprm-recipe-preview {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 440px;
+    min-height: 0;
+    min-width: 0;
+    border-left: 1px solid var(--wprm-modal-color-border);
+    background: var(--wprm-modal-color-surface);
+}
+.wprm-recipe-preview-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    width: auto;
+    border: 0;
+}
+// Full width: the docked panel covers the rail and the fields, the top bar stays.
+.wprm-recipe-preview-wide {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    width: auto;
+    border: 0;
+}
+
+// Header: title, quiet icon actions, Close.
+.wprm-recipe-preview-header {
+    gap: var(--wprm-modal-space-2);
+    padding-top: var(--wprm-modal-space-2);
+    padding-bottom: var(--wprm-modal-space-2);
+}
+// The title, and while the preview is catching up "Updating…", or "Out of date" with Update.
+.wprm-recipe-preview-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--wprm-modal-space-2);
+    min-width: 0;
+}
+.wprm-recipe-preview-state {
+    font-size: 12px;
+    color: var(--wprm-modal-color-muted);
+    white-space: nowrap;
+
+    .button-link {
+        margin-left: var(--wprm-modal-space-1);
+        font-size: 12px;
+    }
+}
+.wprm-recipe-preview-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    .wprm-recipe-preview-close { margin-left: var(--wprm-modal-space-1); }
+}
+.wprm-admin-modal .wprm-recipe-preview-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--wprm-modal-color-text);
+
+    &:hover { background: rgba(0, 0, 0, 0.05); color: var(--wprm-modal-color-text); }
+    &[aria-pressed="true"] { background: var(--wprm-modal-color-accent-light); color: var(--wprm-modal-color-accent); }
+    &:disabled { border-color: transparent !important; background: transparent !important; }
+}
+.wprm-recipe-preview-icon { flex: none; }
+
+// What to show on the left, at which width on the right.
+.wprm-recipe-preview-toolbar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border-bottom: 1px solid var(--wprm-modal-color-border);
+}
+.wprm-recipe-preview-devices {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+}
+.wprm-recipe-preview-device {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--wprm-modal-color-muted);
+    cursor: pointer;
+
+    &:hover { color: var(--wprm-modal-color-text); }
+    &[aria-pressed="true"] {
+        background: var(--wprm-modal-color-surface);
+        box-shadow: 0 0 0 1px var(--wprm-modal-color-border);
+        color: var(--wprm-modal-color-accent);
+    }
+    &:focus-visible { outline: 2px solid var(--wprm-modal-color-accent); outline-offset: 1px; }
+}
+
+.wprm-recipe-preview-frame-area {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 0;
+    overflow: auto;
+    background: var(--wprm-modal-color-subtle);
+}
+
+// The frame on screen, with the one the next refresh loads into hidden behind it.
+.wprm-recipe-preview-frames {
+    position: relative;
+    flex: 1 0 auto;
+    width: 100%;
+    min-height: 100px;
+
+    iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: white;
+    }
+}
+.wprm-recipe-preview-frame-hidden { visibility: hidden; }
+.wprm-recipe-preview-frames-unused { display: none; }
+.wprm-recipe-preview-frame-phone .wprm-recipe-preview-frames { flex: none; width: 390px; max-width: 100%; }
+
+// A thin line moving along the top of the preview while it catches up.
+.wprm-recipe-preview-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 30%;
+        background: var(--wprm-modal-color-accent);
+        animation: wprm-recipe-preview-progress 1.2s ease-in-out infinite;
+    }
+}
+@keyframes wprm-recipe-preview-progress {
+    from { left: -30%; }
+    to { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wprm-recipe-preview-progress::before {
+        left: 0;
+        width: 100%;
+        opacity: 0.5;
+        animation: none;
+    }
+}
+
+// Footer: status on the left, the automatic refresh switch on the right.
+.wprm-recipe-preview-footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-1) var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border-top: 1px solid var(--wprm-modal-color-border);
+    font-size: 12px;
+    color: var(--wprm-modal-color-muted);
+
+    label { display: flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
+    input[type="checkbox"] { margin: 0; }
+}
+.wprm-recipe-preview-status {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 200px;
+    min-width: 0;
+    &:empty { flex: 0 1 0; }
+}
+
+.wprm-recipe-editor-phone .wprm-recipe-preview-close,
+.wprm-recipe-editor-phone .wprm-recipe-preview-icon-button,
+.wprm-recipe-editor-phone .wprm-recipe-preview-toolbar .wprm-recipe-editor-view { min-height: 44px; display: inline-flex; align-items: center; }
+.wprm-recipe-editor-phone .wprm-recipe-preview-icon-button { min-width: 44px; }
+.wprm-recipe-editor-phone .wprm-recipe-preview-device { width: 44px; height: 40px; }
+.wprm-recipe-editor-queue-summary { padding: 16px; }
+.wprm-recipe-editor-title .wprm-recipe-editor-queue-chip { white-space: nowrap; }

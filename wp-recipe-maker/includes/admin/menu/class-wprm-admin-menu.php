@@ -40,6 +40,30 @@ class WPRM_Admin_Menu {
 
 		add_filter( 'parent_file', array( __CLASS__, 'set_taxonomy_menu_parent_file' ) );
 		add_filter( 'submenu_file', array( __CLASS__, 'set_taxonomy_menu_submenu_file' ) );
+
+		add_action( 'current_screen', array( __CLASS__, 'set_hidden_page_title' ) );
+	}
+
+	/**
+	 * Give our pages without a menu item (registered with an empty parent) their title.
+	 * WordPress can't find one for them, which leaves $title null and makes admin-header.php
+	 * pass null to strip_tags() (a deprecation notice on PHP 8.1+) and print an empty <title>.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function set_hidden_page_title() {
+		global $title, $plugin_page, $submenu;
+
+		if ( ! empty( $title ) || ! is_string( $plugin_page ) || 0 !== strpos( $plugin_page, 'wprm' ) || empty( $submenu[''] ) ) {
+			return;
+		}
+
+		foreach ( $submenu[''] as $item ) {
+			if ( isset( $item[2], $item[3] ) && $plugin_page === $item[2] ) {
+				$title = $item[3]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Filling in the title WordPress couldn't find.
+				return;
+			}
+		}
 	}
 
 	/**
@@ -48,7 +72,8 @@ class WPRM_Admin_Menu {
 	 * @since    1.0.0
 	 */
 	public static function add_menu_page() {
-		add_menu_page( 'WP Recipe Maker', 'WP Recipe Maker', WPRM_Settings::get( 'features_dashboard_access' ), 'wprecipemaker', array( 'WPRM_Dashboard', 'page_template' ), 'dashicons-food', '57.9' );
+		// Home is open to everyone who may create recipes (writers get its short form): so is the menu.
+		add_menu_page( 'WP Recipe Maker', 'WP Recipe Maker', WPRM_Onboarding::menu_capability( 'features_dashboard_access' ), 'wprecipemaker', array( 'WPRM_Dashboard', 'page_template' ), 'dashicons-food', '57.9' );
 	}
 
 	/**

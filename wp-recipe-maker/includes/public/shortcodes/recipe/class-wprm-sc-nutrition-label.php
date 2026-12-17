@@ -35,12 +35,39 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 			),
 			'style' => array(
 				'default' => 'label',
+				'nutrition_styles' => true,
 				'type' => 'dropdown',
 				'options' => array(
 					'label' => 'Label',
 					'simple' => 'Simple Text',
 					'grouped' => 'Grouped',
+					'compact' => __( 'Compact', 'wp-recipe-maker' ),
+					'macros' => __( 'Macros', 'wp-recipe-maker' ),
 				),
+			),
+			'text_nutrients' => array(
+				'name' => __( 'Nutrients', 'wp-recipe-maker' ),
+				'type' => 'text',
+				'default' => '',
+				'dependency' => array( 'id' => 'style', 'value' => array( 'simple', 'grouped' ) ),
+			),
+			'compact_nutrients' => array(
+				'name' => __( 'Nutrients', 'wp-recipe-maker' ),
+				'type' => 'text',
+				'default' => 'calories, fat, carbohydrates, protein, fiber, sugar, sodium',
+				'dependency' => array( 'id' => 'style', 'value' => 'compact' ),
+			),
+			'macros_nutrients' => array(
+				'name' => __( 'Nutrients', 'wp-recipe-maker' ),
+				'type' => 'text',
+				'default' => 'calories, protein, carbohydrates, fat',
+				'dependency' => array( 'id' => 'style', 'value' => 'macros' ),
+			),
+			'nutrition_accent' => array(
+				'name' => __( 'Accent color', 'wp-recipe-maker' ),
+				'type' => 'color',
+				'default' => '#224d41',
+				'dependency' => array( 'id' => 'style', 'value' => array( 'compact', 'macros' ) ),
 			),
 			'group_width' => array(
 				'name' => 'Width',
@@ -87,6 +114,249 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 				'dependency' => array(
 					'id' => 'style',
 					'value' => 'grouped',
+				),
+			),
+			'group_flow' => array(
+				'name' => 'Flow',
+				'default' => 'rows',
+				'type' => 'dropdown',
+				'options' => array(
+					'rows' => 'Row by Row',
+					'columns' => 'Two Columns, Top to Bottom',
+				),
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'grouped',
+				),
+			),
+			'group_stack_width' => array(
+				'name' => 'Single Column at Recipe Width',
+				'default' => '500',
+				'type' => 'dropdown',
+				'options' => array(
+					'' => 'Never',
+					'400' => '400px or less',
+					'500' => '500px or less',
+					'600' => '600px or less',
+					'700' => '700px or less',
+					'800' => '800px or less',
+					'900' => '900px or less',
+				),
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_background' => array(
+				'name' => 'Row Background',
+				'default' => 'transparent',
+				'type' => 'color',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_alternate_background' => array(
+				'name' => 'Alternate Row Background',
+				'default' => 'transparent',
+				'type' => 'color',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_horizontal_padding' => array(
+				'name' => 'Row Horizontal Padding',
+				'default' => '10px',
+				'type' => 'size',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_vertical_padding' => array(
+				'name' => 'Row Vertical Padding',
+				'default' => '5px',
+				'type' => 'size',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_border' => array(
+				'name' => 'Row Border',
+				'default' => '0',
+				'type' => 'toggle',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_row_border_width' => array(
+				'name' => 'Row Border Width',
+				'default' => '1px',
+				'type' => 'size',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_row_border',
+						'value' => '1',
+					),
+				),
+			),
+			'group_row_border_style' => array(
+				'name' => 'Row Border Style',
+				'default' => 'solid',
+				'type' => 'dropdown',
+				'options' => 'border_styles',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_row_border',
+						'value' => '1',
+					),
+				),
+			),
+			'group_row_border_color' => array(
+				'name' => 'Row Border Color',
+				'default' => '#eeeeee',
+				'type' => 'color',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_row_border',
+						'value' => '1',
+					),
+				),
+			),
+			'group_column_divider' => array(
+				'name' => 'Column Divider',
+				'default' => '0',
+				'type' => 'toggle',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+				),
+			),
+			'group_column_divider_width' => array(
+				'name' => 'Column Divider Width',
+				'default' => '1px',
+				'type' => 'size',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_column_divider',
+						'value' => '1',
+					),
+				),
+			),
+			'group_column_divider_style' => array(
+				'name' => 'Column Divider Style',
+				'default' => 'solid',
+				'type' => 'dropdown',
+				'options' => 'border_styles',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_column_divider',
+						'value' => '1',
+					),
+				),
+			),
+			'group_column_divider_color' => array(
+				'name' => 'Column Divider Color',
+				'default' => '#eeeeee',
+				'type' => 'color',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'grouped',
+					),
+					array(
+						'id' => 'group_flow',
+						'value' => 'columns',
+					),
+					array(
+						'id' => 'group_column_divider',
+						'value' => '1',
+					),
 				),
 			),
 			'bottom_border' => array(
@@ -298,6 +568,12 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 		}
 
 		$atts = array_merge( $atts, array(
+				'nutrition_font_size' => array(
+					'name' => __( 'Font Size', 'wp-recipe-maker' ),
+					'type' => 'size',
+					'default' => '16px',
+					'dependency' => array( 'id' => 'style', 'value' => array( 'compact', 'macros' ) ),
+				),
 				'text_style' => array(
 					'default' => 'normal',
 					'type' => 'dropdown',
@@ -307,6 +583,12 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 						'value' => 'label',
 						'type' => 'inverse',
 					),
+				),
+				'macros_icons' => array(
+					'name' => __( 'Show icons', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => '1',
+					'dependency' => array( 'id' => 'style', 'value' => 'macros' ),
 				),
 				'header' => array(
 					'default' => '',
@@ -350,8 +632,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'type' => 'color',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'value_color' => array(
@@ -359,8 +640,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'type' => 'color',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'label_separator' => array(
@@ -368,8 +648,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'type' => 'text',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'label_style' => array(
@@ -378,8 +657,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'options' => 'text_styles',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'nutrition_separator' => array(
@@ -395,8 +673,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'type' => 'text',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'nutrition_values' => array(
@@ -417,8 +694,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'type' => 'toggle',
 					'dependency' => array(
 						'id' => 'style',
-						'value' => 'label',
-						'type' => 'inverse',
+						'value' => array( 'simple', 'grouped' ),
 					),
 				),
 				'daily_seperator' => array(
@@ -432,8 +708,7 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 					'dependency' => array(
 						array(
 							'id' => 'style',
-							'value' => 'label',
-							'type' => 'inverse',
+							'value' => array( 'simple', 'grouped' ),
 						),
 						array(
 							'id' => 'daily',
@@ -461,11 +736,87 @@ class WPRM_SC_Nutrition_Label extends WPRM_Template_Shortcode {
 			)
 		);
 
+		// These options only apply to the row by row flow of the grouped style.
+		$row_flow_only = array( 'group_width', 'group_alignment', 'group_column_gap', 'group_item_style', 'bottom_border', 'bottom_border_gap', 'bottom_border_width', 'bottom_border_style', 'bottom_border_color', 'pills_row_gap', 'pills_background', 'pills_border', 'pills_border_width', 'pills_border_radius', 'pills_horizontal_padding', 'pills_vertical_padding' );
+		foreach ( $row_flow_only as $key ) {
+			$dependency = $atts[ $key ]['dependency'];
+			if ( isset( $dependency['id'] ) ) {
+				$dependency = array( $dependency );
+			}
+			$dependency[] = array(
+				'id' => 'group_flow',
+				'value' => 'columns',
+				'type' => 'inverse',
+			);
+			$atts[ $key ]['dependency'] = $dependency;
+		}
+
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'section_header', WPRM_Shortcode_Helper::get_section_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'container_header', WPRM_Shortcode_Helper::get_internal_container_atts() );
 		self::$attributes = $atts;
 
+		add_filter( 'wprm_template_parse_shortcode', array( __CLASS__, 'parse_shortcode' ), 10, 2 );
 		parent::init();
+	}
+
+	/** Populate the ordered picker after Premium and custom fields have registered. */
+	public static function parse_shortcode( $shortcodes, $shortcode ) {
+		if ( self::$shortcode === $shortcode ) {
+			$options = array();
+			$controls = array();
+			$icons = array(
+				'calories'             => 'nutrition-flame',
+				'protein'              => 'nutrition-egg',
+				'carbohydrates'        => 'nutrition-wheat',
+				'fat'                  => 'nutrition-droplet',
+				'saturated_fat'        => 'nutrition-droplet',
+				'polyunsaturated_fat'  => 'nutrition-droplet',
+				'monounsaturated_fat'  => 'nutrition-droplet',
+				'trans_fat'            => 'nutrition-droplet',
+				'fiber'                => 'nutrition-wheat',
+				'sodium'               => 'salt',
+				'serving_size'         => 'scale',
+			);
+			$colors = array(
+				'calories'      => '#b74e1f',
+				'protein'       => '#5e55a2',
+				'carbohydrates' => '#947013',
+			);
+			foreach ( WPRM_Nutrition::get_fields() as $key => $field ) {
+				$options[ $key ] = $field['label'];
+				// Key overrides by nutrient, so sorting or temporarily hiding one keeps its choices.
+				$dependency = array(
+					array( 'id' => 'style', 'value' => 'macros' ),
+					array( 'id' => 'macros_icons', 'value' => '1' ),
+					array( 'id' => 'macros_nutrients', 'type' => 'includes', 'value' => $key ),
+				);
+				$controls[ 'macro_icon_' . $key ] = array(
+					/* translators: %s: nutrient name. */
+					'name' => sprintf( __( '%s icon', 'wp-recipe-maker' ), $field['label'] ),
+					'type' => 'icon',
+					'item_label' => __( 'Icon', 'wp-recipe-maker' ),
+					'default' => $icons[ $key ] ?? 'nutrition-chart',
+					'dependency' => $dependency,
+					'resettable' => true,
+				);
+				$controls[ 'macro_color_' . $key ] = array(
+					/* translators: %s: nutrient name. */
+					'name' => sprintf( __( '%s icon color', 'wp-recipe-maker' ), $field['label'] ),
+					'type' => 'color',
+					'item_label' => __( 'Icon color', 'wp-recipe-maker' ),
+					'default' => $colors[ $key ] ?? '',
+					'default_from' => isset( $colors[ $key ] ) ? '' : 'nutrition_accent',
+					'dependency' => $dependency,
+					'resettable' => true,
+				);
+			}
+			$shortcodes[ $shortcode ] = WPRM_Shortcode_Helper::insert_atts_after_key( $shortcodes[ $shortcode ], 'macros_icons', $controls );
+			foreach ( array( 'text_nutrients', 'compact_nutrients', 'macros_nutrients' ) as $attribute ) {
+				$shortcodes[ $shortcode ][ $attribute ]['ordered'] = array( 'options' => $options, 'search' => true );
+			}
+			$shortcodes[ $shortcode ]['text_nutrients']['ordered']['emptyText'] = __( 'Showing all active nutrients. Add fields below to show only those you choose.', 'wp-recipe-maker' );
+		}
+		return $shortcodes;
 	}
 
 	/**

@@ -1,0 +1,34 @@
+// Closing row of the recipe template dropdowns, pointing to more designs in WPRM Kitchen.
+.wprm-setting-kitchen-designs {
+    flex: none; // The list above it gives up the height, see kitchenDesignsStyles.
+    display: flex;
+    flex-wrap: wrap; // In a narrow dropdown the note goes under the name.
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 10px 12px;
+
+    border-top: 1px solid #dcdcde;
+    border-radius: 0 0 2px 2px;
+    background-color: #f6f7f7;
+    cursor: pointer;
+
+    &.wprm-setting-kitchen-designs-focused {
+        background-color: #e5f0fa; // Same as the focused options of the dropdown (settings-page.scss).
+
+        .wprm-setting-kitchen-designs-name {
+            color: var(--wprm-admin-accent-dark, #135e96);
+            text-decoration: underline;
+        }
+    }
+
+    .wprm-setting-kitchen-designs-name {
+        font-weight: 600;
+        color: var(--wprm-admin-accent, #2271b1);
+    }
+
+    .wprm-setting-kitchen-designs-note {
+        color: #646970;
+        white-space: nowrap;
+    }
+}

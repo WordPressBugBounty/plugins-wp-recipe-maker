@@ -205,6 +205,18 @@ class WPRM_Rating {
 	}
 
 	/**
+	 * Whether standalone user ratings count towards the recipe average.
+	 *
+	 * @since 20.0.0
+	 * @return bool
+	 */
+	public static function counts_user_ratings() {
+		// During a Premium update new votes are paused, but existing votes still count.
+		$updating_paid = defined( 'WPRMP_VERSION' ) && version_compare( WPRMP_VERSION, WPRM_PREMIUM_VERSION_REQUIRED, '<' );
+		return ( WPRM_Addons::is_active( 'premium' ) || $updating_paid ) && WPRM_Settings::get( 'features_user_ratings' );
+	}
+
+	/**
 	 * Get the ratings for a specific recipe.
 	 *
 	 * @since    2.2.0
@@ -224,13 +236,12 @@ class WPRM_Rating {
 			return $ratings;
 		}
 
-		// Get comment ratings.
-		if ( WPRM_Settings::get( 'features_comment_ratings' ) || ( WPRM_Addons::is_active( 'premium' ) && WPRM_Settings::get( 'features_user_ratings' ) ) ) {
+		$user_ratings_enabled = self::counts_user_ratings();
+		if ( WPRM_Settings::get( 'features_comment_ratings' ) || $user_ratings_enabled ) {
 			if ( WPRM_Migrations::is_migrated_to( 'ratings_db_post_id' ) ) {
 				// Can be comment ratings both to recipe itself and its parent post.
 				$post_ids = array();
 
-				$user_ratings_enabled = WPRM_Addons::is_active( 'premium' ) && WPRM_Settings::get( 'features_user_ratings' );
 				$include_recipe_post_ratings = WPRM_Settings::get( 'post_type_comments' ) || $user_ratings_enabled;
 				if ( 'public' === WPRM_Settings::get( 'post_type_structure' ) && $include_recipe_post_ratings ) {
 					$post_ids[] = $recipe_id;
@@ -257,7 +268,7 @@ class WPRM_Rating {
 		}
 
 		// Get user ratings.
-		if ( WPRM_Addons::is_active( 'premium' ) && WPRM_Settings::get( 'features_user_ratings' ) ) {
+		if ( $user_ratings_enabled ) {
 			$where_recipe = 'recipe_id = ' . intval( $recipe_id );
 			$query_where .= $query_where ? ' OR ' . $where_recipe : $where_recipe;
 		}
@@ -370,6 +381,52 @@ class WPRM_Rating {
 		}
 
 		return $formatted;
+	}
+
+	/**
+	 * Sanitize the details format of the rating shortcode.
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $format Format to sanitize.
+	 * @return   string One of settings, votes, votes-parentheses or average-votes.
+	 */
+	public static function sanitize_details_format( $format ) {
+		$format = is_string( $format ) ? $format : '';
+		return in_array( $format, array( 'votes', 'votes-parentheses', 'average-votes' ), true ) ? $format : 'settings';
+	}
+
+	/**
+	 * Get compact rating details that don't use the rating details settings.
+	 * Without votes the details are empty, so no "0" is shown. Mirrored in user-rating.js.
+	 *
+	 * @since    20.0.0
+	 * @param    array  $rating   Rating to format.
+	 * @param    int    $decimals Number of decimals for the average.
+	 * @param    string $format   votes, votes-parentheses or average-votes.
+	 * @return   string HTML for inside the details container.
+	 */
+	public static function get_compact_formatted_rating( $rating, $decimals, $format ) {
+		$count = is_array( $rating ) && isset( $rating['count'] ) ? intval( $rating['count'] ) : 0;
+
+		if ( 0 >= $count ) {
+			return '';
+		}
+
+		$count_html = '<span class="wprm-recipe-rating-count">' . $count . '</span>';
+		$votes_text = esc_html( _n( 'vote', 'votes', $count, 'wp-recipe-maker' ) );
+
+		switch ( self::sanitize_details_format( $format ) ) {
+			case 'votes-parentheses':
+				return '(' . $count_html . ' ' . $votes_text . ')';
+			case 'average-votes':
+				$average = isset( $rating['average'] ) ? $rating['average'] : 0;
+				$formatted_average = WPRM_Recipe_Parser::format_quantity( $average, $decimals );
+				return '<span class="wprm-recipe-rating-average">' . $formatted_average . '</span> <span class="wprm-recipe-rating-votes">' . $count_html . ' ' . $votes_text . '</span>';
+			case 'votes':
+				return $count_html . ' ' . $votes_text;
+		}
+
+		return '';
 	}
 
 	/**

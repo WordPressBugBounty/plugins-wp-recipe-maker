@@ -76,15 +76,17 @@ class WPRM_Api_Settings {
 	public static function api_update_settings( $request ) {
 		$params = $request->get_params();
 		$settings = isset( $params['settings'] ) ? $params['settings'] : array();
-		return rest_ensure_response(
-			WPRM_Settings::update_settings(
-				$settings,
-				array(
-					'log_change' => true,
-					'source' => 'settings_page',
-				)
+		$result = WPRM_Settings::update_settings(
+			$settings,
+			array(
+				'log_change' => true,
+				'source' => 'settings_page',
 			)
 		);
+
+		// Nothing was saved (another save held the settings too long, or a database error): say so instead of returning the unchanged settings.
+		$error = WPRM_Settings::get_last_update_error();
+		return rest_ensure_response( $error ? $error : $result );
 	}
 }
 

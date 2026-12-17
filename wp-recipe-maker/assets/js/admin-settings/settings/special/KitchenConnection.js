@@ -1,57 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { __wprm } from 'Shared/Translations';
-
-const kitchenEndpoint = `${wprm_admin.endpoints.app}/kitchen`;
-
-const getNonce = () => {
-    if ( 'object' === typeof window.wpApiSettings && window.wpApiSettings.nonce ) {
-        return window.wpApiSettings.nonce;
-    }
-
-    return wprm_admin.api_nonce;
-};
-
-const callKitchen = async (path = '', method = 'GET') => {
-    const headers = {
-        'X-WP-Nonce': getNonce(),
-        'Accept': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-    };
-    const args = {
-        method,
-        headers,
-        credentials: 'same-origin',
-    };
-
-    if ( 'DELETE' === method ) {
-        args.method = 'POST';
-        headers['X-HTTP-Method-Override'] = 'DELETE';
-    }
-
-    const response = await fetch(`${kitchenEndpoint}${path}`, args);
-    let body = {};
-
-    try {
-        body = await response.json();
-    } catch (error) {
-        body = {};
-    }
-
-    if ( ! response.ok ) {
-        const requestError = new Error(body.message || __wprm( 'WPRM Kitchen could not complete the request.' ));
-        requestError.code = body.code || 'wprm_kitchen_unknown_error';
-        throw requestError;
-    }
-
-    return body;
-};
+import { callKitchen } from 'Shared/KitchenConnect';
+import { showRequestFailureDetails } from 'Shared/RequestFailure';
+import { alertDialog, confirmDialog } from 'Shared/DialogRequest';
 
 const KitchenConnection = (props) => {
     const [status, setStatus] = useState(false);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    // The failed request behind the message, for Details: { message, failure }.
+    const [failure, setFailure] = useState(false);
     const completionStarted = useRef(false);
 
     const updateStatus = (data) => {
@@ -63,7 +23,9 @@ const KitchenConnection = (props) => {
     };
 
     const handleError = (error) => {
-        setMessage(error && error.message ? error.message : __wprm( 'WPRM Kitchen could not complete the request.' ));
+        const text = error && error.message ? error.message : __wprm( 'WPRM Kitchen could not complete the request.' );
+        setMessage(text);
+        setFailure(error && error.failure ? { message: text, failure: error.failure } : false);
         setBusy(false);
         setLoading(false);
     };
@@ -90,9 +52,23 @@ const KitchenConnection = (props) => {
         }
     }, [status]);
 
+    // Being finished somewhere else (the connect window's small window): ask again shortly.
+    useEffect(() => {
+        if ( ! status || 'completing' !== status.state ) {
+            return undefined;
+        }
+        const timer = window.setTimeout(() => {
+            callKitchen().then(updateStatus).catch(handleError);
+        }, 1500);
+        return () => window.clearTimeout(timer);
+    }, [status]);
+
     const ensureSettingsSaved = () => {
         if ( props.settingsChanged ) {
-            alert(__wprm( 'Please save or cancel your settings changes before managing the WPRM Kitchen connection.' ));
+            alertDialog( {
+                title: __wprm( 'Save your changes first' ),
+                message: __wprm( 'Please save or cancel your settings changes before managing the WPRM Kitchen connection.' ),
+            } );
             return false;
         }
 
@@ -153,8 +129,13 @@ const KitchenConnection = (props) => {
         }).catch(handleError);
     };
 
-    const disconnect = () => {
-        if ( ! ensureSettingsSaved() || ! confirm(__wprm( 'Disconnect WPRM Kitchen? Its site access will be revoked immediately.' )) ) {
+    const disconnect = async () => {
+        if ( ! ensureSettingsSaved() || ! await confirmDialog( {
+            title: __wprm( 'Disconnect WPRM Kitchen?' ),
+            message: __wprm( 'Its access to this site stops right away.' ),
+            confirmLabel: __wprm( 'Disconnect' ),
+            destructive: true,
+        } ) ) {
             return;
         }
 
@@ -168,24 +149,38 @@ const KitchenConnection = (props) => {
     };
 
     if ( loading ) {
-        return <div className="wprm-setting-kitchen-connection">{ __wprm( 'Loading WPRM Kitchen connection...' ) }</div>;
+        return <div className="wprm-setting-kitchen-connection" role="status">{ __wprm( 'Loading WPRM Kitchen connection...' ) }</div>;
     }
 
     const state = status ? status.state : 'error';
     const error = status && status.error ? status.error.message : '';
 
+    const connection = status && status.connection;
+    const free = status && false === status.premium_active;
+    let notice;
+    if ( 'connected' === state ) {
+        notice = free
+            ? __wprm( 'WPRM Kitchen can add templates to this site. Sharing recipes and analytics requires WP Recipe Maker Premium. Disconnect to revoke access.' )
+            : __wprm( 'This connection grants WPRM Kitchen access to recipes, templates and other supported features, and syncs daily analytics counts per recipe, post and action. Individual events, visitor identifiers, IP addresses and user agents stay in WordPress. Disconnect to revoke access and stop syncing.' );
+    } else {
+        notice = free
+            ? __wprm( 'Connecting lets WPRM Kitchen add its templates to this site. Your recipes and the daily analytics counts per recipe, post and action are only shared with WPRM Kitchen once WP Recipe Maker Premium is active. Individual events, visitor identifiers, IP addresses and user agents stay in WordPress.' )
+            : __wprm( 'Connecting grants WPRM Kitchen access to recipes, templates and other supported features, and syncs daily analytics counts per recipe, post and action. Individual events, visitor identifiers, IP addresses and user agents stay in WordPress.' );
+    }
+
+    const details = failure && failure.message === message ? <button type="button" className="button-link" onClick={() => showRequestFailureDetails(failure.failure)}>{ __wprm( 'Details' ) }</button> : null;
+    const statusError = 'error' === state ? error || message || __wprm( 'The WPRM Kitchen connection could not be completed.' ) : '';
+
     return (
         <div className="wprm-setting-kitchen-connection">
-            <div className={`wprm-setting-kitchen-status wprm-setting-kitchen-status-${state}`}>
+            <div role="status" className={`wprm-setting-kitchen-status wprm-setting-kitchen-status-${state}`}>
                 {
                     'connected' === state
                     ?
                     <React.Fragment>
                         <strong>{ __wprm( 'Connected' ) }</strong>
-                        <span>
-                            {status.connection.workspace_name ? __wprm( 'Workspace: %s' ).replace( /%(?:1\$)?s/g, () => status.connection.workspace_name ) : __wprm( 'WPRM Kitchen workspace connected' )}
-                        </span>
-                        {status.connection.connected_at ? <span>{ __wprm( 'Connected: %s' ).replace( /%(?:1\$)?s/g, () => status.connection.connected_at ) }</span> : null}
+                        {connection && connection.workspace_name ? <span>{ __wprm( 'Workspace: %s' ).replace( /%(?:1\$)?s/g, () => connection.workspace_name ) }</span> : null}
+                        {connection && connection.connected_at ? <span>{ __wprm( 'Since %s' ).replace( /%(?:1\$)?s/g, () => connection.connected_at ) }</span> : null}
                     </React.Fragment>
                     : null
                 }
@@ -203,12 +198,12 @@ const KitchenConnection = (props) => {
                     ?
                     <React.Fragment>
                         <strong>{ __wprm( 'Approval required' ) }</strong>
-                        <span>{ __wprm( 'WPRM Kitchen is requesting access to this site’s recipes, templates and other supported features. Approving also syncs daily aggregate analytics counts to Kitchen.' ) }</span>
+                        <span>{ __wprm( 'WPRM Kitchen is requesting access to this site. Only approve if you started this connection.' ) }</span>
                     </React.Fragment>
                     : null
                 }
                 {
-                    'callback_received' === state
+                    'callback_received' === state || 'completing' === state
                     ?
                     <React.Fragment>
                         <strong>{ __wprm( 'Finishing connection' ) }</strong>
@@ -221,7 +216,7 @@ const KitchenConnection = (props) => {
                     ?
                     <React.Fragment>
                         <strong>{ __wprm( 'Connection error' ) }</strong>
-                        <span>{error || message || __wprm( 'The WPRM Kitchen connection could not be completed.' )}</span>
+                        <span>{statusError} {statusError === message && details}</span>
                     </React.Fragment>
                     : null
                 }
@@ -235,26 +230,12 @@ const KitchenConnection = (props) => {
                     : null
                 }
             </div>
-            {
-                status && false === status.premium_active
-                ?
-                <div className="wprm-setting-kitchen-notice">
-                    { __wprm( 'Connection management is available, but recipe and analytics access requires WP Recipe Maker Premium.' ) }
-                </div>
-                : null
-            }
-            {
-                'connected' !== state
-                ?
-                <div className="wprm-setting-kitchen-notice">
-                    { __wprm( 'Connecting grants WPRM Kitchen access to recipes, templates and other supported features, and syncs daily analytics counts per recipe, post and action. Individual events, visitor identifiers, IP addresses and user agents stay in WordPress.' ) }
-                </div>
-                :
-                <div className="wprm-setting-kitchen-notice">
-                    { __wprm( 'This connection grants WPRM Kitchen access to all supported features. Disconnect to revoke that access and stop syncing.' ) }
-                </div>
-            }
-            {message && message !== error ? <div className="wprm-setting-kitchen-message">{message}</div> : null}
+            <div className="wprm-setting-kitchen-notice">
+                {notice}
+            </div>
+            {message && message !== statusError ? <div role="status" className={`wprm-setting-kitchen-message${details ? ' wprm-setting-kitchen-message-error' : ''}`}>
+                {message} {details}
+            </div> : null}
             <div className="wprm-setting-kitchen-actions">
                 {
                     'disconnected' === state || 'error' === state
@@ -274,7 +255,7 @@ const KitchenConnection = (props) => {
                     'awaiting_approval' === state
                     ?
                     <button className="button button-primary button-compact" disabled={busy} onClick={(event) => { event.preventDefault(); approve(); }}>
-                        {busy ? __wprm( 'Working...' ) : __wprm( 'Approve Connection' )}
+                        {busy ? __wprm( 'Working...' ) : __wprm( 'Approve connection' )}
                     </button>
                     : null
                 }
@@ -288,7 +269,7 @@ const KitchenConnection = (props) => {
                     'connected' === state
                     ?
                     <React.Fragment>
-                        <button className="button button-secondary button-compact" disabled={busy} onClick={(event) => { event.preventDefault(); testConnection(); }}>{ __wprm( 'Test Connection' ) }</button>
+                        <button className="button button-secondary button-compact" disabled={busy} onClick={(event) => { event.preventDefault(); testConnection(); }}>{ __wprm( 'Test connection' ) }</button>
                         <button className="button button-secondary button-compact" disabled={busy} onClick={(event) => { event.preventDefault(); disconnect(); }}>{ __wprm( 'Disconnect' ) }</button>
                     </React.Fragment>
                     : null

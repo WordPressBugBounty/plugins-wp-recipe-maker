@@ -30,13 +30,12 @@ class WPRM_SC_Tip extends WPRM_Template_Shortcode {
 			'style' => array(
 				'default' => WPRM_Tip::DEFAULT_STYLE,
 				'type' => 'dropdown',
-				'options' => array(
-					'left-border-straight' => __( 'Left Border Straight', 'wp-recipe-maker' ),
-					'left-border-rounded' => __( 'Left Border Rounded', 'wp-recipe-maker' ),
-					'filled' => __( 'Filled', 'wp-recipe-maker' ),
-					'outline' => __( 'Outline', 'wp-recipe-maker' ),
-					'banner' => __( 'Banner', 'wp-recipe-maker' ),
-				),
+				'options' => WPRM_Tip::get_style_options(),
+			),
+			'label' => array(
+				'default' => '',
+				'type' => 'text',
+				'help' => __( 'Optional short label above the tip, like "Warning".', 'wp-recipe-maker' ),
 			),
 			'icon' => array(
 				'default' => WPRM_Tip::DEFAULT_ICON,
@@ -129,6 +128,14 @@ class WPRM_SC_Tip extends WPRM_Template_Shortcode {
 
 		$text = WPRM_Shortcode_Helper::sanitize_html( parent::clean_paragraphs( $text ) );
 
+		// The label is percent-encoded, decoded once: "Insert tip" encodes what the shortcode,
+		// kses or the editors could change (WPRM_Tip::decode_label_attribute()).
+		$label = WPRM_Tip::decode_label_attribute( $atts['label'] );
+
+		// The tip's own text color is the one set on the shortcode. The rest (the Notes block's
+		// setting, or the plugin's) is the default, which a Solid tip doesn't use (WPRM_Tip::render).
+		$text_color = array_key_exists( 'text_color', $raw_atts ) ? $atts['text_color'] : '';
+
 		if ( ! $text ) {
 			return apply_filters( parent::get_hook(), '', $atts, $content );
 		}
@@ -155,8 +162,8 @@ class WPRM_SC_Tip extends WPRM_Template_Shortcode {
 				),
 				'accent' => $atts['accent'],
 				'accent_default' => WPRM_Tip::DEFAULT_ACCENT,
-				'text_color' => $atts['text_color'],
-				'text_color_default' => WPRM_Tip::DEFAULT_TEXT_COLOR,
+				'text_color' => $text_color,
+				'text_color_default' => $atts['text_color'],
 				'icon' => $atts['icon'],
 				'icon_default' => WPRM_Tip::DEFAULT_ICON,
 				'icon_default_defined' => isset( $atts['icon'] ),
@@ -169,6 +176,7 @@ class WPRM_SC_Tip extends WPRM_Template_Shortcode {
 					'wprm-recipe-tip-text',
 					'wprm-recipe-instruction-tip-text',
 				),
+				'label' => $label,
 			)
 		);
 

@@ -1,0 +1,100 @@
+// The ten looks of a tip, in one place for everywhere a tip is drawn: the recipe card
+// (_instructions.scss), the preview of the tip style dialog and the tip rows of the recipe
+// editor (admin/modal/recipe), so they can't drift apart.
+//
+// shape() is the tip's borders, background and corners in an accent color; spacing() is
+// the room a style adds inside the tip, or takes away.
+
+@mixin shape( $style, $accent ) {
+    @if $style == left-border-straight {
+        border-left: 5px solid $accent;
+        background: color-mix(in srgb, $accent 9%, transparent);
+        border-radius: 0;
+    } @else if $style == left-border-rounded {
+        border-left: 5px solid $accent;
+        background: color-mix(in srgb, $accent 9%, transparent);
+        border-radius: 4px;
+    } @else if $style == filled {
+        border-radius: 4px;
+        background: color-mix(in srgb, $accent 16%, transparent);
+    } @else if $style == outline {
+        border: 1px solid $accent;
+        border-radius: 4px;
+    } @else if $style == banner {
+        border-top: 2px solid $accent;
+        border-bottom: 2px solid $accent;
+    } @else if $style == plain {
+        // Icon and text, nothing around them.
+        border-radius: 0;
+    } @else if $style == solid {
+        // The accent as background: the text and icon take a color with contrast against it
+        // (WPRM_Tip::get_contrast_color(), getContrastColor() in recipe/tips.js). Printed as
+        // well, or light text would print on white.
+        border-radius: 4px;
+        background: $accent;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    } @else if $style == dashed {
+        border: 2px dashed $accent;
+        border-radius: 4px;
+    } @else if $style == top-bar {
+        border-top: 4px solid $accent;
+        background: color-mix(in srgb, $accent 9%, transparent);
+        border-radius: 0 0 4px 4px;
+    } @else if $style == icon-badge {
+        // The badge around the icon is badge() below.
+        background: color-mix(in srgb, $accent 9%, transparent);
+        border-radius: 6px;
+    } @else {
+        @error "Unknown tip style #{$style}.";
+    }
+}
+
+@mixin spacing( $style ) {
+    @if $style == banner {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    } @else if $style == plain {
+        // No box, so the tip lines up with the text of the steps.
+        padding: 2px 0;
+    }
+}
+
+// The icon of an Icon badge tip: a circle of the accent, the icon in it in the contrast
+// color. An icon that keeps its own colors (a multicolor "-color" icon or an image) gets a
+// white circle with a ring of the accent instead, so its colors stay readable.
+@mixin badge( $accent, $keep-colors: false ) {
+    border-radius: 50%;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+    @if $keep-colors {
+        background: #ffffff;
+        box-shadow: inset 0 0 0 2px $accent;
+    } @else {
+        background: $accent;
+    }
+}
+
+// The label above the tip's text: small, bold, uppercase and spaced, in the accent color,
+// or in the text color on a Solid tip.
+@mixin label( $accent ) {
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: $accent;
+    overflow-wrap: anywhere;
+}
+
+// Right-to-left, a left border is on the right.
+@mixin shape-rtl( $accent ) {
+    border-left: 0;
+    border-right: 5px solid $accent;
+}
+
+$styles: left-border-straight, left-border-rounded, top-bar, filled, solid, outline, dashed, banner, plain, icon-badge;
+
+// The styles that draw the text and icon in the contrast color on the accent.
+$contrast-styles: solid, icon-badge;

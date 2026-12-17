@@ -1,0 +1,19 @@
+// A checkbox or radio beside text that can wrap (Home, the guided start, Help): the box sits on
+// the first line of the text, centred on it, at every width. The line height is fixed so the
+// offset can be worked out; WordPress makes the boxes 1rem, and 1.5625rem on small screens.
+@mixin wprm-tick-row( $line-height: 20px, $gap: 8px ) {
+    display: flex;
+    gap: $gap;
+    align-items: flex-start;
+    line-height: $line-height;
+
+    > input[type="checkbox"],
+    > input[type="radio"] {
+        flex: none;
+        margin: calc( ( #{$line-height} - 1rem ) / 2 ) 0 0;
+
+        @media screen and ( max-width: 782px ) {
+            margin-top: calc( ( #{$line-height} - 1.5625rem ) / 2 );
+        }
+    }
+}

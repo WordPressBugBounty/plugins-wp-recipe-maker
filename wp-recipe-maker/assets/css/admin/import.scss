@@ -1,80 +1,190 @@
 @use 'progress-bar';
 
-.wprm-import-warning {
-	display: flex;
-	gap: 12px;
-	align-items: flex-start;
-	margin-top: 16px;
-	padding: 16px 20px;
-	background: #fef8ee;
-	border: 1px solid #f0c33c;
-	border-radius: 12px;
-	box-sizing: border-box;
-
-	> .dashicons {
-		color: #9d6e00;
-		font-size: 22px;
-		width: 22px;
-		height: 22px;
-		flex-shrink: 0;
-		margin-top: 1px;
-	}
-
-	strong {
-		display: block;
-		margin-bottom: 4px;
-		color: #6e4600;
-	}
-
-	p {
-		margin: 4px 0 0 0;
-		color: #6e4600;
-		font-size: 13px;
-	}
-
-	> div > .button {
-		margin-top: 12px;
-	}
-}
-
 .wprm-import {
+	--import-accent: var(--wprm-admin-accent, #2271b1);
+	--import-border: #dcdcde;
+	--import-muted: #646970;
+	--import-subtle: #f6f7f7;
+	--import-selected: color-mix(in srgb, var(--import-accent) 6%, #fff);
+
+	max-width: 1240px;
+	padding-top: 8px;
+	color: #1e1e1e;
+	font-size: 14px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+
+	h1, h2, h3 {
+		color: inherit;
+		line-height: 1.3;
+		margin: 0;
+		padding: 0;
+		font-weight: 600;
+	}
+	h1 {
+		font-size: 23px;
+		font-weight: 400;
+	}
+	h2, summary { font-size: 15px; font-weight: 600; }
+	h3 { font-size: 14px; }
 	p {
-		max-width: 600px;
+		font-size: inherit;
+		line-height: 1.5;
+		margin: 4px 0 0;
+	}
+	> a:first-child { display: inline-block; margin-bottom: 8px; }
+	.button {
+		flex-shrink: 0;
+		max-width: 100%;
+		white-space: normal;
+	}
+	:focus-visible { outline: 2px solid var(--import-accent); outline-offset: 2px; }
+	.wprm-import-muted, header p, .wprm-import-row p, .wprm-import-hint {
+		color: var(--import-muted);
+	}
+	.wprm-import-guide {
+		display: inline-flex;
+		text-decoration: none;
+		vertical-align: middle;
+		color: var(--import-muted);
+		&:hover { color: var(--import-accent); }
+		.dashicons { width: 16px; height: 16px; font-size: 16px; }
 	}
 
+	.wprm-import-heading, .wprm-import-row, .wprm-import-actions, .wprm-import-bar {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.wprm-import-heading, .wprm-import-row { justify-content: space-between; }
+	.wprm-import-heading, .wprm-import-actions, .wprm-import-bar { flex-wrap: wrap; }
+	> .wprm-import-actions { margin-top: 16px; }
+	.wprm-import-columns, .wprm-import-bulk {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+		align-items: start;
+		margin-top: 16px;
+	}
+	.wprm-import-bulk {
+		grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
+		> .wprm-import-options { grid-column: 2; grid-row: 1; }
+	}
+	.wprm-import-panel {
+		min-width: 0;
+		background: #fff;
+		border: 1px solid var(--import-border);
+		border-radius: 4px;
+		> header { padding: 16px; }
+	}
+	> .wprm-import-panel, .wprm-import-columns .wprm-import-panel + .wprm-import-panel { margin-top: 16px; }
+	.wprm-import-row, .wprm-import-bar { padding: 12px 16px; }
+	.wprm-import-panel > .wprm-import-row, .wprm-import-bar, .wprm-import-settings, .wprm-import-panel > .wprm-import-selection {
+		border-top: 1px solid var(--import-border);
+	}
+	.wprm-import-warning, .wprm-import-error {
+		padding: 12px 16px;
+		display: flex;
+		gap: 12px;
+		background: #fcf9e8;
+		border-left: 4px solid #dba617;
+		.dashicons { color: #996800; }
+	}
 	.wprm-import-error {
-		max-width: 600px;
-		border: 1px solid darkred;
-		background-color: #ff9f9f;
-		padding: 10px;
+		margin-top: 16px;
+		border-color: #d63638;
+		background: #fcf0f1;
 	}
-
+	.wprm-import-settings {
+		padding: 16px;
+		summary { cursor: pointer; }
+		h4 { margin: 12px 0 8px; font-weight: 600; }
+		select {
+			display: block;
+			margin: 4px 0 12px;
+			max-width: 100%;
+			width: 100%;
+		}
+		select + br { display: none; }
+	}
 	.wprm-import-recipes {
 		width: 100%;
-
-		input[type="checkbox"] {
-			vertical-align: top;
+		border-collapse: collapse;
+		text-align: start;
+		th, td {
+			padding: 12px 16px;
+			text-align: start;
+			&:first-child { width: 20px; padding-right: 0; }
 		}
-
-		a {
-			text-decoration: none;
-		}
-
-		.dashicons.dashicons-visibility {
-			font-size: 18px;
-		}
-
-		td {
-			&:nth-child(1) {
-				width: 2%;
-			}
-			&:nth-child(2) {
-				width: 30%;
-			}
+		th { background: var(--import-subtle); font-weight: 600; }
+		td { border-top: 1px solid #f0f0f1; }
+		input { margin: 0; }
+		tbody tr:hover { background: var(--import-subtle); }
+		tr:has(td input:checked) { background: var(--import-selected); }
+		.wprm-import-muted { float: right; font-size: 13px; font-weight: 400; }
+		a + a { margin-left: 8px; }
+		.button-link { text-align: start; font-size: inherit; }
+	}
+	.wprm-import-bar {
+		position: sticky;
+		bottom: 0;
+		background: #fff;
+		&.has-selection { background: var(--import-selected); }
+		.button { margin-left: auto; }
+		.button-link[hidden] { display: none; }
+	}
+	.wprm-import-status {
+		padding: 16px;
+		max-width: 720px;
+		> .button, .wprm-import-actions, #wprm-tools-finished { margin-top: 16px; }
+		#wprm-import-skipped:not(:empty) { margin-top: 8px; color: #6e4e00; }
+	}
+	.wprm-progress-container {
+		box-sizing: border-box;
+		height: 10px;
+		width: calc(100% - 60px);
+		max-width: none;
+		overflow: visible;
+		border: 0;
+		background: var(--import-border);
+		margin: 20px 0;
+	}
+	.wprm-progress-fill {
+		animation: none;
+		background: var(--import-accent);
+		&.wprm-progress-complete { background: #00a32a; }
+	}
+	.wprm-progress-percentage {
+		left: 100%;
+		width: 60px;
+		font-size: 14px;
+		color: #1e1e1e;
+	}
+	@media (max-width: 1040px) {
+		.wprm-import-columns, .wprm-import-bulk {
+			grid-template-columns: minmax(0, 1fr);
+			> .wprm-import-options { grid-column: auto; grid-row: auto; }
 		}
 	}
-
-	#wprm-import-finished {
-		display: none;
+	@media (max-width: 782px) {
+		.wprm-import-hint { display: none; }
+		.wprm-import-recipes {
+			th, td { padding: 12px 8px; }
+			.wprm-import-muted { display: block; float: none; }
+			a + a { display: block; margin-left: 0; }
+		}
+		.wprm-import-row:has(p) { flex-direction: column; align-items: flex-start; }
+		.wprm-import-actions, .wprm-import-bar { gap: 8px; }
+		.wprm-import-actions input[type=search] { flex: 1; min-width: 120px; }
+		.wprm-import-bar .button { width: 100%; }
+		.wprm-import-warning { padding: 12px; gap: 8px; }
 	}
+	input[type=file] { max-width: 100%; }
+	@media (min-width: 783px) {
+		.button { min-height: 32px; padding: 0 12px; line-height: 30px; }
+		input[type=search] { min-height: 32px; height: 32px; }
+	}
+	.wprm-import-recipes input { scroll-margin-block: 100px; }
+	#wprm-import-review { max-height: 60vh; overflow: auto; }
+	.wprm-import-status form { margin-top: 16px; }
 }

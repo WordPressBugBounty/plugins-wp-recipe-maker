@@ -141,3 +141,157 @@
         & > .wprm-align-rows-center { text-align: center; }
     }
 }
+/*
+ * Surface, overlay and visibility options.
+ * Free values are stored as CSS variables in the element's style attribute by the template editor.
+ * Rules that replace existing styling only apply when their variable is present in that attribute,
+ * so existing templates and padding presets are untouched until an option is set.
+ */
+@mixin layout-surface( $element ) {
+    $el: '.wprm-layout-#{$element}';
+    $var: '--wprm-layout-#{$element}';
+
+    #{$el} {
+        // Custom properties inherit, so stop nested elements from picking up their parent's values.
+        #{$var}-border-style: initial;
+        #{$var}-border-color: initial;
+        #{$var}-shadow-color: initial;
+        #{$var}-shadow-x: initial;
+        #{$var}-shadow-y: initial;
+        #{$var}-shadow-blur: initial;
+    }
+
+    // Per-side padding, overriding the padding preset for that side only.
+    @each $side in top, right, bottom, left {
+        #{$el}[style*="#{$var}-padding-#{$side}:"] {
+            padding-#{$side}: var(#{$var}-padding-#{$side});
+        }
+    }
+
+    // Narrow card padding: per-side overrides at or below one recipe card width (size condition classes).
+    // Only sides set on this element apply, so nested elements never pick up a parent's value.
+    @each $bp in 400, 500, 600, 700, 800, 900 {
+        @each $side in top, right, bottom, left {
+            .wprm-recipe.wprm-max-#{$bp} #{$el}.wprm-layout-narrow-max-#{$bp}[style*="#{$var}-narrow-padding-#{$side}:"] {
+                padding-#{$side}: var(#{$var}-narrow-padding-#{$side});
+            }
+        }
+    }
+
+    // Per-side borders sharing a single style and color.
+    @each $side in top, right, bottom, left {
+        #{$el}[style*="#{$var}-border-#{$side}-width:"] {
+            border-#{$side}: var(#{$var}-border-#{$side}-width) var(#{$var}-border-style, solid) var(#{$var}-border-color, currentColor);
+        }
+    }
+
+    #{$el}[style*="#{$var}-radius:"] {
+        border-radius: var(#{$var}-radius);
+    }
+
+    #{$el}.wprm-layout-shadow-soft {
+        box-shadow: var(#{$var}-shadow-x, 0px) var(#{$var}-shadow-y, 4px) var(#{$var}-shadow-blur, 16px) var(#{$var}-shadow-color, rgba(0, 0, 0, 0.15));
+    }
+    #{$el}.wprm-layout-shadow-hard {
+        box-shadow: var(#{$var}-shadow-x, 4px) var(#{$var}-shadow-y, 4px) 0 var(#{$var}-shadow-color, #000000);
+    }
+}
+
+@include layout-surface( container );
+@include layout-surface( column );
+
+.wprm-layout-clip { overflow: hidden; }
+
+// Group rotation (containers only, rotates everything inside).
+.wprm-layout-container[style*="--wprm-layout-container-rotate:"] {
+    transform: rotate(var(--wprm-layout-container-rotate));
+}
+
+// Overlay containers are positioned in a corner of their direct parent.
+$wprm-layout-overlays: '.wprm-layout-overlay-top-left, .wprm-layout-overlay-top-right, .wprm-layout-overlay-bottom-left, .wprm-layout-overlay-bottom-right';
+
+.wprm-recipe,
+.wprm-layout-container,
+.wprm-layout-column {
+    &:has(> :is(#{$wprm-layout-overlays})) {
+        position: relative;
+    }
+}
+
+.wprm-layout-container {
+    --wprm-layout-container-overlay-x: initial;
+    --wprm-layout-container-overlay-y: initial;
+
+    &:is(#{$wprm-layout-overlays}) {
+        position: absolute;
+        z-index: 1;
+        margin: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    &.wprm-layout-overlay-top-left,
+    &.wprm-layout-overlay-top-right { top: var(--wprm-layout-container-overlay-y, 10px); }
+    &.wprm-layout-overlay-bottom-left,
+    &.wprm-layout-overlay-bottom-right { bottom: var(--wprm-layout-container-overlay-y, 10px); }
+    &.wprm-layout-overlay-top-left,
+    &.wprm-layout-overlay-bottom-left { left: var(--wprm-layout-container-overlay-x, 10px); }
+    &.wprm-layout-overlay-top-right,
+    &.wprm-layout-overlay-bottom-right { right: var(--wprm-layout-container-overlay-x, 10px); }
+}
+
+// Content vertical alignment inside a column that is taller than its content (stretched by its column container).
+.wprm-layout-column {
+    &.wprm-column-content-top,
+    &.wprm-column-content-middle,
+    &.wprm-column-content-bottom {
+        display: flex;
+        flex-direction: column;
+    }
+    &.wprm-column-content-top { justify-content: flex-start; }
+    &.wprm-column-content-middle { justify-content: center; }
+    &.wprm-column-content-bottom { justify-content: flex-end; }
+}
+
+/*
+ * Hide when empty.
+ * Empty means no descendant is either media/form content or a non-layout element with child nodes.
+ * Shortcodes that output nothing leave only whitespace and nested layout elements, which are ignored.
+ * Text typed directly inside a layout element (not inside a block) is not detected.
+ * Requires :has() support. Older browsers ignore the rule and keep showing the element.
+ * The editor keeps the selected element (and its parents) visible with .wprm-layout-editor-reveal.
+ */
+$wprm-layout-content: 'img, svg, picture, video, audio, iframe, canvas, object, embed, input, select, textarea, button, meter, progress, [role="img"]';
+$wprm-layout-not-content: '.wprm-layout-container, .wprm-layout-column-container, .wprm-layout-column, :empty, br, wbr, script, style, template, noscript, link, meta';
+$wprm-layout-empty: ':not(:has(#{$wprm-layout-content}, :not(#{$wprm-layout-not-content})))';
+
+.wprm-layout-hide-empty#{$wprm-layout-empty}:not(.wprm-layout-editor-reveal) {
+    display: none;
+}
+
+/*
+ * Recipe card width visibility, using the classes added by assets/js/other/size-conditions.js.
+ * Without those classes (size conditions JS disabled) everything stays visible.
+ */
+@each $bp in 400, 500, 600, 700, 800, 900 {
+    .wprm-recipe.wprm-min-#{$bp} .wprm-layout-show-max-#{$bp}:not(.wprm-layout-editor-reveal),
+    .wprm-recipe.wprm-max-#{$bp} .wprm-layout-show-min-#{$bp}:not(.wprm-layout-editor-reveal) {
+        display: none;
+    }
+}
+
+// Template editor only: show that the selected element is hidden in the actual output.
+.wprm-layout-editor-reveal {
+    &.wprm-layout-hide-empty#{$wprm-layout-empty} {
+        min-height: 20px;
+        outline: 1px dashed #8c8f94;
+        outline-offset: -1px;
+    }
+}
+@each $bp in 400, 500, 600, 700, 800, 900 {
+    .wprm-recipe.wprm-min-#{$bp} .wprm-layout-show-max-#{$bp}.wprm-layout-editor-reveal,
+    .wprm-recipe.wprm-max-#{$bp} .wprm-layout-show-min-#{$bp}.wprm-layout-editor-reveal {
+        opacity: 0.5;
+        outline: 1px dashed #8c8f94;
+        outline-offset: -1px;
+    }
+}

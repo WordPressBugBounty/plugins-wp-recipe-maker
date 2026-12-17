@@ -1,28 +1,25 @@
+import Placeholder from '../shared/Placeholder';
+import { EditActions, EditToolbar } from '../shared/EditControls';
+import TemplateControl from '../shared/TemplateControl';
+import '../../../css/blocks/recipe.scss';
+
 const { __ } = wp.i18n;
 const { registerBlockType } = wp.blocks;
 const {
     Button,
     PanelBody,
-    PanelRow,
-    ToolbarGroup,
-    ToolbarButton,
-    TextControl,
-    SelectControl,
 } = wp.components;
-const { Fragment } = wp.element;
+const { Fragment, useState, useEffect } = wp.element;
 const { select } = wp.data;
 
 // Backwards compatibility.
 let InspectorControls;
-let BlockControls;
 let useBlockProps;
 if ( wp.hasOwnProperty( 'blockEditor' ) ) {
 	InspectorControls = wp.blockEditor.InspectorControls;
-	BlockControls = wp.blockEditor.BlockControls;
 	useBlockProps = wp.blockEditor.useBlockProps;
 } else {
 	InspectorControls = wp.editor.InspectorControls;
-	BlockControls = wp.editor.BlockControls;
 	useBlockProps = wp.blockEditor ? wp.blockEditor.useBlockProps : ( () => ( { className: '' } ) );
 }
 
@@ -33,7 +30,12 @@ if ( wp.hasOwnProperty( 'serverSideRender' ) ) {
     ServerSideRender = wp.components.ServerSideRender;
 }
 
-import '../../../css/blocks/recipe.scss';
+
+// Template/site-editor hosts may not expose a containing post through core/editor.
+const getUsagePostId = () => {
+    const editor = select( 'core/editor' );
+    return editor && 'function' === typeof editor.getCurrentPostId ? editor.getCurrentPostId() : 0;
+};
 
 registerBlockType( 'wp-recipe-maker/recipe', {
     apiVersion: 3,
@@ -74,7 +76,7 @@ registerBlockType( 'wp-recipe-maker/recipe', {
         ]
     },
     edit: (props) => {
-        const { attributes, setAttributes, isSelected } = props;
+        const { attributes, setAttributes } = props;
         const blockProps = useBlockProps();
 
         const modalCallback = ( recipe ) => {
@@ -84,70 +86,71 @@ registerBlockType( 'wp-recipe-maker/recipe', {
             });
         };
 
-        let templateOptions = [
-            { label: __( 'Use default from settings', 'wp-recipe-maker' ), value: '' },
-        ];
-        const templates = wprm_admin.recipe_templates.modern;
-
-        for (let template in templates) {
-            // Don't show Premium templates in list if we're not Premium.
-            if ( ! templates[template].premium || wprm_admin.addons.premium ) {
-                templateOptions.push({
-                    value: template,
-                    label: templates[template].name,
-                });
+        // Whether there is a recipe this person can insert or duplicate (WPRM_Onboarding::has_usable_recipes()),
+        // also after the first one is saved while the editor stays open (Api.recipe.save()).
+        const readHasRecipes = () => ! wprm_admin.onboarding || false !== wprm_admin.onboarding.hasRecipes;
+        const [ hasRecipes, setHasRecipes ] = useState( readHasRecipes );
+        useEffect( () => {
+            if ( hasRecipes ) {
+                return;
             }
-        }
+            const update = () => setHasRecipes( readHasRecipes() );
+            window.addEventListener( 'wprm-has-recipes', update );
+            return () => window.removeEventListener( 'wprm-has-recipes', update );
+        }, [ hasRecipes ] );
+
+        // The recipe editor for a new recipe, named after the post when the site wants that;
+        // startFrom 'paste' opens it on "Paste your recipe".
+        const openCreate = ( startFrom ) => {
+            let args = {
+                saveCallback: modalCallback,
+            };
+            if ( startFrom ) {
+                args.startFrom = startFrom;
+            }
+
+            // Default recipe name to post title.
+            if ( wprm_admin.settings.hasOwnProperty( 'recipe_name_from_post_title' ) && wprm_admin.settings.recipe_name_from_post_title ) {
+                let recipe = JSON.parse( JSON.stringify( wprm_admin_modal.recipe ) );
+                const editor = select( 'core/editor' );
+                if ( editor && editor.getEditedPostAttribute ) {
+                    recipe.name = editor.getEditedPostAttribute( 'title' );
+                }
+
+                args.recipe = recipe;
+            }
+
+            WPRM_Modal.open( 'recipe', args );
+        };
+
+        const openEdit = () => WPRM_Modal.open( 'recipe', {
+            recipeId: attributes.id,
+            usagePostId: getUsagePostId(),
+            saveCallback: modalCallback,
+        } );
+        const openSelect = () => WPRM_Modal.open( 'select', {
+            title: __( 'Insert existing recipe', 'wp-recipe-maker' ),
+            button: __( 'Insert', 'wp-recipe-maker' ),
+            fields: { recipe: {} },
+            insertCallback: ( fields ) => modalCallback( fields.recipe ),
+        } );
+        const editLabel = __( 'Edit recipe', 'wp-recipe-maker' );
 
         return (
             <div { ...blockProps }>{
                 attributes.id
                 ?
                 <Fragment>
-                    <BlockControls>
-                        <ToolbarGroup>
-                            <ToolbarButton
-                                icon="edit"
-                                label={ __( 'Edit Recipe', 'wp-recipe-maker' ) }
-                                onClick={
-                                    () => {
-                                        WPRM_Modal.open( 'recipe', {
-                                            recipeId: attributes.id,
-                                            saveCallback: modalCallback,
-                                        } );
-                                    }
-                                }
-                            />
-                        </ToolbarGroup>
-                    </BlockControls>
+                    <EditToolbar label={ editLabel } onEdit={ openEdit } />
                     <InspectorControls>
-                        <PanelBody title={ __( 'Recipe Details', 'wp-recipe-maker' ) }>
-                            <TextControl
-                                label={ __( 'Recipe ID', 'wp-recipe-maker' ) }
-                                value={ attributes.id }
-                                disabled
-                            />
-                            <SelectControl
-                                label={ __( 'Recipe Template', 'wp-recipe-maker' ) }
+                        <PanelBody title={ __( 'Recipe details', 'wp-recipe-maker' ) }>
+                            <p>{ __( 'Recipe ID', 'wp-recipe-maker' ) } <strong>{ attributes.id }</strong></p>
+                            <TemplateControl
+                                label={ __( 'Recipe template', 'wp-recipe-maker' ) }
                                 value={ attributes.template }
-                                options={ templateOptions }
-                                onChange={ (template) => setAttributes({
-                                    template,
-                                    updated: Date.now(),
-                                }) }
+                                onChange={ ( template ) => setAttributes( { template, updated: Date.now() } ) }
                             />
-                            <PanelRow>
-                                <Button
-                                    variant="secondary"
-                                    onClick={ () => {
-                                        WPRM_Modal.open( 'recipe', {
-                                            recipeId: attributes.id,
-                                            saveCallback: modalCallback,
-                                        } );
-                                    }}>
-                                    { __( 'Edit Recipe', 'wp-recipe-maker' ) }
-                                </Button>
-                            </PanelRow>
+                            <EditActions label={ editLabel } onEdit={ openEdit } onReplace={ openSelect } />
                         </PanelBody>
                     </InspectorControls>
                     <ServerSideRender
@@ -156,50 +159,46 @@ registerBlockType( 'wp-recipe-maker/recipe', {
                     />
                 </Fragment>
                 :
-                <Fragment>
-                    <h2>WPRM { __( 'Recipe', 'wp-recipe-maker' ) }</h2>
-                    <Button
-                        variant="primary"
-                        onClick={ () => {
-                            let args = {
-                                saveCallback: modalCallback,
-                            };
-
-                            // Default recipe name to post title.
-                            if ( wprm_admin.settings.hasOwnProperty( 'recipe_name_from_post_title' ) && wprm_admin.settings.recipe_name_from_post_title ) {
-                                let recipe = JSON.parse( JSON.stringify( wprm_admin_modal.recipe ) );
-                                recipe.name = select('core/editor').getEditedPostAttribute( 'title' );
-
-                                args.recipe = recipe;
-                            }
-
-                            WPRM_Modal.open( 'recipe', args );
-                        }}>
-                        { __( 'Create new Recipe', 'wp-recipe-maker' ) }
-                    </Button> <Button
-                        variant="secondary"
-                        onClick={ () => {
-                            WPRM_Modal.open( 'select', {
-                                title: __( 'Insert existing Recipe', 'wp-recipe-maker' ),
-                                button: __( 'Insert', 'wp-recipe-maker' ),
-                                fields: {
-                                    recipe: {},
-                                },
-                                insertCallback: ( fields ) => {
-                                    modalCallback( fields.recipe );
-                                },
-                            } );
-                        }}>
-                        { __( 'Insert existing Recipe', 'wp-recipe-maker' ) }
-                    </Button> {
+                ! hasRecipes
+                ?
+                <Placeholder
+                    title={ __( 'WPRM Recipe', 'wp-recipe-maker' ) }
+                    description={ __( 'The recipe card for this post: ingredients, instructions, times.', 'wp-recipe-maker' ) }
+                    footer={
+                        wprm_admin.addons.premium
+                        ? __( '"Insert existing recipe" and "Duplicate a recipe" appear here once the site has one.', 'wp-recipe-maker' )
+                        : <Fragment>
+                            { __( '"Insert existing recipe" appears here once the site has one.', 'wp-recipe-maker' ) } <span className="wprm-recipe-block-plan">{ __( '"Duplicate a recipe" comes with Premium', 'wp-recipe-maker' ) }</span>
+                        </Fragment>
+                    }
+                >
+                    <Button variant="primary" onClick={ () => openCreate() }>
+                        { __( 'Create your first recipe', 'wp-recipe-maker' ) }
+                    </Button>
+                    <Button variant="secondary" onClick={ () => openCreate( 'paste' ) }>
+                        { __( 'Paste recipe text', 'wp-recipe-maker' ) }
+                    </Button>
+                </Placeholder>
+                :
+                <Placeholder
+                    title={ __( 'WPRM Recipe', 'wp-recipe-maker' ) }
+                    description={ __( 'Add a recipe card with ingredients, instructions and times.', 'wp-recipe-maker' ) }
+                >
+                    <Button variant="primary" onClick={ () => openCreate() }>
+                        { __( 'Create recipe', 'wp-recipe-maker' ) }
+                    </Button>
+                    <Button variant="secondary" onClick={ openSelect }>
+                        { __( 'Insert existing recipe', 'wp-recipe-maker' ) }
+                    </Button>
+                    {
                         wprm_admin.addons.premium
                         &&
                         <Button
-                            variant="secondary"
+                            variant="tertiary"
                             onClick={ () => {
                                 WPRM_Modal.open( 'select', {
-                                    title: __( 'Create new from existing Recipe', 'wp-recipe-maker' ),
-                                    button: __( 'Clone Recipe', 'wp-recipe-maker' ),
+                                    title: __( 'Duplicate a recipe', 'wp-recipe-maker' ),
+                                    button: __( 'Duplicate', 'wp-recipe-maker' ),
                                     fields: {
                                         recipe: {},
                                     },
@@ -212,10 +211,10 @@ registerBlockType( 'wp-recipe-maker/recipe', {
                                     },
                                 } );
                             }}>
-                            { __( 'Create new from existing Recipe', 'wp-recipe-maker' ) }
+                            { __( 'Duplicate a recipe', 'wp-recipe-maker' ) }
                         </Button>
                     }
-                </Fragment>
+                </Placeholder>
             }</div>
         )
     },

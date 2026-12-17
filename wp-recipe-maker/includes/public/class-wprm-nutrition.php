@@ -61,7 +61,8 @@ class WPRM_Nutrition {
 			$a_order = isset( $a['order'] ) ? floatval( $a['order'] ) : 99999999;
 			$b_order = isset( $b['order'] ) ? floatval( $b['order'] ) : 99999999;
 
-			return $a_order - $b_order;
+			// Not the difference: usort casts it to an integer, so 29.5 and 30 counted as the same order.
+			return $a_order <=> $b_order;
 		} );
 
 		return $nutrition_fields;

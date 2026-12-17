@@ -48,7 +48,13 @@ class WPRM_Admin_Menu_Preview {
 	 * @since    9.2.0
 	 */
 	public static function add_submenu_page() {
-		add_submenu_page( 'wprecipemaker', __( 'Preview', 'wp-recipe-maker' ), __( 'Preview', 'wp-recipe-maker' ), 'manage_options', 'wprm_preview', array( __CLASS__, 'page_template' ) );
+		$hook = add_submenu_page( 'wprecipemaker', __( 'Preview', 'wp-recipe-maker' ), __( 'Preview', 'wp-recipe-maker' ), 'manage_options', 'wprm_preview', array( __CLASS__, 'page_template' ) );
+
+		if ( $hook ) {
+			add_action( 'load-' . $hook, function() {
+				wp_enqueue_style( 'wprm-admin-preview', WPRM_URL . 'templates/admin/menu/preview.css', array( 'wprm-admin' ), WPRM_VERSION );
+			} );
+		}
 	}
 
 	/**
@@ -62,7 +68,7 @@ class WPRM_Admin_Menu_Preview {
 		if ( ! $preview_post_id ) {
 			$preview_post_id = self::set_up_preview();
 
-			update_option( 'wprm_onboarded', time(), 'no' ); // Skip onboarding.
+			// Nothing redirects to an introduction since 20.0.0, so there is nothing to skip here.
 			update_option( 'wprm_plugin_preview_post_id', $preview_post_id, 'no' ); // Don't set up preview again.
 		}
 

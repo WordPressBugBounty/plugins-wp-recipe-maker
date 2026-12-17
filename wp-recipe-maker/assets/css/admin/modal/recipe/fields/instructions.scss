@@ -1,3 +1,5 @@
+@use '../../../../shortcodes/tip-styles';
+
 .wprm-admin-modal-field-instruction-show-name-container {
     display: flex;
     align-items: center;
@@ -23,7 +25,7 @@
     
             .wprm-admin-icon {
                 margin: 0 5px;
-                cursor: move;
+                cursor: grab;
             }
         }
     }
@@ -64,9 +66,10 @@
                 max-width: 126px;
                 margin-right: 2px;
 
+                // As tall as the step text next to it (general/rich-text.scss).
                 p {
-                    margin: 1em 0;
-                    line-height: 1.5;
+                    margin: 8px 0;
+                    line-height: 22px;
                 }
             }
         }
@@ -104,8 +107,9 @@
             justify-content: center;
             color: var(--wprm-admin-tip-accent, #2b6cb0);
             position: absolute;
-            left: 14px;
-            top: 18px;
+            inset-inline-start: 14px;
+            // Level with the first line: 1px border, 8px margin, a 22px line (general/rich-text.scss).
+            top: 12px;
             z-index: 2;
             pointer-events: none;
 
@@ -117,21 +121,115 @@
             }
         }
 
+        // The icon as a shortcut to the tip's style: a 24px target around the same 16px icon.
+        .wprm-admin-modal-field-instruction-tip-style-button {
+            inset-inline-start: 10px;
+            top: 8px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            margin: 0;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background-color 0.15s ease;
+
+            &:hover,
+            &:focus-visible {
+                background: color-mix(in srgb, var(--wprm-admin-tip-accent, #2b6cb0) 12%, transparent);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--wprm-admin-accent, #2271b1);
+                outline-offset: 0;
+            }
+        }
+
+        // The tip's look on the recipe card (shortcodes/_tip-styles.scss), drawn inside its
+        // text field, which keeps its size so the row lines up with the steps in every style.
+        // The field's own border never shows, so the tip looks the same at rest, pointed at,
+        // empty and while typing.
         .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
-            border-left: 4px solid var(--wprm-admin-tip-accent, #2b6cb0);
-            background: #ffffff;
+            isolation: isolate;
             color: var(--wprm-admin-tip-text-color, #000000);
+
+            &,
+            &:focus-within,
+            &:has([data-slate-placeholder]) {
+                border-color: transparent;
+                box-shadow: none;
+            }
+
+            &::before,
+            &::after {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                box-sizing: border-box;
+                pointer-events: none;
+            }
+
+            &::before {
+                inset: 0;
+            }
+
+            // The border of an empty tip and the focus ring while typing go around the text
+            // only, inside the tip and after its icon: the part that is typed in.
+            &::after {
+                inset: 4px;
+                border: 1px solid transparent;
+                border-radius: 4px;
+                transition: border-color 0.1s ease;
+            }
+
+            &:has([data-slate-placeholder])::after {
+                border-color: hsl(0, 0%, 80%);
+            }
+
+            // The ring grows inward, so it stays clear of a banner's or an outline's lines.
+            &:focus-within::after {
+                border-color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+                box-shadow: inset 0 0 0 1px var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+            }
+        }
+
+        @each $style in tip-styles.$styles {
+            &.wprm-admin-modal-field-instruction-tip-style-#{$style} .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text::before {
+                @include tip-styles.shape( $style, var(--wprm-admin-tip-accent, #2b6cb0) );
+            }
+        }
+
+        .rtl &:is(.wprm-admin-modal-field-instruction-tip-style-left-border-straight, .wprm-admin-modal-field-instruction-tip-style-left-border-rounded) .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text::before,
+        [dir="rtl"] &:is(.wprm-admin-modal-field-instruction-tip-style-left-border-straight, .wprm-admin-modal-field-instruction-tip-style-left-border-rounded) .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text::before {
+            @include tip-styles.shape-rtl( var(--wprm-admin-tip-accent, #2b6cb0) );
+        }
+
+        // Without an icon, the text keeps the card's room after a left border (5px + 12px).
+        &:is(.wprm-admin-modal-field-instruction-tip-style-left-border-straight, .wprm-admin-modal-field-instruction-tip-style-left-border-rounded) .wprm-admin-modal-field-instruction-text-editor-container:not(.wprm-admin-modal-field-instruction-text-editor-container-tip-icon) .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
+            padding-inline-start: 16px;
+
+            // Its border starts after the tip's.
+            &::after {
+                inset-inline-start: 10px;
+            }
         }
 
         .wprm-admin-modal-field-instruction-text-editor-container-tip-icon {
             .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
-                padding-left: 38px;
+                padding-inline-start: 40px;
+
+                // After the icon's 24px button, which ends 33px in.
+                &::after {
+                    inset-inline-start: 34px;
+                }
             }
 
             .wprm-admin-modal-field-richtext-legacy {
                 input,
                 textarea {
-                    padding-left: 38px;
+                    padding-inline-start: 38px;
                 }
             }
         }
@@ -142,6 +240,185 @@
                 border-left: 4px solid var(--wprm-admin-tip-accent, #2b6cb0);
                 background: #ffffff;
                 color: var(--wprm-admin-tip-text-color, #000000);
+            }
+        }
+
+        // Solid: the accent is the background, so what sits on it takes the tip's text color,
+        // which reads on it (recipe/tips.js resolveTip()): the caret, the placeholder, the
+        // border of an empty tip, the focus ring and the icon's hover.
+        &.wprm-admin-modal-field-instruction-tip-style-solid {
+            .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
+                caret-color: var(--wprm-admin-tip-text-color, #ffffff);
+
+                span[data-slate-placeholder="true"] {
+                    color: var(--wprm-admin-tip-text-color, #ffffff);
+                    opacity: 0.75 !important;
+                }
+
+                &:has([data-slate-placeholder])::after {
+                    border-color: color-mix(in srgb, var(--wprm-admin-tip-text-color, #ffffff) 60%, transparent);
+                }
+
+                &:focus-within::after {
+                    border-color: var(--wprm-admin-tip-text-color, #ffffff);
+                    box-shadow: inset 0 0 0 1px var(--wprm-admin-tip-text-color, #ffffff);
+                }
+            }
+
+            .wprm-admin-modal-field-instruction-tip-style-button,
+            .wprm-admin-modal-field-instruction-tip-label {
+                &:hover,
+                &:focus-visible {
+                    background: color-mix(in srgb, var(--wprm-admin-tip-text-color, #ffffff) 22%, transparent);
+                }
+
+                &:focus-visible {
+                    outline-color: var(--wprm-admin-tip-text-color, #ffffff);
+                }
+            }
+
+            // A multicolor icon or an image on a light circle.
+            .wprm-admin-modal-field-instruction-text-editor-container-tip-icon-keep-colors .wprm-admin-modal-field-instruction-tip-input-icon {
+                svg,
+                img {
+                    box-sizing: border-box;
+                    padding: 1px;
+                    border-radius: 50%;
+                    background: #ffffff;
+                }
+            }
+
+            .wprm-admin-modal-field-instruction-tip-label {
+                color: var(--wprm-admin-tip-text-color, #ffffff);
+            }
+        }
+
+        // Icon badge: the icon in a circle of the accent, centered on the tip; a multicolor
+        // icon or an image on a white circle with a ring of the accent. Pointed at or focused,
+        // a ring around the badge, as its background is taken.
+        &.wprm-admin-modal-field-instruction-tip-style-icon-badge {
+            .wprm-admin-modal-field-instruction-tip-input-icon,
+            .wprm-admin-modal-field-instruction-tip-style-button {
+                @include tip-styles.badge( var(--wprm-admin-tip-accent, #2b6cb0) );
+                inset-inline-start: 8px;
+                top: calc(50% - 14px);
+                width: 28px;
+                height: 28px;
+            }
+
+            .wprm-admin-modal-field-instruction-tip-style-button {
+                transition: box-shadow 0.15s ease;
+
+                &:hover,
+                &:focus-visible {
+                    background: var(--wprm-admin-tip-accent, #2b6cb0);
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wprm-admin-tip-accent, #2b6cb0) 30%, transparent);
+                }
+
+                &:focus-visible {
+                    outline-offset: 2px;
+                }
+            }
+
+            .wprm-admin-modal-field-instruction-text-editor-container-tip-icon-keep-colors {
+                .wprm-admin-modal-field-instruction-tip-input-icon,
+                .wprm-admin-modal-field-instruction-tip-style-button {
+                    @include tip-styles.badge( var(--wprm-admin-tip-accent, #2b6cb0), true );
+                }
+
+                .wprm-admin-modal-field-instruction-tip-style-button:is(:hover, :focus-visible) {
+                    background: #ffffff;
+                    box-shadow: inset 0 0 0 2px var(--wprm-admin-tip-accent, #2b6cb0), 0 0 0 3px color-mix(in srgb, var(--wprm-admin-tip-accent, #2b6cb0) 30%, transparent);
+                }
+            }
+
+            .wprm-admin-modal-field-instruction-text-editor-container-tip-icon {
+                .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
+                    padding-inline-start: 44px;
+
+                    // After the 28px badge, which ends 36px in.
+                    &::after {
+                        inset-inline-start: 39px;
+                    }
+                }
+            }
+        }
+
+        // A label above the text, as on the recipe card: the field gets a line for it at its
+        // top, inside the tip, and the label and the icon are centered on that line (an icon
+        // badge stays centered on the tip). The border of an empty tip and the focus ring stay
+        // around the text, under the label.
+        .wprm-admin-modal-field-instruction-tip-label {
+            position: absolute;
+            z-index: 2;
+            top: 9px;
+            // Where the text starts; never past the tip's end, 11px before it (an ellipsis then).
+            inset-inline-start: var(--wprm-admin-tip-label-start, 11px);
+            max-width: calc(100% - var(--wprm-admin-tip-label-start, 11px) - 11px);
+            box-sizing: border-box;
+            margin: 0 -4px;
+            padding: 0 4px;
+            border: 0;
+            border-radius: 3px;
+            background: transparent;
+            @include tip-styles.label( var(--wprm-admin-tip-accent, #2b6cb0) );
+            font-size: 10.5px;
+            line-height: 16px;
+            text-align: start;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        button.wprm-admin-modal-field-instruction-tip-label {
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+
+            &:hover,
+            &:focus-visible {
+                background: color-mix(in srgb, var(--wprm-admin-tip-accent, #2b6cb0) 12%, transparent);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--wprm-admin-accent, #2271b1);
+                outline-offset: 0;
+            }
+        }
+
+        &.wprm-admin-modal-field-instruction-tip-has-label {
+            .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text {
+                padding-top: 22px;
+
+                span[data-slate-placeholder="true"] {
+                    top: 22px !important;
+                }
+
+                &::after {
+                    top: 26px;
+                }
+            }
+
+            // Level with the label's line, which is centered 17px from the top.
+            &:not(.wprm-admin-modal-field-instruction-tip-style-icon-badge) {
+                .wprm-admin-modal-field-instruction-tip-input-icon {
+                    top: 9px;
+                }
+
+                .wprm-admin-modal-field-instruction-tip-style-button {
+                    top: 5px;
+                }
+            }
+
+            .wprm-admin-modal-field-instruction-text-editor-container-tip-icon .wprm-admin-modal-field-instruction-tip-label {
+                --wprm-admin-tip-label-start: 41px;
+            }
+
+            &.wprm-admin-modal-field-instruction-tip-style-icon-badge .wprm-admin-modal-field-instruction-text-editor-container-tip-icon .wprm-admin-modal-field-instruction-tip-label {
+                --wprm-admin-tip-label-start: 45px;
+            }
+
+            &:is(.wprm-admin-modal-field-instruction-tip-style-left-border-straight, .wprm-admin-modal-field-instruction-tip-style-left-border-rounded) .wprm-admin-modal-field-instruction-text-editor-container:not(.wprm-admin-modal-field-instruction-text-editor-container-tip-icon) .wprm-admin-modal-field-instruction-tip-label {
+                --wprm-admin-tip-label-start: 17px;
             }
         }
     }
@@ -158,88 +435,12 @@
             margin-right: 5px;
         }
     }
-    .wprm-admin-modal-field-instruction-after-container-ingredient,
     .wprm-admin-modal-field-instruction-after-container-summary {
         flex: 1;
         flex-shrink: 0;
 
         margin-left: 5px;
         margin-right: 5px;
-    }
-    .wprm-admin-modal-field-instruction-after-container-media {
-        margin: 5px;
-        flex-shrink: 0;
-
-        .wprm-admin-modal-field-instruction-after-container-media-icons {
-            margin-left: -5px;
-
-            .wprm-admin-icon {
-                margin-left: 5px;
-            }
-            .wprm-icon-spacer {
-                display: inline-block;
-                width: 16px;
-            }
-        }
-
-        .wprm-admin-modal-field-image-preview,
-        .wprm-admin-modal-field-video-preview {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-
-            img {
-                cursor: pointer;
-                max-width: 75px;
-                height: auto;
-                margin-top: 5px;
-            }
-        }
-
-        textarea {
-            margin-top: 5px;
-            width: auto;
-            font-size: 14px;
-        }
-
-        &.wprm-admin-modal-field-instruction-after-container-tip {
-            .wprm-admin-modal-field-instruction-after-container-media-icons {
-                margin-left: 0;
-            }
-        }
-    }
-}
-
-.wprm-admin-modal-field-instruction-inline-ingredients-container {
-    margin-left: 26px;
-
-    .wprm-admin-modal-field-instruction-inline-ingredients-info {
-        font-style: italic;
-    }
-    .wprm-admin-modal-field-instruction-inline-ingredients-offset {
-        display: none;
-    }
-    .wprm-admin-modal-field-instruction-inline-ingredient {
-        display: block;
-        margin: 4px 0;
-        text-decoration: none;
-
-        &:hover {
-            text-decoration: underline;
-        }
-
-        &.wprm-admin-modal-field-instruction-inline-ingredient-split {
-            padding-left: 20px;
-            color: #646970;
-            font-size: 0.95em;
-        }
-        &.wprm-admin-modal-field-instruction-inline-ingredient-in-other {
-            opacity: 0.5;
-        }
-        &.wprm-admin-modal-field-instruction-inline-ingredient-in-current {
-            opacity: 0.5;
-            color: darkgreen;
-        }
     }
 }
 
@@ -255,15 +456,6 @@
 .wprm-admin-modal-field-instruction-actions {
     margin-left: 26px;
     margin-top: 10px;
-
-    .button {
-        margin-top: 5px;
-        margin-right: 5px;
-    }
-
-    p {
-        font-style: italic;
-    }
 }
 @media screen and (max-width: 640px) {
     .wprm-admin-modal-field-instruction {    
@@ -300,25 +492,10 @@
             flex-direction: row;
             flex-wrap: nowrap;
             align-items: center;
-
-            .wprm-admin-modal-field-instruction-after-container-media {
-                text-align: right;
-
-                .wprm-admin-modal-field-image-preview,
-                .wprm-admin-modal-field-video-preview {
-                    align-items: flex-end;
-                    margin-right: 5px;
-                }
-
-                textarea {
-                    width: 165px;
-                }
-            }
         }
     }
 
     .wprm-admin-modal-field-instruction-after-container {
-        .wprm-admin-modal-field-instruction-after-container-ingredient,
         .wprm-admin-modal-field-instruction-after-container-summary {
             margin-left: 10px;
             margin-right: 0;
@@ -331,23 +508,610 @@
         width: 40%;
         float: right;
     }
+}
 
-    .wprm-admin-modal-field-instruction-container-inline {
-        position: relative;
+// The recipe editor's sheet (docs/plans/20.0.0-recipe-modal.md, section 20, item 23): the
+// step text takes the width, and what a step uses is a line of chips under it.
+.wprm-recipe-editor {
+    --wprm-instruction-line-inset: 37px;
 
-        .wprm-admin-modal-field-instruction-inline-ingredients-offset {
-            display: block;
+    .wprm-admin-modal-field-instruction,
+    .wprm-admin-modal-field-instruction-group {
+        .wprm-admin-modal-field-instruction-main-container {
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
-        .wprm-admin-modal-field-instruction-inline-ingredients-container {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            right: 0;
-            left: 60%;
-            margin-left: 96px;
+        .wprm-admin-modal-field-instruction-after-container {
+            flex: none;
+        }
+    }
 
-            overflow: visible;
+    .wprm-admin-modal-field-instruction {
+        align-items: flex-start;
+
+        .wprm-admin-modal-field-instruction-main-container {
+            align-items: flex-start;
+        }
+
+        // The handle and the row's menu are centred on the step text's first line, a 40px
+        // field (general/rich-text.scss).
+        .wprm-admin-modal-field-instruction-handle {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 40px;
+            cursor: grab;
+
+            .wprm-admin-icon {
+                display: flex;
+            }
+        }
+
+        .wprm-admin-modal-field-instruction-after-container .wprm-admin-modal-field-instruction-after-container-icons {
+            margin-top: 6px;
+        }
+    }
+
+    // Centre the grip's SVG on the group name without the inline icon's baseline offset.
+    .wprm-admin-modal-field-instruction-group .wprm-admin-modal-field-instruction-handle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .wprm-admin-icon {
+            display: flex;
+        }
+    }
+
+    // A group header is one line, and the row centres its menu.
+    .wprm-admin-modal-field-instruction-group .wprm-admin-modal-field-instruction-after-container .wprm-admin-modal-field-instruction-after-container-icons {
+        margin-top: 0;
+    }
+
+    // A group header spans the steps' text and photo tile, so it keeps the tile's 6px gap to
+    // the menu (the gap below) and its right edge lines up with the tile's.
+    .wprm-admin-modal-field-instruction-group .wprm-admin-modal-field-instruction-after-container {
+        margin-left: 6px;
+    }
+
+    // A tip ends where the step text does: empty room in the place of the steps' "+ Ingredient",
+    // "+ Equipment" and photo tile (FieldInstruction.js). On the phone a tip's menu has a line
+    // of its own (recipe/layouts.scss), and the text takes the width.
+    .wprm-admin-modal-field-instruction-tip-spacer {
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    // As wide as the camera button of a step without a photo (32px + 16px, below). A step
+    // with a photo or video has a wider tile, so its text ends a little before a tip's.
+    .wprm-admin-modal-field-instruction-tip-spacer-media {
+        flex: none;
+        width: 48px;
+        height: 32px;
+    }
+
+    &.wprm-recipe-editor-phone .wprm-admin-modal-field-instruction-tip-spacer {
+        display: none;
+    }
+
+    // On the phone the tile has a line of its own, and the menu is centred on the tile
+    // (recipe/layouts.scss).
+    &.wprm-recipe-editor-phone .wprm-admin-modal-field-instruction .wprm-admin-modal-field-instruction-after-container .wprm-admin-modal-field-instruction-after-container-icons {
+        margin-top: 0;
+    }
+
+    // The phone's handle is a 44px touch target, centred on the 40px first line.
+    &.wprm-recipe-editor-phone .wprm-admin-modal-field-instruction .wprm-admin-modal-field-instruction-handle {
+        width: 44px;
+        height: 44px;
+        margin-top: -2px;
+    }
+
+    // Next to the text: the photo or video tile, then the row's menu.
+    .wprm-admin-modal-field-instruction-after-container {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 6px;
+        margin-left: 8px;
+
+        .wprm-admin-modal-field-instruction-after-container-icons {
+            margin: 6px 0 0;
+        }
+    }
+
+    // As tall as the step text on one line, like every one-line field (general/rich-text.scss).
+    .wprm-recipe-editor-step-media {
+        display: flex;
+        align-items: stretch;
+        height: 40px;
+    }
+
+    .wprm-recipe-editor-step-media-icons {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-right: 6px;
+    }
+
+    .wprm-recipe-editor-step-media-tile,
+    .wprm-recipe-editor-step-media-more {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border: 1px dashed #c3c4c7;
+        background: #fff;
+        color: var(--wprm-modal-color-muted, #646970);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--wprm-admin-accent, #2271b1);
+            color: var(--wprm-admin-accent, #2271b1);
+        }
+
+        &:focus-visible {
+            position: relative;
+            outline: 2px solid var(--wprm-admin-accent, #2271b1);
+            outline-offset: 1px;
+        }
+    }
+
+    .wprm-recipe-editor-step-media-tile {
+        position: relative;
+        width: 58px;
+        overflow: hidden;
+        border-right: 0;
+        border-radius: 4px 0 0 4px;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .wprm-recipe-editor-step-media-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        height: 100%;
+        font-size: 11px;
+        line-height: 1.2;
+
+        .wprm-admin-icon {
+            display: flex;
+            opacity: 0.75;
+
+            svg {
+                width: 16px;
+                height: 16px;
+            }
+        }
+    }
+
+    .wprm-recipe-editor-step-media-more {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+    }
+
+    // With a photo or video the tile is a solid frame.
+    .wprm-recipe-editor-step-media-set {
+        .wprm-recipe-editor-step-media-tile,
+        .wprm-recipe-editor-step-media-more {
+            border-style: solid;
+        }
+    }
+
+    .wprm-recipe-editor-step-media-play {
+        position: absolute;
+        right: 3px;
+        bottom: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.7);
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 4px;
+            left: 6px;
+            border: 4px solid transparent;
+            border-right-width: 0;
+            border-left: 6px solid #fff;
+        }
+    }
+
+    .wprm-admin-modal-field-instruction-video-embed textarea {
+        width: 100%;
+        height: 38px;
+        min-height: 38px;
+        margin: 0 0 6px;
+        font-size: 13px;
+        resize: vertical;
+    }
+
+    .wprm-admin-modal-field-instruction-uses {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+        margin: 2px 0 4px 11px;
+        font-size: 12px;
+    }
+
+    .wprm-admin-modal-field-instruction-uses-name {
+        flex: 0 1 240px;
+
+        .wprm-admin-modal-field-richtext {
+            padding: 0 8px;
+
+            p {
+                margin: 5px 0;
+                font-size: 12px;
+                line-height: 16px;
+            }
+        }
+
+        .wprm-admin-modal-field-richtext-singleline span[data-slate-placeholder="true"] {
+            top: 5px !important;
+        }
+    }
+
+    .wprm-admin-modal-field-instruction-uses-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .wprm-admin-modal-field-instruction-uses-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 1px 2px 1px 6px;
+        border: 1px solid transparent;
+        border-radius: 3px;
+        background: #f0f0f1;
+        line-height: 18px;
+
+        button {
+            padding: 0 3px;
+            border: 0;
+            background: none;
+            color: #787c82;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+
+            &:hover,
+            &:focus-visible {
+                color: #b32d2e;
+            }
+        }
+    }
+
+    // Equipment reads as a different kind of thing than an ingredient.
+    .wprm-admin-modal-field-instruction-uses-group-equipment .wprm-admin-modal-field-instruction-uses-chip {
+        border-color: #c3c4c7;
+        background: #fff;
+    }
+
+    // "+ Ingredient" and "+ Equipment" next to the photo tile, centred on the step text's
+    // first line: blue text like a link, with a light background on the one pointed at.
+    .wprm-admin-modal-field-instruction-use-buttons {
+        display: flex;
+        align-items: center;
+        height: 40px;
+    }
+
+    .wprm-admin-modal-field-instruction-uses-add {
+        height: 28px;
+        margin: 0;
+        padding: 0 5px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+        font-size: 12px;
+        line-height: 28px;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible,
+        &[aria-expanded="true"] {
+            background: var(--wprm-modal-color-accent-light, color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 10%, #fff));
+            color: var(--wprm-modal-color-accent-dark, var(--wprm-admin-accent-dark, #135e96));
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+            outline-offset: 1px;
+        }
+    }
+
+    // With a pointer they show only on the step pointed at or worked in. They keep their room
+    // when hidden, so nothing moves as the pointer goes down the steps. Touch screens always
+    // show them.
+    @media (hover: hover) and (pointer: fine) {
+        .wprm-admin-modal-field-instruction-use-buttons {
+            opacity: 0;
+            transition: opacity 0.1s ease;
+        }
+
+        .wprm-admin-modal-field-instruction:is(:hover, :focus-within) .wprm-admin-modal-field-instruction-use-buttons {
+            opacity: 1;
+        }
+    }
+
+    // While a picker is open, its field keeps some distance from the "×" of the chip before it.
+    .wprm-admin-modal-field-instruction-uses-group > :has(+ .wprm-admin-modal-field-instruction-uses-picker) {
+        margin-right: 6px;
+    }
+
+    // An ingredient the text mentions, not linked yet: a chip that isn't there until pressed.
+    .wprm-admin-modal-field-instruction-uses-suggestion {
+        padding: 1px 6px;
+        border: 1px dashed #a7aaad;
+        border-radius: 3px;
+        background: none;
+        color: #50575e;
+        font-size: 12px;
+        line-height: 18px;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            border-style: solid;
+            background: #f0f0f1;
+            color: #1e1e1e;
+        }
+    }
+
+    // The picker, while "+ Ingredient" or "+ Equipment" is in use: a field in the place of
+    // the button, filtering the list "@" opens (writing.scss).
+    .wprm-admin-modal-field-instruction-uses-picker {
+        display: inline-flex;
+
+        input[type="text"] {
+            box-sizing: border-box;
+            width: 160px;
+            min-height: 0;
+            height: 22px;
+            margin: 0;
+            padding: 0 6px;
+            border: 1px solid var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+            border-radius: 3px;
+            box-shadow: 0 0 0 1px var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+            font-size: 12px;
+            line-height: 20px;
+        }
+    }
+
+    .wprm-admin-modal-field-instruction-unused-ingredients {
+        float: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        width: auto;
+        // Lined up with the steps' text: the shared handle plus the field's border and padding.
+        margin: 10px 0 0 37px;
+        padding-left: 0;
+        font-size: 12px;
+        color: var(--wprm-modal-color-muted, #646970);
+
+        .wprm-admin-modal-field-instruction-unused-ingredients-info {
+            font-style: normal;
+        }
+
+        .wprm-admin-modal-field-instruction-unused-ingredients-ingredient {
+            padding: 0 6px;
+            border: 1px dashed #a7aaad;
+            border-radius: 3px;
+            line-height: 18px;
+        }
+    }
+
+    // Focused rows (output/instruction-section-mockups, first tab): numbered steps on a light
+    // line each, whose text reads as text and is edited in place. The field shows its border
+    // on the row pointed at and the input focus ring while typing, the way the modal's other
+    // fields do (WordPress's :focus style for inputs).
+    // Every row has the same room above and below its 40px field, so a field with its border
+    // showing sits evenly between the lines. The hairlines are inset to align with the step
+    // text (handle plus field border and padding), skipping the number/grip gutter.
+    .wprm-admin-modal-field-instruction,
+    .wprm-admin-modal-field-instruction-group {
+        position: relative;
+        margin: 0;
+        padding: 6px 0;
+        border-top: 1px solid transparent;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: -1px;
+            inset-inline-start: var(--wprm-instruction-line-inset, 37px);
+            inset-inline-end: 0;
+            height: 1px;
+            background: var(--wprm-modal-color-border-light, #f0f0f1);
+            pointer-events: none;
+        }
+
+        &[data-wprm-dragging]::before {
+            display: none;
+        }
+    }
+
+    // A later group starts a little apart from the rows before it, under its line, so the line
+    // closes the row before it like any other and the name sits with the rows it heads.
+    .wprm-admin-modal-field-instruction-group:not(:first-child) {
+        padding-top: 22px;
+    }
+
+    // A group name sits close to its first step, as in Ingredients: 5px between their fields
+    // (with the step's 1px transparent line), so two borders that show stay apart and a focus
+    // ring keeps clear. A group at the end of the list keeps its room above the closing line.
+    .wprm-admin-modal-field-instruction-group:has(+ .wprm-admin-modal-field-instruction) {
+        padding-bottom: 0;
+    }
+
+    .wprm-admin-modal-field-instruction-group + .wprm-admin-modal-field-instruction {
+        padding-top: 4px;
+    }
+
+    // The section header's line is the first row's line: no gap under it, as between rows.
+    .wprm-recipe-editor-section-header:has(+ .wprm-admin-modal-fields > .wprm-admin-modal-field-instruction-container:first-child) {
+        margin-bottom: 0;
+    }
+
+    // No line at the top of the list, nor between a group header and its first row; an inset
+    // line closes the list after its last row.
+    .wprm-admin-modal-field-instructions [data-rbd-droppable-id] > :first-child::before,
+    .wprm-admin-modal-field-instruction-group + .wprm-admin-modal-field-instruction::before {
+        display: none;
+    }
+
+    .wprm-admin-modal-field-instructions [data-rbd-droppable-id]:has(> :is(.wprm-admin-modal-field-instruction, .wprm-admin-modal-field-instruction-group)) {
+        position: relative;
+        border-bottom: 1px solid transparent;
+
+        &::after {
+            content: "";
+            position: absolute;
+            bottom: -1px;
+            inset-inline-start: var(--wprm-instruction-line-inset, 37px);
+            inset-inline-end: 0;
+            height: 1px;
+            background: var(--wprm-modal-color-border-light, #f0f0f1);
+            pointer-events: none;
+        }
+    }
+
+    .wprm-admin-modal-field-instruction-number {
+        position: absolute;
+        color: var(--wprm-modal-color-muted, #646970);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        line-height: 22px;
+        user-select: none;
+    }
+
+    // Keep the same draggable target while the number and grip trade places.
+    .wprm-admin-modal-field-instruction-number + .wprm-admin-icon {
+        visibility: hidden;
+    }
+
+    .wprm-admin-modal-field-instruction:is(:hover, :focus-within, [data-wprm-dragging]) {
+        .wprm-admin-modal-field-instruction-number {
+            visibility: hidden;
+        }
+
+        .wprm-admin-modal-field-instruction-number + .wprm-admin-icon {
+            visibility: visible;
+        }
+    }
+
+    .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text,
+    .wprm-admin-modal-field-instruction-group-name-container .wprm-admin-modal-field-richtext {
+        border-color: transparent;
+        transition: border-color 0.1s ease;
+    }
+
+    // An empty step or group header keeps its border, so it reads as a field to type in.
+    .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text:has([data-slate-placeholder]),
+    .wprm-admin-modal-field-instruction-group-name-container .wprm-admin-modal-field-richtext:has([data-slate-placeholder]),
+    .wprm-admin-modal-field-instruction-text-editor-container:has( > .wprm-recipe-editor-split-offer:not( .wprm-recipe-editor-group-offer ) ) > .wprm-admin-modal-field-richtext {
+        border-color: hsl(0, 0%, 80%);
+    }
+
+    // A step or group header pointed at shows its field. A tip doesn't: it is drawn as on the
+    // recipe card, and a border around that would change the look it previews.
+    @media (hover: hover) {
+        .wprm-admin-modal-field-instruction:not(.wprm-admin-modal-field-instruction-tip):hover .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text,
+        .wprm-admin-modal-field-instruction-group:hover .wprm-admin-modal-field-instruction-group-name-container .wprm-admin-modal-field-richtext {
+            border-color: hsl(0, 0%, 80%);
+        }
+    }
+
+    .wprm-admin-modal-field-richtext.wprm-admin-modal-field-instruction-text:focus-within,
+    .wprm-admin-modal-field-instruction-group-name-container .wprm-admin-modal-field-richtext:focus-within {
+        border-color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+        box-shadow: 0 0 0 1px var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+    }
+
+    // Without a photo or video the tile is a small camera button: still one press to add a
+    // photo, with the videos and the rest in its menu.
+    .wprm-recipe-editor-step-media:not(.wprm-recipe-editor-step-media-set) {
+        height: 32px;
+        margin-top: 4px;
+
+        .wprm-recipe-editor-step-media-tile {
+            width: 32px;
+        }
+
+        .wprm-recipe-editor-step-media-more {
+            width: 16px;
+        }
+    }
+
+    // The phone layout reserves a 44px handle before the text.
+    &.wprm-recipe-editor-phone {
+        --wprm-instruction-line-inset: 55px;
+
+        .wprm-admin-modal-field-instruction-use-buttons {
+            margin-left: 6px;
+        }
+
+        .wprm-admin-modal-field-instruction-unused-ingredients,
+        .wprm-admin-modal-field-instruction-actions {
+            margin-left: 55px;
+        }
+    }
+
+    // Under the list, lined up with the steps' text like the summary above: "Add step" first
+    // and a little stronger, then the other ways to add, wrapping onto a next line from the
+    // left. Each link is 28px tall for a pointer; touch screens make them 44px (layouts.scss).
+    .wprm-admin-modal-field-instruction-actions {
+        margin: 10px 0 0 37px;
+        column-gap: var(--wprm-modal-space-4, 16px);
+        row-gap: 0;
+
+        .button-link {
+            min-height: 28px;
+        }
+
+        .wprm-admin-modal-field-instruction-actions-add-step {
+            font-weight: 600;
+        }
+    }
+
+    .wprm-admin-modal-field-instruction-unused-ingredients + .wprm-admin-modal-field-instruction-actions {
+        margin-top: 14px;
+    }
+
+    &.wprm-recipe-editor-phone .wprm-recipe-editor-step-media:not(.wprm-recipe-editor-step-media-set) {
+        height: 40px;
+        margin-top: 0;
+
+        .wprm-recipe-editor-step-media-tile {
+            width: 40px;
+        }
+
+        .wprm-recipe-editor-step-media-more {
+            width: 24px;
         }
     }
 }

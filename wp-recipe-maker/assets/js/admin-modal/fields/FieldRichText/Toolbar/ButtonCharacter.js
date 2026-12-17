@@ -1,8 +1,9 @@
 import React from 'react';
-import { Editor } from 'slate';
 import { useSlate } from 'slate-react'
 
 import Tooltip from 'Shared/Tooltip';
+
+import { insertCharacter } from '../actions';
 
 const ButtonCharacter = (props) => {
 	const editor = useSlate();
@@ -12,7 +13,7 @@ const ButtonCharacter = (props) => {
 			className="wprm-admin-modal-toolbar-button"
 			onMouseDown={ (event) => {
 				event.preventDefault();
-				Editor.insertText( editor, props.character );
+				insertCharacter( editor, props.character );
 			}}
 		>
 			<Tooltip

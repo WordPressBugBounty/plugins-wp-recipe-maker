@@ -1,19 +1,14 @@
 import { createRoot } from 'react-dom/client';
 import React from 'react';
-import { HashRouter } from 'react-router-dom';
-import App from './admin-template/App';
+import Modal from 'react-modal';
 
-import './public/smooth-scroll';
+import App from './template-editor/app/App';
 
-let appContainer = document.getElementById( 'wprm-template' );
+const appContainer = document.getElementById( 'wprm-template' );
 
-if (appContainer) {
-	const root = createRoot(appContainer);
-	root.render(
-		<HashRouter
-			hashType="noslash"
-		>
-			<App/>
-		</HashRouter>
-	);
+if ( appContainer ) {
+	const root = createRoot( appContainer );
+	appContainer.classList.add( 'wprm-te-root' );
+	Modal.setAppElement( appContainer );
+	root.render( <App /> );
 }

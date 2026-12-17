@@ -51,8 +51,9 @@ class WPRM_Fallback_Recipe {
 	 *
 	 * @since    1.0.0
 	 * @param		 mixed $content Content that is being saved.
+	 * @param		 bool  $slashed Whether the content is slashed, like it is while a post is saved.
 	 */
-	public static function replace_shortcode_with_fallback( $content ) {
+	public static function replace_shortcode_with_fallback( $content, $slashed = true ) {
 		$recipe_shortcodes = array();
 		$pattern = get_shortcode_regex( array( 'wprm-recipe' ) );
 
@@ -71,7 +72,8 @@ class WPRM_Fallback_Recipe {
 				unset( $shortcode_options['id'] );
 				$fallback_recipe = self::get_fallback_recipe( $recipe_id, $shortcode_options );
 
-				$content = str_replace( $shortcode, $fallback_recipe, $content );
+				// WordPress removes the slashes of content that is being saved, so the recipe needs them as well.
+				$content = str_replace( $shortcode, $slashed ? wp_slash( $fallback_recipe ) : $fallback_recipe, $content );
 			}
 		}
 

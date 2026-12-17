@@ -43,6 +43,7 @@
     <custom-field action="copy">wprm_servings_advanced</custom-field>
     <custom-field action="translate">wprm_equipment</custom-field>
     <custom-field action="translate">wprm_ingredients</custom-field>
+    <custom-field action="ignore">wprmp_nutrition_calculation</custom-field>
     <custom-field action="translate">wprm_nutrition_serving_size</custom-field>
     <custom-field action="translate">wprm_nutrition_calories</custom-field>
     <custom-field action="translate">wprm_nutrition_carbohydrates</custom-field>
@@ -61,6 +62,7 @@
     <custom-field action="translate">wprm_nutrition_serving_unit</custom-field>
     <custom-field action="translate">wprm_servings</custom-field>
     <custom-field action="translate">wprm_servings_unit</custom-field>
+    <custom-field action="translate">wprm_servings_unit_plural</custom-field>
     <custom-field action="translate">wprm_cost</custom-field>
     <custom-field action="translate">wprm_prep_time</custom-field>
     <custom-field action="translate">wprm_prep_time_zero</custom-field>
@@ -70,6 +72,7 @@
     <custom-field action="translate">wprm_custom_time</custom-field>
     <custom-field action="translate">wprm_custom_time_zero</custom-field>
     <custom-field action="translate">wprm_custom_time_label</custom-field>
+    <custom-field action="translate">wprm_custom_times</custom-field>
     <custom-field action="translate">wprm_instructions</custom-field>
     <custom-field action="translate">wprm_notes</custom-field>
   </custom-fields>

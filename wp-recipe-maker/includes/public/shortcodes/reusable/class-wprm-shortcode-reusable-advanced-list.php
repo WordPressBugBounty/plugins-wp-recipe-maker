@@ -97,6 +97,36 @@ class WPRM_Shortcode_Reusable_Advanced_List {
 					'value' => 'advanced',
 				),
 			),
+			'list_style_font_weight' => array(
+				'name' => 'Font Weight',
+				'default' => 'bold',
+				'type' => 'dropdown',
+				'options' => array(
+					'normal' => 'Normal',
+					'500' => 'Medium',
+					'600' => 'Semi Bold',
+					'bold' => 'Bold',
+				),
+				'dependency' => array(
+					'id' => 'list_style',
+					'value' => 'advanced',
+				),
+			),
+			'list_style_suffix' => array(
+				'name' => 'Number Suffix',
+				'default' => '',
+				'type' => 'dropdown',
+				'options' => array(
+					'' => 'None (1)',
+					'period' => 'Period (1.)',
+					'parenthesis' => 'Parenthesis (1))',
+					'colon' => 'Colon (1:)',
+				),
+				'dependency' => array(
+					'id' => 'list_style',
+					'value' => 'advanced',
+				),
+			),
 		);
 	}
 }

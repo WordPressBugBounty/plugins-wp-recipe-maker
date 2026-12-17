@@ -84,3 +84,47 @@
 		flex-direction: column-reverse;
 	}
 }
+// Optional dividers in the middle of the gap between items. Each divider belongs to the item after it,
+// so there is never one after the last item of a row. One before the first item of a wrapped row is clipped
+// when the row starts at the container edge (left aligned, or space between/around where the items fill the row)
+// and hidden by jump-to-section.js for any alignment.
+.wprm-recipe-jump-to-section-container.wprm-recipe-jump-to-section-dividers {
+	--wprm-jump-to-section-divider-color: #333333;
+	--wprm-jump-to-section-divider-width: 1px;
+	--wprm-jump-to-section-divider-inset: 0px;
+
+	clip-path: inset( -100vh -100vw -100vh calc( ( var(--wprm-jump-to-section-gap) - var(--wprm-jump-to-section-divider-width) ) / -2 ) );
+
+	a.wprm-recipe-jump-to-section {
+		position: relative;
+
+		& + a.wprm-recipe-jump-to-section::before {
+			content: '';
+			position: absolute;
+			top: var(--wprm-jump-to-section-divider-inset);
+			bottom: var(--wprm-jump-to-section-divider-inset);
+			left: calc( ( var(--wprm-jump-to-section-gap) + var(--wprm-jump-to-section-divider-width) ) / -2 );
+			width: var(--wprm-jump-to-section-divider-width);
+			background-color: var(--wprm-jump-to-section-divider-color);
+			pointer-events: none;
+		}
+
+		& + a.wprm-recipe-jump-to-section.wprm-recipe-jump-to-section-row-start::before {
+			content: none;
+		}
+	}
+
+	&.wprm-recipe-jump-to-section-dividers-fill a.wprm-recipe-jump-to-section {
+		flex-grow: 1;
+		justify-content: center;
+	}
+}
+
+.rtl .wprm-recipe-jump-to-section-container.wprm-recipe-jump-to-section-dividers {
+	clip-path: inset( -100vh calc( ( var(--wprm-jump-to-section-gap) - var(--wprm-jump-to-section-divider-width) ) / -2 ) -100vh -100vw );
+
+	a.wprm-recipe-jump-to-section + a.wprm-recipe-jump-to-section::before {
+		left: auto;
+		right: calc( ( var(--wprm-jump-to-section-gap) + var(--wprm-jump-to-section-divider-width) ) / -2 );
+	}
+}

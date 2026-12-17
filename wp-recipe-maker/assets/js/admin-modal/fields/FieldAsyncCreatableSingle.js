@@ -3,7 +3,13 @@ import AsyncCreatableSelect from 'react-select/async-creatable';
 
 import { __wprm } from 'Shared/Translations';
 
+import FieldLabelContext from './FieldLabelContext';
+import SelectMenuContext from './SelectMenuContext';
+
 export default class FieldAsyncCreatableSingle extends Component {
+    // In a dialog: a menu that can leave the scrolling body and closes on the first Escape.
+    static contextType = SelectMenuContext;
+
     normalizeOptions( options = [] ) {
         const normalized = [];
         const seen = {};
@@ -66,40 +72,46 @@ export default class FieldAsyncCreatableSingle extends Component {
         const defaultOptions = this.normalizeOptions( this.props.defaultOptions );
 
         return (
-            <AsyncCreatableSelect
-                defaultOptions={ defaultOptions }
-                loadOptions={ this.loadOptions.bind( this ) }
-                value={ this.getSelectedOption() }
-                isClearable
-                placeholder={ this.props.placeholder ? this.props.placeholder : __wprm( 'Select from list or type to create...' ) }
-                onChange={ ( option ) => {
-                    let value = '';
+            <FieldLabelContext.Consumer>
+                { ( labelId ) => (
+                    <AsyncCreatableSelect
+                        aria-labelledby={ labelId || undefined }
+                        defaultOptions={ defaultOptions }
+                        loadOptions={ this.loadOptions.bind( this ) }
+                        value={ this.getSelectedOption() }
+                        isClearable
+                        placeholder={ this.props.placeholder ? this.props.placeholder : __wprm( 'Select from list or type to create...' ) }
+                        onChange={ ( option ) => {
+                            let value = '';
 
-                    if ( option ) {
-                        value = option.hasOwnProperty( '__isNew__' ) && option.__isNew__ ? option.label : option.value;
-                        value = `${ value }`.trim();
-                    }
+                            if ( option ) {
+                                value = option.hasOwnProperty( '__isNew__' ) && option.__isNew__ ? option.label : option.value;
+                                value = `${ value }`.trim();
+                            }
 
-                    this.props.onChange( value );
-                }}
-                styles={{
-                    placeholder: (provided) => ({
-                        ...provided,
-                        color: '#444',
-                        opacity: '0.333',
-                    }),
-                    control: (provided) => ({
-                        ...provided,
-                        backgroundColor: 'white',
-                    }),
-                    container: (provided) => ({
-                        ...provided,
-                        width: '100%',
-                        maxWidth: this.props.width ? this.props.width : '100%',
-                    }),
-                }}
-                { ...customProps }
-            />
+                            this.props.onChange( value );
+                        }}
+                        styles={{
+                            placeholder: (provided) => ({
+                                ...provided,
+                                color: '#444',
+                                opacity: '0.333',
+                            }),
+                            control: (provided) => ({
+                                ...provided,
+                                backgroundColor: 'white',
+                            }),
+                            container: (provided) => ({
+                                ...provided,
+                                width: '100%',
+                                maxWidth: this.props.width ? this.props.width : '100%',
+                            }),
+                        }}
+                        { ...customProps }
+                        { ...this.context }
+                    />
+                ) }
+            </FieldLabelContext.Consumer>
         );
     }
 }

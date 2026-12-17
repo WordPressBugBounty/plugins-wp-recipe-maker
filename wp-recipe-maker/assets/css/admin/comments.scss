@@ -1,50 +1,149 @@
 .comments th#wprm_rating,
 .comments td.wprm_rating {
-    width: 130px;
+	width: 140px;
 }
 
 .column-wprm_rating {
-	.comment-form-wprm-rating {
-		margin: 0;
-	}
-
-	.wprm-rating-change-save {
+	.button.wprm-rating-change-save {
 		display: none;
+		margin-top: 8px;
+		padding-inline: 5px;
+		max-width: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 }
 
 .comments th#wprm_review,
 .comments td.wprm_review {
-    width: 150px;
+	width: 150px;
 }
 
 .column-wprm_review {
 	.wprm-comment-review-status-na {
-		opacity: 0.3;
+		color: #646970;
 	}
-	.wprm-comment-review-status-featured {
-		color: darkgreen;
-		font-weight: bold;
-	}
+
+	.wprm-comment-review-status-featured,
 	.wprm-comment-review-status-excluded {
-		color: darkred;
-		font-weight: bold;
+		display: inline-block;
+		padding: 2px 8px;
+		border-radius: 4px;
+		font-weight: 600;
+	}
+
+	.wprm-comment-review-status-featured {
+		background: #edfaef;
+		color: #116329;
+	}
+
+	.wprm-comment-review-status-excluded {
+		background: #fcf0f1;
+		color: #b32d2e;
 	}
 }
 
-.wp-admin {
-	// Prevent huge stars in backend.
-	fieldset.wprm-comment-ratings-container input[type=radio] {
-		max-width: 16px;
-		max-height: 16px;
-	}
-	fieldset.wprm-comment-ratings-container span {
-		max-width: 80px;
-		max-height: 16px;
+#wprm-comment-rating,
+#wprm-comment-moderation {
+	border-radius: 4px;
+
+	.hndle {
+		color: #1e1e1e;
+		font-size: 15px;
+		font-weight: 600;
 	}
 
-	// Make empty stars faded.
-	fieldset.wprm-comment-ratings-container legend + input + span svg {
-		opacity: 0.3;
+	.inside {
+		margin: 0;
+		padding: 16px;
+		color: #1e1e1e;
+		font-size: 14px;
+	}
+}
+
+#wprm-comment-rating:not(.closed) .inside {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+
+	label[for="wprm-comment-review"] {
+		font-weight: 600;
+	}
+
+	select {
+		max-width: 100%;
+	}
+
+	@media screen and (max-width: 782px) {
+		align-items: stretch;
+		flex-direction: column;
+	}
+}
+
+// The public widget layers five stars over six radios (including no rating).
+// Keep the hit areas and artwork aligned regardless of the public star size.
+.column-wprm_rating,
+#wprm-comment-rating {
+	--wprm-admin-star-size: 18px;
+
+	.comment-form-wprm-rating {
+		display: flex;
+		align-items: center;
+		margin: 0;
+		line-height: 1;
+	}
+
+	// Keep inline text baselines out of the star artwork and its wrappers.
+	.wprm-rating-stars,
+	fieldset.wprm-comment-ratings-container,
+	fieldset.wprm-comment-ratings-container svg {
+		display: block;
+	}
+
+	fieldset.wprm-comment-ratings-container {
+		--comment-rating-star-color: #343434;
+
+		&:focus-within {
+			outline: 2px solid #50575e;
+			outline-offset: 3px;
+			border-radius: 2px;
+		}
+
+		input[type=radio] {
+			min-width: var(--wprm-admin-star-size);
+			max-width: var(--wprm-admin-star-size);
+			min-height: var(--wprm-admin-star-size);
+			max-height: var(--wprm-admin-star-size);
+		}
+
+		input[value="0"] {
+			position: absolute;
+			inset-inline-end: 100%;
+		}
+
+		span {
+			min-width: 100%;
+			max-width: 100%;
+			min-height: 100%;
+			max-height: 100%;
+		}
+
+		// WebKit resolves 100% against the public inline height before clamping it.
+		span svg {
+			height: var(--wprm-admin-star-size) !important;
+		}
+
+		input[value="0"] + span svg {
+			opacity: 0.6;
+		}
+	}
+}
+
+#wprm-comment-rating {
+	--wprm-admin-star-size: 24px;
+
+	.comment-form-wprm-rating {
+		margin-inline-end: 12px;
 	}
 }

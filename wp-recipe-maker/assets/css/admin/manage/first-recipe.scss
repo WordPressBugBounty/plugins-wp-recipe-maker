@@ -1,0 +1,25 @@
+// The three ways in on the empty Manage page (FirstRecipeEmptyState.js). Its own file: the rest of
+// the Manage page is rebuilt elsewhere.
+.wprm-admin-manage-first-recipe-ways {
+    // One column as wide as the longest button, so the three buttons have the same width.
+    display: grid;
+    justify-content: start;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 0;
+    }
+
+    .button {
+        box-sizing: border-box;
+        width: 100%;
+        text-align: left;
+    }
+}
+
+.wprm-admin-manage-first-recipe .wprm-admin-manage-first-recipe-content .wprm-admin-manage-first-recipe-import {
+    margin: 24px 0 0;
+}

@@ -47,12 +47,11 @@ class WPRM_Reports_Recipe_Interactions {
 		$report_finished = isset( $_GET['wprm_report_finished'] ) ? (bool) sanitize_key( $_GET['wprm_report_finished'] ) : false;
 
 		if ( $report_finished ) {
-			$data = WPRM_Reports_Manager::get_data();
-
-			wp_localize_script( 'wprm-admin', 'wprm_reports_data', $data );
+			$rows = WPRM_Reports_Manager::results( 'interactions' );
+			if ( false !== $rows ) {
+				wp_localize_script( 'wprm-admin', 'wprm_reports_data', $rows );
+			}
 		} else {
-			WPRM_Reports_Manager::clear_data();
-
 			$args = array(
 				'post_type' => WPRM_POST_TYPE,
 				'post_status' => 'all',
@@ -62,9 +61,11 @@ class WPRM_Reports_Recipe_Interactions {
 	
 			$posts = get_posts( $args );
 	
+			$run = WPRM_Reports_Manager::start_report( 'interactions', count( $posts ) );
+
 			// Only when debugging.
 			if ( WPRM_Reports_Manager::$debugging ) {
-				$result = self::report_recipe_interactions( $posts ); // Input var okay.
+				$result = self::report_recipe_interactions( $posts, $run ); // Input var okay.
 				WPRM_Debug::log( $result );
 				die();
 			}
@@ -73,7 +74,7 @@ class WPRM_Reports_Recipe_Interactions {
 			wp_localize_script( 'wprm-admin', 'wprm_reports', array(
 				'action' => 'report_recipe_interactions',
 				'posts' => $posts,
-				'args' => array(),
+				'args' => array( 'run' => $run['id'] ),
 			));
 		}
 
@@ -90,6 +91,11 @@ class WPRM_Reports_Recipe_Interactions {
 			if ( current_user_can( WPRM_Settings::get( 'features_reports_access' ) ) ) {
 				$posts = isset( $_POST['posts'] ) ? json_decode( wp_unslash( $_POST['posts'] ) ) : array(); // Input var okay.
 
+				$run = WPRM_Reports_Manager::current_report( 'interactions' );
+				if ( ! is_array( $posts ) || ! $run || ! isset( $_POST['args']['run'] ) || $run['id'] !== $_POST['args']['run'] ) {
+					wp_send_json_error();
+				}
+
 				$posts_left = array();
 				$posts_processed = array();
 
@@ -97,12 +103,10 @@ class WPRM_Reports_Recipe_Interactions {
 					$posts_left = $posts;
 					$posts_processed = array_map( 'intval', array_splice( $posts_left, 0, 10 ) );
 
-					$result = self::report_recipe_interactions( $posts_processed );
+					$result = self::report_recipe_interactions( $posts_processed, $run );
 
 					if ( is_wp_error( $result ) ) {
-						wp_send_json_error( array(
-							'redirect' => add_query_arg( array( 'sub' => 'advanced' ), admin_url( 'admin.php?page=wprm_reports' ) ),
-						) );
+						wp_send_json_error();
 					}
 				}
 
@@ -120,96 +124,62 @@ class WPRM_Reports_Recipe_Interactions {
 	 * Generate the report.
 	 *
 	 * @since	9.5.0
+	 * @param   array $run Report generation and cutoff.
 	 * @param	array $posts IDs of posts to search.
 	 */
-	public static function report_recipe_interactions( $posts ) {
+	public static function report_recipe_interactions( $posts, $run ) {
+		global $wpdb;
+		$table = WPRM_Analytics_Database::get_table_name();
+		$until = wp_date( 'Y-m-d H:i:s', $run['time'] );
+		$ranges = array( 'lifetime' => array( '1970-01-01', $until ) );
+		foreach ( WPRM_Reports_Manager::periods( $run['time'] ) as $key => $period ) {
+			$start = $period['start']->format( 'Y-m-d' );
+			$ranges[ $key ] = array( $start, $until );
+			$ranges[ 'previous_' . $key ] = array( $period['previous']->format( 'Y-m-d' ), $period['start']->modify( '-1 second' )->format( 'Y-m-d H:i:s' ) );
+		}
+
 		foreach ( $posts as $recipe_id ) {
-			$recipe_id = intval( $recipe_id );
 			$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
-
-			if ( $recipe ) {
-				$data = array(
-					'recipe_id' => $recipe_id,
-					'recipe_name' => $recipe->name(),
-					'recipe_permalink' => $recipe->permalink( true ),
-					'recipe_date' => $recipe->date(),
-				);
-
-				// Days between now and recipe creation.
-				$days_since_creation = ceil( ( time() - strtotime( $recipe->date() ) ) / ( 60 * 60 * 24 ) );
-				$days_since_creation = max( 1, $days_since_creation );
-				$data['days_since_creation'] = $days_since_creation;
-
-				// Query analytics database.
-				global $wpdb;
-				$table_name = WPRM_Analytics_Database::get_table_name();
-
-				$timeframes = array(
-					'lifetime' => '1970-01-01 00:00:00',
-					'365_days' => date( 'Y-m-d H:i:s', strtotime( '-365 days' ) ),
-					'31_days' => date( 'Y-m-d H:i:s', strtotime( '-31 days' ) ),
-					'7_days' => date( 'Y-m-d H:i:s', strtotime( '-7 days' ) ),
-				);
-
-				foreach ( $timeframes as $timeframe => $start ) {
-					$actions = $wpdb->get_results( $wpdb->prepare(
-						"SELECT
-							count(*) as total,
-							count(distinct visitor_id) as total_unique
-						FROM `%1s`
-						WHERE
-							created_at >= %s
-							AND recipe_id = %d",
-						array(
-							$table_name,
-							$start,
-							$recipe_id
-						)
-					) );
-
-					// Count totals.
-					$data[ 'total_' . $timeframe ] = $actions ? array_sum( array_map( function( $action ) {
-						return intval( $action->total );
-					}, $actions ) ) : 0;
-					$data[ 'unique_' . $timeframe ] = $actions ? array_sum( array_map( function( $action ) {
-						return intval( $action->total_unique );
-					}, $actions ) ) : 0;
-
-					$actions = $wpdb->get_results( $wpdb->prepare(
-						"SELECT
-							count(*) as total,
-							count(distinct visitor_id) as total_unique
-						FROM `%1s`
-						WHERE
-							created_at >= %s
-							AND recipe_id = %d
-							AND type = 'print'",
-						array(
-							$table_name,
-							$start,
-							$recipe_id
-						)
-					) );
-
-					// Count totals.
-					$data[ 'print_' . $timeframe ] = $actions ? array_sum( array_map( function( $action ) {
-						return intval( $action->total );
-					}, $actions ) ) : 0;
-					$data[ 'print_unique_' . $timeframe ] = $actions ? array_sum( array_map( function( $action ) {
-						return intval( $action->total_unique );
-					}, $actions ) ) : 0;
-					
-				}
-
-				// Daily average since creation.
-				$data['total_daily'] = $data['total_lifetime'] / $days_since_creation;
-				$data['unique_daily'] = $data['unique_lifetime'] / $days_since_creation;
-				$data['print_daily'] = $data['print_lifetime'] / $days_since_creation;
-				$data['print_unique_daily'] = $data['print_unique_lifetime'] / $days_since_creation;
-
-				// Store in reports database.
-				WPRM_Reports_Manager::save_data( $recipe_id, $data );
+			if ( ! $recipe ) {
+				// Count the processed row, without exposing inaccessible recipe data.
+				WPRM_Reports_Manager::save_data( $recipe_id, array( 'run' => $run['id'] ) );
+				continue;
 			}
+
+			$data = array(
+				'run' => $run['id'],
+				'recipe_id' => $recipe_id,
+				'recipe_name' => $recipe->name(),
+				'recipe_permalink' => $recipe->permalink( true ),
+				'recipe_date' => $recipe->date(),
+				'editable' => current_user_can( 'edit_post', $recipe_id ),
+			);
+
+			// Count distinct visitors across the entire range, never by summing days.
+			foreach ( $ranges as $key => $range ) {
+				$counts = $wpdb->get_row( $wpdb->prepare(
+					"SELECT COUNT(*) AS total,
+						COUNT(DISTINCT NULLIF(visitor_id, '')) AS visitors,
+						COUNT(CASE WHEN type = 'print' THEN 1 END) AS prints,
+						COUNT(DISTINCT CASE WHEN type = 'print' THEN NULLIF(visitor_id, '') END) AS printers
+					FROM `$table` WHERE recipe_id = %d AND created_at BETWEEN %s AND %s",
+					$recipe_id, $range[0], $range[1]
+				) );
+				if ( ! $counts ) {
+					return new WP_Error( 'report_query_failed' );
+				}
+				$data[ 'total_' . $key ] = (int) $counts->total;
+				$data[ 'unique_' . $key ] = (int) $counts->visitors;
+				$data[ 'print_' . $key ] = (int) $counts->prints;
+				$data[ 'print_unique_' . $key ] = (int) $counts->printers;
+			}
+
+			$created = get_post_timestamp( $recipe_id );
+			$days = max( 1, ceil( ( $run['time'] - $created ) / DAY_IN_SECONDS ) );
+			foreach ( array( 'total', 'unique', 'print', 'print_unique' ) as $metric ) {
+				$data[ $metric . '_daily' ] = $data[ $metric . '_lifetime' ] / $days;
+			}
+			WPRM_Reports_Manager::save_data( $recipe_id, $data );
 		}
 	}
 }

@@ -1,9 +1,19 @@
-import React from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import Select from 'react-select';
 
+import { getKitchenDesignsOption, isKitchenDesignsOption, openKitchenDesigns, filterWithKitchenDesigns, kitchenDesignsStyles, KitchenDesignsOption, KitchenDesignsMenuList } from './KitchenDesignsOption';
 
-const SettingDropdownTemplateModern = (props) => {
+const kitchenComponents = { Option: KitchenDesignsOption, MenuList: KitchenDesignsMenuList };
+
+
+/**
+ * Options of a template dropdown: all of them, and grouped the way the dropdown lists them.
+ *
+ * @param {object} setting Setting the dropdown is for.
+ * @return {object} All options, the grouped options and whether they end with the Kitchen row.
+ */
+const getTemplateOptions = (setting) => {
     const templates = wprm_admin.recipe_templates.modern;
     let allSettings = [];
     let templateGroups = {
@@ -57,13 +67,13 @@ const SettingDropdownTemplateModern = (props) => {
     };
 
     // Optional General Options.
-    if ( props.setting.hasOwnProperty( 'options' ) ) {
+    if ( setting.hasOwnProperty( 'options' ) ) {
         let generalOptions = [];
 
-        for (let option in props.setting.options) {
+        for (let option in setting.options) {
             let generalOption = {
                 value: option,
-                label: props.setting.options[option],
+                label: setting.options[option],
             };
 
             generalOptions.push(generalOption);
@@ -78,7 +88,7 @@ const SettingDropdownTemplateModern = (props) => {
 
     // Put in groups for dropdown.
     let selectOptions = [];
-    const priority = props.setting.hasOwnProperty( 'priority' ) && props.setting.priority && dropdownGroups.hasOwnProperty( props.setting.priority )? props.setting.priority : false;
+    const priority = setting.hasOwnProperty( 'priority' ) && setting.priority && dropdownGroups.hasOwnProperty( setting.priority )? setting.priority : false;
 
     // First put priority templates.
     if ( priority ) {
@@ -92,13 +102,66 @@ const SettingDropdownTemplateModern = (props) => {
         }
     });
 
+    // Closing row with more designs in WPRM Kitchen, for the dropdowns that ask for it.
+    const kitchenOption = getKitchenDesignsOption( setting );
+
+    if ( kitchenOption ) {
+        selectOptions.push( kitchenOption );
+    }
+
+    return { allSettings, selectOptions, hasKitchenOption: !! kitchenOption };
+}
+
+const SettingDropdownTemplateModern = (props) => {
+    // Whether the closing Kitchen row is the focused option.
+    const [ kitchenFocused, setKitchenFocused ] = useState( false );
+
+    // Built once per setting: react-select goes back to its first option whenever it gets new option or value objects.
+    const { allSettings, selectOptions, hasKitchenOption } = useMemo( () => getTemplateOptions( props.setting ), [ props.setting ] );
+    const value = useMemo( () => allSettings.filter( ( option ) => option.value === props.value ), [ allSettings, props.value ] );
+
+    // react-select words its instructions for screen readers while it moves to an option, before it knows whether that
+    // is the Kitchen row: say again what Tab does. Reaches into react-select 3, and is skipped when that changes.
+    const selectRef = useRef( null );
+
+    useLayoutEffect( () => {
+        const select = selectRef.current ? selectRef.current.select : null;
+
+        if ( hasKitchenOption && select && select.props && select.props.menuIsOpen && 'function' === typeof select.announceAriaLiveContext ) {
+            select.announceAriaLiveContext( { event: 'menu', context: { tabSelectsValue: ! kitchenFocused } } );
+        }
+    }, [ hasKitchenOption, kitchenFocused ] );
+
+    let kitchenProps = {};
+
+    if ( hasKitchenOption ) {
+        kitchenProps = {
+            components: kitchenComponents,
+            styles: kitchenDesignsStyles,
+            filterOption: filterWithKitchenDesigns,
+            onKitchenDesignsFocus: setKitchenFocused,
+            // Tab chooses the focused template, as in every dropdown, but only moves on from the Kitchen row.
+            tabSelectsValue: ! kitchenFocused,
+        };
+    }
+
     return (
         <Select
+            ref={selectRef}
             className="wprm-setting-input"
-            value={allSettings.filter(({value}) => value === props.value)}
-            onChange={(option) => props.onValueChange(option.value)}
+            classNamePrefix="wprm-sp-rs"
+            value={value}
+            onChange={(option) => {
+                if ( isKitchenDesignsOption( option ) ) {
+                    // Opens Kitchen without changing the setting.
+                    openKitchenDesigns( option );
+                } else {
+                    props.onValueChange(option.value);
+                }
+            }}
             options={selectOptions}
             clearable={false}
+            { ...kitchenProps }
         />
     );
 }

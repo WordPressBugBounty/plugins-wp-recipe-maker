@@ -1,0 +1,30 @@
+// "Restore from backup" (shell/RestoreBackupDialog.js), an editor dialog (dialog.scss). The
+// label and field read like Paste list's (paste-list.scss); the field's size, border and focus
+// ring are every modal field's (general/fields.scss). Built on the editor's tokens (shell.scss).
+.wprm-recipe-editor .wprm-restore-backup-label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--wprm-modal-color-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+// Over the wp-admin style replicas for public pages and Elementor (_public.scss,
+// _elementor.scss), which set every textarea's font.
+.wprm-admin-modal .wprm-recipe-editor textarea.wprm-restore-backup-text {
+    display: block;
+    min-height: 96px;
+    resize: vertical;
+    font-family: monospace;
+}
+
+// 16px so iOS doesn't zoom in on focus (layouts.scss), also where those replicas set 14px.
+.wprm-admin-modal .wprm-recipe-editor-phone textarea.wprm-restore-backup-text {
+    font-size: 16px;
+}
+
+.wprm-restore-backup-problem {
+    margin: var(--wprm-modal-space-3) 0 0;
+    color: #b32d2e;
+}

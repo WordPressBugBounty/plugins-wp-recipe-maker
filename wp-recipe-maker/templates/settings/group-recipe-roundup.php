@@ -118,13 +118,25 @@ $recipe_roundup = array(
 			),
 		),
 		array(
-			'name' => __( 'Microlink API', 'wp-recipe-maker' ),
-			'description' => __( 'A third party API is used to automatically retrieve the title, summary and image of an external site. Their free plan includes a limited number of requests per day. When adding lots of roundup items within 24 hours you might hit this limit and temporarily not see the fields filled in automatically anymore.', 'wp-recipe-maker' ),
+			'name' => __( 'External Recipe Details', 'wp-recipe-maker' ),
+			'description' => __( 'Automatic first loads details directly from the website, without using an API quota. If no details are found, the URL is sent to Microlink. Self-hosted results can differ from Microlink, including when you already have an API key. Details are cached for 24 hours; use Refresh to fetch again.', 'wp-recipe-maker' ),
 			'settings' => array(
 				array(
+					'id' => 'recipe_roundup_metadata_provider',
+					'name' => __( 'Load Details Using', 'wp-recipe-maker' ),
+					'type' => 'dropdown',
+					'options' => array(
+						'auto' => __( 'Automatic (self-hosted, then Microlink)', 'wp-recipe-maker' ),
+						'php' => __( 'Self-hosted only (no external API)', 'wp-recipe-maker' ),
+						'microlink' => __( 'Microlink', 'wp-recipe-maker' ),
+					),
+					'default' => 'auto',
+				),
+				array(
 					'id' => 'microlink_api_key',
+					'dependency' => array( 'id' => 'recipe_roundup_metadata_provider', 'value' => 'php', 'type' => 'inverse' ),
 					'name' => __( 'Microlink API Key', 'wp-recipe-maker' ),
-					'description' => __( 'Optionally add your own microlink.io API key. Leave blank to use the free plan (limited number of requests per day).', 'wp-recipe-maker' ),
+					'description' => __( 'Optionally add your own Microlink API key. Without a key, the limited free quota may be shared with other sites on your webhost. The key stays on your server.', 'wp-recipe-maker' ),
 					'documentation' => 'https://microlink.io#pricing',
 					'type' => 'text',
 					'default' => '',

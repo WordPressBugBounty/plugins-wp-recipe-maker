@@ -1,6 +1,7 @@
 import React from 'react';
 
 import Icon from './Icon';
+import { offerToLearnMore } from './LearnMore';
 import Tooltip from './Tooltip';
 
 import '../../css/admin/shared/button.scss';
@@ -67,17 +68,7 @@ const Button = (props) => {
             type={ props.type || 'button' }
             className={ className }
             tabIndex={ props.disableTab ? '-1' : null }
-            onClick={ buttonDisabled ? () => {
-                if ( props.ai ) {
-                    if ( confirm( 'Want to learn more about the AI features?' ) ) {
-                        window.open( 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/ai-assistant/', '_blank' );
-                    }
-                } else {
-                    if ( confirm( 'Want to learn more about the version required for this feature?' ) ) {
-                        window.open( 'https://bootstrapped.ventures/wp-recipe-maker/get-the-plugin/', '_blank' );
-                    }
-                }
-            } : props.onClick }
+            onClick={ buttonDisabled ? () => offerToLearnMore( props.ai ) : props.onClick }
         >
             { props.ai && <Icon type="sparks" color="currentColor" /> }
             { props.children }

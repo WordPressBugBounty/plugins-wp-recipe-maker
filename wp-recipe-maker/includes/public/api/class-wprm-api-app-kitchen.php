@@ -290,6 +290,10 @@ class WPRM_Api_App_Kitchen {
 	const PENDING_OPTION = 'wprm_kitchen_pending';
 	const ERROR_OPTION = 'wprm_kitchen_error';
 	const SITE_ID_OPTION = 'wprm_kitchen_site_id';
+	// Display only: a completion is exchanging with Kitchen right now (the pending pairing is
+	// already consumed and the connection not saved yet). Status reads say "completing" meanwhile.
+	const COMPLETING_OPTION = 'wprm_kitchen_completing';
+	const COMPLETING_TTL = 60;
 	const TRANSIENT_PREFIX = 'wprm_kitchen_pairing_';
 
 	/** Register hooks. */
@@ -355,7 +359,7 @@ class WPRM_Api_App_Kitchen {
 
 		return rest_ensure_response( array(
 			'protocol_version' => self::PROTOCOL_VERSION,
-			'capabilities' => array( 'kitchen_pairing', 'app_info', 'app_recipes', 'analytics_export_v1', 'analytics_metadata_v1', 'analytics_link_targets_v1', 'signed_events', 'modern_templates_v1' ),
+			'capabilities' => array( 'kitchen_pairing', 'app_info', 'app_recipes', 'analytics_export_v1', 'analytics_metadata_v1', 'analytics_recipe_metadata_v1', 'analytics_link_targets_v1', 'signed_events', 'modern_templates_v1', 'recipe_checks_v1' ),
 			'site_id' => self::get_site_id(),
 			'site_url' => untrailingslashit( home_url() ),
 			'api_url' => self::api_url(),
@@ -369,8 +373,17 @@ class WPRM_Api_App_Kitchen {
 		return rest_ensure_response( self::get_status() );
 	}
 
-	/** Begin plugin-start pairing with PKCE S256. */
-	public static function api_connect() {
+	/**
+	 * Begin plugin-start pairing with PKCE S256.
+	 *
+	 * With `window` the pairing was started from the connect window (onboarding, Template Editor),
+	 * which sends the browser to Kitchen in a small window of its own: the callback then tells
+	 * the WPRM Kitchen page to finish there and close itself (a display-only flag, see
+	 * handle_admin_callback()).
+	 *
+	 * @param WP_REST_Request|null $request Request.
+	 */
+	public static function api_connect( $request = null ) {
 		if ( self::get_connection() ) {
 			return new WP_Error( 'wprm_kitchen_already_connected', __( 'This site is already connected to WPRM Kitchen.', 'wp-recipe-maker' ), array( 'status' => 409 ) );
 		}
@@ -405,14 +418,18 @@ class WPRM_Api_App_Kitchen {
 			return $validated;
 		}
 
-		$stored = self::set_pending( array(
+		$metadata = array(
 			'direction' => 'plugin_start',
 			'state' => 'awaiting_kitchen',
 			'pairing_id' => $validated['pairing_id'],
 			'authorize_url' => $validated['authorize_url'],
 			'code_challenge' => $challenge,
 			'created_by' => get_current_user_id(),
-		), array( 'verifier' => $verifier ), $validated['expires_at'] - time() );
+		);
+		if ( $request instanceof WP_REST_Request && rest_sanitize_boolean( $request->get_param( 'window' ) ) ) {
+			$metadata['window'] = true;
+		}
+		$stored = self::set_pending( $metadata, array( 'verifier' => $verifier ), $validated['expires_at'] - time() );
 		if ( is_wp_error( $stored ) ) {
 			return $stored;
 		}
@@ -549,6 +566,10 @@ class WPRM_Api_App_Kitchen {
 			}
 			$notice = is_wp_error( $result ) ? $result->get_error_code() : 'approval_required';
 		} elseif ( $authorization_code ) {
+			// Display only: whether this pairing was started from the connect window, read before
+			// the callback changes it. The page then finishes in that small window and closes it.
+			$raw_pending = get_option( self::PENDING_OPTION, false );
+			$from_window = is_array( $raw_pending ) && ! empty( $raw_pending['window'] ) && isset( $raw_pending['direction'] ) && 'plugin_start' === $raw_pending['direction'];
 			$result = self::ingest_plugin_callback( $pairing_id, $authorization_code );
 			$notice = is_wp_error( $result ) ? $result->get_error_code() : 'completing';
 		}
@@ -560,7 +581,11 @@ class WPRM_Api_App_Kitchen {
 			}
 		}
 
-		wp_safe_redirect( add_query_arg( 'wprm_kitchen_notice', sanitize_key( $notice ), self::authorize_url() ) );
+		$redirect = add_query_arg( 'wprm_kitchen_notice', sanitize_key( $notice ), self::authorize_url() );
+		if ( ! empty( $from_window ) ) {
+			$redirect = add_query_arg( 'wprm_kitchen_window', '1', $redirect );
+		}
+		wp_safe_redirect( $redirect );
 		exit;
 	}
 
@@ -636,6 +661,25 @@ class WPRM_Api_App_Kitchen {
 		if ( ! self::clear_pending( $pending ) ) {
 			return self::unavailable_pending( $pending );
 		}
+		// Until the connection is saved or the exchange fails, status reads say "completing", so a
+		// page asking in between keeps waiting instead of seeing nothing pending and no connection.
+		update_option( self::COMPLETING_OPTION, array( 'pairing_id' => $pending['pairing_id'], 'until' => time() + self::COMPLETING_TTL ), false );
+		try {
+			return self::exchange_consumed( $pending, $secrets, $direction );
+		} finally {
+			delete_option( self::COMPLETING_OPTION );
+		}
+	}
+
+	/**
+	 * The remote part of a completion, after the pending pairing was consumed.
+	 *
+	 * @param array  $pending   The consumed pending pairing.
+	 * @param array  $secrets   Its secrets.
+	 * @param string $direction plugin_start or kitchen_start.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	private static function exchange_consumed( $pending, $secrets, $direction ) {
 		$flow_credential = array();
 		if ( 'kitchen_start' === $direction ) {
 			$claim_path = WPRM_Kitchen_Client::path( 'claim', $pending['pairing_id'] );
@@ -848,6 +892,12 @@ class WPRM_Api_App_Kitchen {
 			} elseif ( 'callback_received' === $pending['state'] ) {
 				$base['action_required'] = 'complete';
 			}
+			return $base;
+		}
+
+		$completing = get_option( self::COMPLETING_OPTION, false );
+		if ( is_array( $completing ) && isset( $completing['until'] ) && intval( $completing['until'] ) > time() ) {
+			$base['state'] = 'completing';
 			return $base;
 		}
 

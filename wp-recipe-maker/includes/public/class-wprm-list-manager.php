@@ -74,6 +74,11 @@ class WPRM_List_Manager {
 			$posts = $query->posts;
 
 			foreach ( $posts as $post ) {
+				// Only include lists the user can read, as the list search does.
+				if ( ! current_user_can( 'read_post', $post->ID ) ) {
+					continue;
+				}
+
 				// Special case.
 				if ( 'manage' === $display ) {
 					$list = self::get_list( $post );
@@ -120,8 +125,13 @@ class WPRM_List_Manager {
 
 			$search = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : ''; // Input var okay.
 
+			// The list picker asks for a date, the number of entries and the status as well, in a
+			// separate "details" list. Other callers don't ask and get what they always got.
+			$details = isset( $_POST['details'] ) ? rest_sanitize_boolean( wp_unslash( $_POST['details'] ) ) : false; // Input var okay.
+
 			$lists = array();
 			$lists_with_id = array();
+			$lists_details = array();
 
 			$args = array(
 				'post_type' => WPRM_LIST_POST_TYPE,
@@ -133,12 +143,21 @@ class WPRM_List_Manager {
 				'lang' => '',
 			);
 
-			$query = new WP_Query( $args );
-
-			$posts = $query->posts;
+			$roundup = $details && ! empty( $_POST['roundup'] );
+			$offset = $roundup && isset( $_POST['roundup_offset'] ) ? absint( $_POST['roundup_offset'] ) : 0;
+			if ( $roundup ) {
+				list( $posts, $next_offset ) = WPRM_Recipe_Manager::get_roundup_page( $args, $offset );
+			} elseif ( $details && '' === $search ) {
+				// Without a search, the 20 latest lists the user can read.
+				unset( $args['s'] );
+				$posts = WPRM_Recipe_Manager::get_latest_readable_posts( $args, 20 );
+			} else {
+				$query = new WP_Query( $args );
+				$posts = $query->posts;
+			}
 
 			// If searching for number, include exact result first.
-			if ( is_numeric( $search ) ) {
+			if ( ! $offset && is_numeric( $search ) ) {
 				$id = abs( intval( $search ) );
 
 				if ( $id > 0 ) {
@@ -156,11 +175,23 @@ class WPRM_List_Manager {
 				}
 			}
 
+			$found = array();
+			if ( $roundup ) {
+				WPRM_List_Missing_Items::prime( wp_list_pluck( $posts, 'ID' ) );
+			}
+
 			foreach ( $posts as $post ) {
+				// The exact result for a number can also match the search; each list once.
+				if ( isset( $found[ $post->ID ] ) ) {
+					continue;
+				}
+
 				// Query permissions alone do not protect drafts and other non-public statuses.
 				if ( ! current_user_can( 'read_post', $post->ID ) ) {
 					continue;
 				}
+
+				$found[ $post->ID ] = true;
 
 				$lists[] = array(
 					'id' => $post->ID,
@@ -171,15 +202,60 @@ class WPRM_List_Manager {
 					'id' => $post->ID,
 					'text' => $post->ID . ' - ' . $post->post_title,
 				);
+
+				if ( $details ) {
+					$lists_details[] = self::get_search_details( $post, $roundup );
+				}
 			}
 
-			wp_send_json_success( array(
+			$response = array(
 				'lists' => $lists,
 				'lists_with_id' => $lists_with_id,
-			) );
+			);
+
+			if ( $details ) {
+				$response['details'] = $lists_details;
+			}
+
+			if ( $roundup ) {
+				$response['next_offset'] = $next_offset;
+			}
+			wp_send_json_success( $response );
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * What the list picker shows for a list in a search: its name, date, number of entries and
+	 * status, as plain text. Only the number of entries, nothing about them.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_Post $post List post.
+	 * @param    bool    $roundup Separate text and missing items from the count.
+	 * @return   array
+	 */
+	private static function get_search_details( $post, $roundup ) {
+		$list = self::get_list( $post );
+
+		// The standard picker counts every entry. The list builder counts the visible
+		// roundup cards, text blocks and missing sources separately.
+		$items = $list ? $list->items() : array();
+		$count = count( $items );
+		$details = array();
+		if ( $roundup ) {
+			$details['text_count'] = count( array_keys( array_column( $items, 'type' ), 'text', true ) );
+			$details['missing'] = WPRM_List_Missing_Items::count_for_list( $post->ID );
+			$count = max( 0, $count - $details['text_count'] - $details['missing'] );
+		}
+
+		return $details + array(
+			'id' => $post->ID,
+			'name' => WPRM_Recipe_Manager::search_details_text( $post->post_title ),
+			'date' => WPRM_Recipe_Manager::search_details_text( get_the_date( '', $post ) ),
+			'count' => $count,
+			'status' => WPRM_Recipe_Manager::search_details_status( $post ),
+		);
 	}
 
 	/**

@@ -35,6 +35,9 @@ class WPRM_List_Shortcode {
 	 * @param    array $atts Options passed along with the shortcode.
 	 */
 	public static function shortcode( $atts ) {
+		// Link to the saved placement of this list, added during a content pass.
+		$itemlist_ref = is_array( $atts ) && isset( $atts[ WPRM_Recipe_Roundup::LIST_REF_ATTRIBUTE ] ) && is_string( $atts[ WPRM_Recipe_Roundup::LIST_REF_ATTRIBUTE ] ) ? $atts[ WPRM_Recipe_Roundup::LIST_REF_ATTRIBUTE ] : '';
+
 		$atts = shortcode_atts(
 			array(
 				'id' => false,
@@ -63,12 +66,7 @@ class WPRM_List_Shortcode {
 				}
 
 				if ( 'roundup' === $item['type'] ) {
-					$data = $item['data'];
-
-					// Set template for roundup item.
-					if ( 'default' !== $list->template() ) {
-						$data['template'] = $list->template();
-					}
+					$data = self::roundup_item_attributes( $item['data'], $list->template() );
 
 					// In Gutenberg preview, set position for this roundup item.
 					if ( WPRM_Context::is_gutenberg_preview() ) {
@@ -98,24 +96,7 @@ class WPRM_List_Shortcode {
 			}
 
 			// Maybe output itemList metadata.
-			$metadata = '';
-			$metadata_payload = WPRM_Recipe_Roundup::get_itemlist_metadata_payload_for_list( $list );
-			if ( $metadata_payload ) {
-				ob_start();
-				WPRM_Recipe_Roundup::output_itemlist_metadata(
-					$metadata_payload['url'],
-					$metadata_payload['name'],
-					$metadata_payload['description'],
-					$metadata_payload['post_ids'],
-					array(
-						'source' => 'list_shortcode',
-						'label' => sprintf( 'ItemList List #%d (list)', $list->id() ),
-						'object_id' => $list->id(),
-					)
-				);
-				$metadata = ob_get_contents();
-				ob_end_clean();
-			}
+			$metadata = WPRM_Recipe_Roundup::get_itemlist_metadata_for_list_render( $list, $itemlist_ref, $wrapper_attribute );
 
 			// Optional align class.
 			$align_class = '';
@@ -124,7 +105,7 @@ class WPRM_List_Shortcode {
 			}
 
 			// Output for list. Note: roundup items are already processed above, so no need to call do_shortcode again.
-			$output = '<div id="wprm-list-' . esc_attr( $atts['id'] ) . '" class="wprm-list' . esc_attr( $align_class ) . '">' . $metadata . $output . '</div>';
+			$output = '<div id="wprm-list-' . esc_attr( $atts['id'] ) . '" class="wprm-list' . esc_attr( $align_class ) . '"' . $wrapper_attribute . '>' . $metadata . $output . '</div>';
 		}
 
 		return $output;
@@ -147,6 +128,14 @@ class WPRM_List_Shortcode {
 		$value = str_replace( array( '<', '>' ), array( '%3C', '%3E' ), $value );
 
 		return $value;
+	}
+
+	/** Apply the list's template override, shared with the unsaved item preview. */
+	public static function roundup_item_attributes( $data, $template ) {
+		if ( 'default' !== $template ) {
+			$data['template'] = $template;
+		}
+		return $data;
 	}
 
 	/**

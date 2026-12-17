@@ -1,8 +1,9 @@
-import React, { Fragment, useRef } from 'react';
+import React, { Fragment, useEffect, useRef } from 'react';
 import Tippy from '@tippyjs/react';
 import 'tippy.js/dist/tippy.css';
 
 import { __wprm } from 'Shared/Translations';
+import actionLabel from '../general/actionLabel';
 
 // Issues that need their own explanation, instead of being listed as a missing field.
 const getSpecialIssue = ( issue ) => {
@@ -49,7 +50,7 @@ const getSpecialIssue = ( issue ) => {
     return false;
 };
 
-const getFieldLabel = ( id, recipeType ) => {
+export const getFieldLabel = ( id, recipeType ) => {
     const howto = 'howto' === recipeType;
 
     switch ( id ) {
@@ -76,7 +77,7 @@ const getFieldLabel = ( id, recipeType ) => {
 };
 
 // Combine missing fields with the same level and target into a single row. Issues are stored most severe first.
-const getRows = ( issues, recipeType ) => {
+export const getCheckRows = ( issues, recipeType ) => {
     const rows = [];
 
     issues.forEach( ( issue ) => {
@@ -132,8 +133,23 @@ const getHeadline = ( type, issues ) => {
     return false;
 };
 
+// What Tab can land on, in document order.
+const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 const SeoIndicator = (props) => {
     const tippyInstance = useRef( null );
+    const indicator = useRef( null );
+
+    // Another popover of the page (a menu, a filter) closes it.
+    useEffect( () => {
+        const close = () => {
+            if ( tippyInstance.current ) {
+                tippyInstance.current.hide();
+            }
+        };
+        document.addEventListener( 'wprm-manage-popover-open', close );
+        return () => document.removeEventListener( 'wprm-manage-popover-open', close );
+    }, [] );
 
     if ( ! props.seo ) {
         return null;
@@ -145,6 +161,68 @@ const SeoIndicator = (props) => {
     const notes = Array.isArray( props.seo.notes ) ? props.seo.notes : [];
     const headline = issues ? getHeadline( type, issues ) : false;
 
+    /**
+     * The popover sits at the end of the page, so Tab from the bar wouldn't reach its fixes and links.
+     * Tab from the bar moves into the popover; Tab past its last control or Escape leaves it again.
+     */
+    const focusablesIn = ( container ) => [ ...container.querySelectorAll( TABBABLE ) ].filter( ( el ) => 0 < el.getClientRects().length );
+
+    const onIndicatorKeyDown = ( event ) => {
+        const instance = tippyInstance.current;
+        if ( 'Tab' !== event.key || event.shiftKey || ! instance || ! instance.state.isVisible ) {
+            return;
+        }
+        const inside = focusablesIn( instance.popper );
+        if ( inside.length ) {
+            event.preventDefault();
+            inside[0].focus();
+        }
+    };
+
+    const leavePopover = ( forward ) => {
+        const instance = tippyInstance.current;
+        const bar = indicator.current;
+        if ( instance ) {
+            instance.hide();
+        }
+        if ( ! bar ) {
+            return;
+        }
+        if ( ! forward ) {
+            bar.focus();
+            return;
+        }
+        // Continue with whatever comes after the bar on the page.
+        const all = focusablesIn( bar.ownerDocument.body ).filter( ( el ) => ! instance || ! instance.popper.contains( el ) );
+        const next = all[ all.indexOf( bar ) + 1 ];
+        ( next || bar ).focus();
+    };
+
+    const onPopoverKeyDown = ( event ) => {
+        const instance = tippyInstance.current;
+        if ( ! instance ) {
+            return;
+        }
+        if ( 'Escape' === event.key ) {
+            event.preventDefault();
+            event.stopPropagation();
+            leavePopover( false );
+            return;
+        }
+        if ( 'Tab' === event.key ) {
+            const inside = focusablesIn( instance.popper );
+            const first = inside[0];
+            const last = inside[ inside.length - 1 ];
+            if ( event.shiftKey && event.target === first ) {
+                event.preventDefault();
+                leavePopover( false );
+            } else if ( ! event.shiftKey && event.target === last ) {
+                event.preventDefault();
+                leavePopover( true );
+            }
+        }
+    };
+
     const openTarget = ( target ) => {
         if ( tippyInstance.current ) {
             tippyInstance.current.hide();
@@ -154,7 +232,7 @@ const SeoIndicator = (props) => {
 
     let content;
     if ( headline ) {
-        const rows = getRows( issues, props.recipeType );
+        const rows = getCheckRows( issues, props.recipeType );
 
         content = (
             <div className="wprm-admin-manage-seo-popover">
@@ -220,22 +298,95 @@ const SeoIndicator = (props) => {
         );
     }
 
+    // What the bar shows, in words: the headline, or the message of results from before the issue list.
+    let status = headline;
+    if ( ! status ) {
+        if ( 'missing' === type ) {
+            status = __wprm( 'missing' );
+        } else if ( props.seo.message ) {
+            status = actionLabel( '', props.seo.message ).replace( /^: /, '' );
+        } else {
+            status = 'n/a';
+        }
+    }
+    // The Checks column passes its own summary as children: the same bar, named after that column.
+    const label = [ actionLabel( props.children ? __wprm( 'Checks' ) : __wprm( 'SEO' ), props.recipeName ), status ].join( ', ' );
+
+    // Opening the recipe at its first issue is a button, named after the recipe and what the bar shows.
+    // Without that, the bar still takes focus, so its popover (and its links) can be reached.
+    const Indicator = canOpen ? 'button' : 'div';
+    const indicatorProps = canOpen ? {
+        type: 'button',
+        'aria-label': label,
+        onClick: () => openTarget( false ),
+    } : {
+        tabIndex: 0,
+        role: 'img',
+        'aria-label': label,
+    };
+
     return (
         <Tippy
-            content={ content }
+            content={ <div onKeyDown={ onPopoverKeyDown }>{ content }</div> }
             interactive={ true }
             interactiveBorder={ 10 }
             appendTo={ () => document.body }
             placement="right"
             maxWidth={ 380 }
-            delay={ [ 100, 100 ] }
+            // Opens after a short rest on the cell, not while the pointer passes over it, and
+            // stays below the page's own popovers and menus (polish round, item 5).
+            delay={ [ 350, 100 ] }
             theme="wprm-seo"
-            zIndex={ 100004 }
-            onCreate={ ( instance ) => { tippyInstance.current = instance; } }
+            zIndex={ 100030 }
+            onCreate={ ( instance ) => {
+                tippyInstance.current = instance;
+                // Inside the table's card, below its header row: never over the toolbar
+                // (review 6, finding 3: it covered "Create recipe" at 800 px).
+                const card = instance.reference && instance.reference.closest ? instance.reference.closest( '.wprm-manage-card' ) : null;
+                if ( card ) {
+                    instance.setProps( {
+                        popperOptions: {
+                            modifiers: [
+                                { name: 'preventOverflow', options: { boundary: card, altAxis: true, padding: { top: 40, bottom: 8, left: 8, right: 8 } } },
+                                { name: 'flip', options: { boundary: card, fallbackPlacements: [ 'bottom', 'left', 'top' ], padding: { top: 40 } } },
+                            ],
+                        },
+                    } );
+                }
+            } }
+            onShow={ ( instance ) => {
+                // Escape closes it.
+                const onKeyDown = ( event ) => {
+                    if ( 'Escape' === event.key ) {
+                        instance.hide();
+                    }
+                };
+                document.addEventListener( 'keydown', onKeyDown );
+                instance._wprmKeyDown = onKeyDown;
+            } }
+            onHide={ ( instance ) => {
+                if ( instance._wprmKeyDown ) {
+                    document.removeEventListener( 'keydown', instance._wprmKeyDown );
+                    instance._wprmKeyDown = null;
+                }
+            } }
         >
-            <div
+            {
+                props.children
+                ?
+                // The Checks column brings its own summary; the popover stays the same.
+                <Indicator
+                    ref={ indicator }
+                    onKeyDown={ onIndicatorKeyDown }
+                    className="wprm-manage-checks"
+                    { ...indicatorProps }
+                >{ props.children }</Indicator>
+                :
+            <Indicator
+                ref={ indicator }
+                onKeyDown={ onIndicatorKeyDown }
                 className={ `wprm-admin-manage-seo-indicator wprm-admin-manage-seo-indicator-${ type }${ canOpen ? ' wprm-admin-manage-seo-indicator-clickable' : '' }` }
-                onClick={ canOpen ? () => openTarget( false ) : undefined }
+                { ...indicatorProps }
             >
                 {
                     'other' === type
@@ -249,15 +400,16 @@ const SeoIndicator = (props) => {
                             __wprm( 'missing' )
                             :
                             <Fragment>
-                                <div className="wprm-admin-manage-seo-indicator-block"></div>
-                                <div className="wprm-admin-manage-seo-indicator-block"></div>
-                                <div className="wprm-admin-manage-seo-indicator-block"></div>
-                                <div className="wprm-admin-manage-seo-indicator-block"></div>
+                                <span className="wprm-admin-manage-seo-indicator-block"></span>
+                                <span className="wprm-admin-manage-seo-indicator-block"></span>
+                                <span className="wprm-admin-manage-seo-indicator-block"></span>
+                                <span className="wprm-admin-manage-seo-indicator-block"></span>
                             </Fragment>
                         }
                     </Fragment>
                 }
-            </div>
+            </Indicator>
+            }
         </Tippy>
     );
 }

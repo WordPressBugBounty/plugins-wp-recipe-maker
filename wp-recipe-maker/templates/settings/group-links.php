@@ -68,7 +68,7 @@ $links = array(
 				array(
 					'id' => 'post_author_link',
 					'name' => __( 'Use link for Post Author', 'wp-recipe-maker' ),
-					'description' => __( 'This setting only applies when the recipe uses "Post Author". Check the WP Recipe Maker > Settings > Recipe Defaults page to change the default.', 'wp-recipe-maker' ),
+					'description' => __( 'Only applies to recipes that use "Post Author" as their author.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => false,
 				),

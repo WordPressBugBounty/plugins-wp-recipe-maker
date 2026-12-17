@@ -9,10 +9,13 @@
  * @subpackage WP_Recipe_Maker/templates/public
  */
 
-function wprm_maybe_redirect_to_parent_post( $output ) {
-	if ( WPRM_Settings::get( 'print_page_redirect' ) && isset( $output['url'] ) ) {
-		// Use timeout to make sure args (set by clicking on print button in a parent post) are set.
-		echo '<script>setTimeout( () => { window.WPRMPrint.maybeRedirect("' . esc_url( $output['url'] ) . '"); }, 100 );</script>';
+// The Settings page's print proof can render this template more than once in one request.
+if ( ! function_exists( 'wprm_maybe_redirect_to_parent_post' ) ) {
+	function wprm_maybe_redirect_to_parent_post( $output ) {
+		if ( WPRM_Settings::get( 'print_page_redirect' ) && isset( $output['url'] ) ) {
+			// Use timeout to make sure args (set by clicking on print button in a parent post) are set.
+			echo '<script>setTimeout( () => { window.WPRMPrint.maybeRedirect("' . esc_url( $output['url'] ) . '"); }, 100 );</script>';
+		}
 	}
 }
 
@@ -80,11 +83,23 @@ function wprm_maybe_redirect_to_parent_post( $output ) {
 				?>
 				<a href="<?php echo esc_url( $back_link ); ?>" id="wprm-print-button-back" class="wprm-print-button"><?php esc_html_e( 'Go Back', 'wp-recipe-maker' );?></a>
 				<?php
-					if ( ! isset( $output['no-email'] ) && WPRM_Settings::get( 'print_email_link_button' ) ) {
-						echo '<a href="#" id="wprm-print-button-email" class="wprm-print-button">' . esc_html( __( 'Email Link', 'wp-recipe-maker' ) ) . '</a>';
-					}
-					echo apply_filters( 'wprm_print_header_buttons', '', $output );
-					?>
+				// Email, PDF and buttons added by other code: beside Print on a wide screen, after the first line on a phone
+				// (the print script moves Options and Print in front of them there). Direct children of this line, as before.
+				$header_actions = '';
+				if ( ! isset( $output['no-email'] ) && WPRM_Settings::get( 'print_email_link_button' ) ) {
+					$email_subject = isset( $output['recipe'] ) && $output['recipe'] ? $output['recipe']->name() : ( isset( $output['title'] ) ? $output['title'] : '' );
+					$email_subject = wp_strip_all_tags( $email_subject );
+					$header_actions .= '<a href="' . esc_url( WPRM_Print::email_link( $email_subject ) ) . '" id="wprm-print-button-email" class="wprm-print-button" data-subject="' . esc_attr( $email_subject ) . '">' . esc_html( __( 'Email Link', 'wp-recipe-maker' ) ) . '</a>';
+				}
+				$header_actions .= WPRM_Print::email_me_button( $output );
+				$header_actions .= apply_filters( 'wprm_print_header_buttons', '', $output );
+
+				echo $header_actions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+				if ( isset( $output['header'] ) ) {
+					echo '<button type="button" class="wprm-print-button wprm-print-options-button" aria-expanded="false" aria-controls="wprm-print-header-options">' . esc_html( __( 'Options', 'wp-recipe-maker' ) ) . '</button>';
+				}
+				?>
 				<button id="wprm-print-button-print" class="wprm-print-button" type="button"><?php esc_html_e( 'Print', 'wp-recipe-maker' );?></button>
 			</div>
 			<div id="wprm-print-in-app-notice" hidden>
@@ -96,6 +111,7 @@ function wprm_maybe_redirect_to_parent_post( $output ) {
 					<input id="wprm-print-in-app-notice-url" class="wprm-print-in-app-notice-url" type="text" readonly />
 				</label>
 			</div>
+			<div class="wprm-print-header-messages"></div>
 			<?php if ( isset( $output['header'] ) ) : ?>
 			<div id="wprm-print-header-options"><?php echo $output['header']; ?></div>
 			<?php endif; ?>

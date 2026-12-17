@@ -29,6 +29,24 @@ class WPRM_Assets {
 	private static $js_data = array();
 
 	/**
+	 * Whether the wprm_public data was added to the public script.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      boolean $public_localized Whether the public script data was added.
+	 */
+	private static $public_localized = false;
+
+	/**
+	 * Post ID of the main query when the public script was registered, for the wprm_public data.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      mixed $public_post_id Post ID, or false.
+	 */
+	private static $public_post_id = false;
+
+	/**
 	 * Register actions and filters.
 	 *
 	 * @since    1.22.0
@@ -44,6 +62,11 @@ class WPRM_Assets {
 		add_action( 'wp_head', array( __CLASS__, 'custom_css' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'footer_assets' ) );
 		add_action( 'wp_footer', array( __CLASS__, 'output_js_data' ) );
+
+		// The public script data is only built for pages that load the script. Something that enqueues it
+		// without load() (as a dependency, for example) still gets it before the scripts print.
+		add_action( 'wp_print_scripts', array( __CLASS__, 'maybe_localize_public' ) );
+		add_action( 'wp_print_footer_scripts', array( __CLASS__, 'maybe_localize_public' ), 1 );
 	}
 
 	/**
@@ -61,11 +84,16 @@ class WPRM_Assets {
 			wp_register_style( 'wprm-instacart-font', WPRM_URL . 'dist/instacart-font.css', array(), WPRM_VERSION, 'all' );
 		}
 
+		// Admin bar menu styles only matter for logged-in users who see the admin bar.
+		if ( is_admin_bar_showing() ) {
+			wp_enqueue_style( 'wprm-public-admin-bar', WPRM_URL . 'dist/public-admin-bar.css', array(), WPRM_VERSION, 'all' );
+		}
+
 		// Only include scripts when not AMP page.
 		if ( ! function_exists( 'is_amp_endpoint' ) || ! is_amp_endpoint() ) {
 			// Always load the modern JS file. Legacy JS is basically the same thing, just different CSS.
-			wp_register_script( 'wprm-public', self::public_js_url(), array(), WPRM_VERSION, true );
-			wp_localize_script( 'wprm-public', 'wprm_public', self::localize_public() );
+			wp_register_script( 'wprm-public', self::public_js_url(), array(), WPRM_VERSION, self::public_js_args() );
+			self::$public_post_id = get_the_ID();
 		}
 		
 		if ( false === WPRM_Settings::get( 'only_load_assets_when_needed' ) ) {
@@ -121,6 +149,11 @@ class WPRM_Assets {
 			return false;
 		}
 
+		// The split bundle loads Tippy on demand. Older Premium bundles use it right away and need the combined one.
+		if ( defined( 'WPRMP_VERSION' ) && ! ( is_callable( array( 'WPRMP_Assets', 'supports_async_tippy' ) ) && WPRMP_Assets::supports_async_tippy() ) ) {
+			return false;
+		}
+
 		return (bool) WPRM_Settings::get( 'assets_use_split_js' );
 	}
 
@@ -143,6 +176,24 @@ class WPRM_Assets {
 	}
 
 	/**
+	 * Loading arguments for the public JavaScript.
+	 *
+	 * Deferred, so it never blocks the page. WordPress loads it normally instead when a script that needs it is not
+	 * deferred, or when something adds an inline script after it. Premium before 10.9.0 expects it to run right away.
+	 *
+	 * @since	20.0.0
+	 */
+	public static function public_js_args() {
+		$args = array( 'in_footer' => true );
+
+		if ( ! defined( 'WPRMP_VERSION' ) || version_compare( WPRMP_VERSION, '10.9.0', '>=' ) ) {
+			$args['strategy'] = 'defer';
+		}
+
+		return $args;
+	}
+
+	/**
 	 * Actually load assets.
 	 *
 	 * @since	5.5.0
@@ -157,9 +208,73 @@ class WPRM_Assets {
 
 		if ( ! function_exists( 'is_amp_endpoint' ) || ! is_amp_endpoint() ) {
 			wp_enqueue_script( 'wprm-public' );
+			self::maybe_localize_public();
 		}
 
 		do_action( 'wprm_load_assets' );
+	}
+
+	/**
+	 * Enqueue the video preview (facade) stylesheet.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function enqueue_video_facade_style() {
+		if ( ! wp_style_is( 'wprm-public-video-facade', 'registered' ) ) {
+			wp_register_style( 'wprm-public-video-facade', WPRM_URL . 'dist/public-video-facade.css', array(), WPRM_VERSION, 'all' );
+		}
+		wp_enqueue_style( 'wprm-public-video-facade' );
+	}
+
+	/**
+	 * Return an inline <style> tag for the video preview (facade) stylesheet once per page
+	 * when rendering after wp_head() (classic themes), so the preview paints at its final size
+	 * without waiting for a footer stylesheet.
+	 *
+	 * @since    20.0.0
+	 * @return   string
+	 */
+	public static function get_video_facade_inline_style() {
+		if ( wp_style_is( 'wprm-public-video-facade', 'done' ) || wp_style_is( 'wprm-public-video-facade', 'enqueued' ) ) {
+			return '';
+		}
+
+		$path = WPRM_DIR . 'dist/public-video-facade.css';
+		$css = file_exists( $path ) ? file_get_contents( $path ) : false;
+		if ( false === $css || '' === trim( $css ) ) {
+			self::enqueue_video_facade_style();
+			return '';
+		}
+
+		if ( ! wp_style_is( 'wprm-public-video-facade', 'registered' ) ) {
+			wp_register_style( 'wprm-public-video-facade', WPRM_URL . 'dist/public-video-facade.css', array(), WPRM_VERSION, 'all' );
+		}
+
+		$styles = wp_styles();
+		if ( ! in_array( 'wprm-public-video-facade', $styles->done, true ) ) {
+			$styles->done[] = 'wprm-public-video-facade';
+		}
+
+		return '<style id="wprm-public-video-facade-css">' . str_ireplace( '</style', '', $css ) . '</style>';
+	}
+
+	/**
+	 * Add the wprm_public data to the public script once it is registered and enqueued.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function maybe_localize_public() {
+		if ( self::$public_localized || ! wp_script_is( 'wprm-public', 'registered' ) || ! wp_script_is( 'wprm-public', 'enqueued' ) ) {
+			return;
+		}
+
+		self::$public_localized = true;
+
+		$data = self::localize_public();
+		// Same post as when the data was built on registration, not the post being looped over now.
+		$data['post_id'] = self::$public_post_id;
+
+		wp_localize_script( 'wprm-public', 'wprm_public', $data );
 	}
 
 	/**
@@ -184,15 +299,24 @@ class WPRM_Assets {
 					'template_color_comment_rating' => WPRM_Settings::get( 'template_color_comment_rating' ),
 					'instruction_media_toggle_default' => WPRM_Settings::get( 'instruction_media_toggle_default' ),
 					'video_force_ratio' => WPRM_Settings::get( 'video_force_ratio' ),
+					'performance_video_facade' => WPRM_Settings::get( 'performance_video_facade' ),
+					'pinterest_pinit_lazy' => 'pinitjs_lazy' === WPRM_Settings::get( 'pinterest_pin_method' ),
 					'analytics_enabled' => WPRM_Settings::get( 'analytics_enabled' ),
 					'google_analytics_enabled' => WPRM_Settings::get( 'google_analytics_enabled' ),
+					'analytics_cookie_lifetime' => WPRM_Analytics::get_cookie_lifetime(),
+					// Site-level only: visitor consent is read live in the browser so cached HTML stays the same for everyone.
+					'analytics_consent_api' => WPRM_Analytics::consent_api_active(),
+					'analytics_consent_cookie_prefix' => WPRM_Analytics::get_consent_cookie_prefix(),
 					'print_access' => WPRM_Print::access(),
 					'print_access_allowed' => WPRM_Print::has_access(),
 					'print_new_tab' => WPRM_Settings::get( 'print_new_tab' ),
 					'print_recipe_identifier' => WPRM_Settings::get( 'print_recipe_identifier' ),
 					'pdf_download_enabled' => WPRM_Settings::get( 'pdf_download_enabled' ),
 					'ingredient_unit_connector_elision' => WPRM_Ingredient_Display::get_connector_elision_settings(),
+					'decimal_separator' => WPRM_Settings::get( 'decimal_separator' ),
+					'range_keyword' => trim( WPRM_Settings::get( 'import_range_keyword' ) ),
 				),
+			'email_collection' => WPRM_Email_Collection::public_localize(),
 			'post_id' => get_the_ID(),
 			'home_url' => WPRM_Compatibility::get_home_url(),
 			'print_slug' => WPRM_Print::slug(),
@@ -241,6 +365,46 @@ class WPRM_Assets {
 	}
 
 	/**
+	 * What the failed-request notice shows and puts in its support report. The plugin versions are
+	 * for everyone who gets the admin scripts; the WordPress and PHP versions only for administrators,
+	 * since the admin scripts also load for other roles, on the front end through the admin bar.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function request_failure_data() {
+		$data = array(
+			'login_url' => esc_url_raw( wp_login_url() ),
+			'version' => WPRM_VERSION,
+			'premium_version' => defined( 'WPRMP_VERSION' ) && WPRM_Addons::is_active( 'premium' ) ? WPRMP_VERSION : false,
+		);
+
+		if ( current_user_can( 'manage_options' ) ) {
+			$data['wp_version'] = get_bloginfo( 'version' );
+			$data['php_version'] = PHP_VERSION;
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Where the archive pages of a recipe taxonomy start, for the example in the taxonomy window:
+	 * the home URL and the front of the permalink structure (like blog/ for /blog/%postname%/),
+	 * which WordPress puts in front of a taxonomy registered without with_front => false
+	 * (WPRM_Taxonomies::register_taxonomies()). Empty without pretty permalinks.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function taxonomy_archive_base() {
+		global $wp_rewrite;
+
+		if ( ! $wp_rewrite || ! $wp_rewrite->using_permalinks() ) {
+			return '';
+		}
+
+		return home_url( '/' . ltrim( (string) $wp_rewrite->front, '/' ) );
+	}
+
+	/**
 	 * Enqueue stylesheets and scripts.
 	 *
 	 * @since    2.0.0
@@ -254,12 +418,12 @@ class WPRM_Assets {
 		wp_enqueue_style( 'wprm-admin', WPRM_URL . 'dist/admin.css', array(), WPRM_VERSION, 'all' );
 
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : false;
-		if ( $screen && in_array( $screen->id, array( 'wp-recipe-maker_page_wprm_settings', 'wp-recipe-maker_page_wprm_kitchen' ), true ) ) {
+		if ( $screen && in_array( $screen->id, array( 'wp-recipe-maker_page_wprm_settings', 'wp-recipe-maker_page_wprm_kitchen', 'admin_page_wprm_email_collection_form' ), true ) ) {
 			wp_enqueue_style( 'wprm-admin-settings', WPRM_URL . 'dist/admin-settings.css', array(), WPRM_VERSION, 'all' );
 			wp_enqueue_script( 'wprm-admin-settings', WPRM_URL . 'dist/admin-settings.js', array( 'wprm-admin' ), WPRM_VERSION, true );
 		}
 
-		if ( $screen && ( 'wp-recipe-maker_page_wprm_template_editor' === $screen->id || 'wp-recipe-maker_page_wprm_faq' === $screen->id ) ) {
+		if ( $screen && 'wp-recipe-maker_page_wprm_template_editor' === $screen->id ) {
 			wp_enqueue_media();
 			wp_enqueue_style( 'wprm-admin-template', WPRM_URL . 'dist/admin-template.css', array(), WPRM_VERSION, 'all' );
 			wp_enqueue_script( 'wprm-admin-template', WPRM_URL . 'dist/admin-template.js', array( 'wprm-admin' ), WPRM_VERSION, true );
@@ -281,6 +445,7 @@ class WPRM_Assets {
 			'home_url' => WPRM_Compatibility::get_home_url(),
 			'print_slug' => WPRM_Print::slug(),
 			'permalinks' => get_option( 'permalink_structure' ),
+			'taxonomy_archive_base' => self::taxonomy_archive_base(),
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
 			'manage_url' => admin_url( 'admin.php?page=wprm_manage' ),
 			'nonce' => wp_create_nonce( 'wprm' ),
@@ -300,9 +465,25 @@ class WPRM_Assets {
 				'custom_taxonomies' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/custom-taxonomies' ), '/' ),
 				'rating' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/rating' ), '/' ),
 				'setting' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/setting' ), '/' ),
-				'template' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/template' ), '/' ),
+				'template_editor' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/template-editor' ), '/' ),
+				'search' => rtrim( get_rest_url( null, 'wp/v2/search' ), '/' ),
 				'utilities' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/utilities' ), '/' ),
 				'dashboard' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/dashboard' ), '/' ),
+				'onboarding' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/onboarding' ), '/' ),
+				'rollout' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/rollout' ), '/' ),
+			),
+			// For "Where does this recipe go?", which the recipe editor opens on any page.
+			'onboarding' => array(
+				'editor' => WPRM_Onboarding::get_editor(),
+				'canCreatePosts' => WPRM_Onboarding::can( 'create_posts' ),
+				'siteName' => get_bloginfo( 'name' ),
+				'docsBuilders' => 'https://help.bootstrapped.ventures/wp-recipe-maker/getting-started/creating-a-recipe/',
+				// Without a recipe this person can use, "Create your first recipe" and "Paste recipe text"
+				// in the recipe block and the Classic editor's menu (mockup s-block).
+				'hasRecipes' => WPRM_Onboarding::has_usable_recipes(),
+				'canUseHome' => WPRM_Onboarding::can_use_home(),
+				'homeUrl' => admin_url( 'admin.php?page=wprecipemaker' ),
+				'importUrl' => current_user_can( WPRM_Settings::get( 'features_import_access' ) ) ? admin_url( 'admin.php?page=wprm_import_overview' ) : '',
 			),
 			'eol' => PHP_EOL,
 			'latest_recipes' => WPRM_Recipe_Manager::get_latest_recipes( 20, 'id' ),
@@ -324,6 +505,7 @@ class WPRM_Assets {
 				'recipe_use_author' => WPRM_Settings::get( 'recipe_use_author' ),
 				'recipe_times_use_days' => WPRM_Settings::get( 'recipe_times_use_days' ),
 				'recipe_modal_undo_redo_history' => WPRM_Settings::get( 'recipe_modal_undo_redo_history' ),
+				'recipe_modal_notes_editor' => WPRM_Settings::get( 'recipe_modal_notes_editor' ),
 				'recipe_modal_ingredient_unit_connectors' => WPRM_Settings::get( 'recipe_modal_ingredient_unit_connectors' ),
 				'recipe_modal_ingredient_unit_connectors_auto_enabled' => WPRM_Ingredient_Display::locale_uses_ingredient_connectors(),
 				'ingredient_unit_connector_elision' => WPRM_Ingredient_Display::get_connector_elision_settings(),
@@ -331,7 +513,8 @@ class WPRM_Assets {
 				'print_access_allowed' => WPRM_Print::has_access(),
 				'default_print_template_admin' => WPRM_Settings::get( 'default_print_template_admin' ),
 				'post_type_structure' => WPRM_Settings::get( 'post_type_structure' ),
-				'microlink_api_key' => WPRM_Settings::get( 'microlink_api_key' ),
+				'recipe_roundup_metadata_provider' => WPRM_Url_Metadata::mode(),
+				'recipe_roundup_metadata_providers' => WPRM_Url_Metadata::providers(),
 				'recipe_roundup_default_nofollow' => WPRM_Settings::get( 'recipe_roundup_default_nofollow' ),
 				'recipe_roundup_default_newtab' => WPRM_Settings::get( 'recipe_roundup_default_newtab' ),
 				'adjustable_servings_round_to_decimals' => WPRM_Settings::get( 'adjustable_servings_round_to_decimals' ),
@@ -341,6 +524,7 @@ class WPRM_Assets {
 				'fractions_max_denominator' => WPRM_Settings::get( 'fractions_max_denominator' ),
 				'servings_display_fractions' => WPRM_Settings::get( 'servings_display_fractions' ),
 				'decimal_separator' => WPRM_Settings::get( 'decimal_separator' ),
+				'range_keyword' => trim( WPRM_Settings::get( 'import_range_keyword' ) ),
 			),
 			'manage' => array(
 				'tooltip' => array(
@@ -349,9 +533,15 @@ class WPRM_Assets {
 					'taxonomies' => apply_filters( 'wprm_manage_datatable_tooltip', '<div class="tooltip-header">&nbsp;</div><a href="#" class="wprm-manage-taxonomies-actions-rename">Rename Term</a><a href="#" class="wprm-manage-taxonomies-actions-merge">Merge into Another Term</a><a href="#" class="wprm-manage-taxonomies-actions-delete">Delete Term</a>', 'taxonomies' ),
 				),
 			),
+			'request_failure' => self::request_failure_data(),
+			// Link schemes WordPress keeps, so a roundup link refuses what the front end would drop.
+			'link_protocols' => wp_allowed_protocols(),
 			'translations' => self::get_translations( 'admin' ),
 			'text' => array(
 				'shortcode_remove' => __( 'Are you sure you want to remove this recipe?', 'wp-recipe-maker' ),
+				'shortcode_remove_title' => __( 'Remove this recipe from the post?', 'wp-recipe-maker' ),
+				'shortcode_remove_message' => __( 'It is only taken out of this post. The recipe itself is kept.', 'wp-recipe-maker' ),
+				'shortcode_remove_confirm' => __( 'Remove recipe', 'wp-recipe-maker' ),
 				'nutrition_label_servings' => __( 'Amount per Serving', 'wp-recipe-maker' ),
 				'nutrition_label_100g' => __( 'Amount per 100g', 'wp-recipe-maker' ),
 			),
@@ -370,6 +560,7 @@ class WPRM_Assets {
 	 */
 	public static function block_editor_assets() {
 		wp_enqueue_script( 'wprm-blocks', WPRM_URL . 'dist/blocks.js', array( 'wp-i18n', 'wp-element', 'wp-blocks', 'wp-components', 'wp-editor' ), WPRM_VERSION );
+		wp_set_script_translations( 'wprm-blocks', 'wp-recipe-maker', WPRM_DIR . 'languages' );
 		wp_enqueue_style( 'wprm-blocks', WPRM_URL . 'dist/blocks.css', array(), WPRM_VERSION, 'all' );
 	}
 
@@ -401,6 +592,10 @@ class WPRM_Assets {
 			case 'public':
 				$translations['Close'] = __( 'Close', 'wp-recipe-maker' );
 				$translations['More information'] = __( 'More information', 'wp-recipe-maker' );
+				// Visitor windows and notices (assets/js/public/dialog.js).
+				$translations['Cancel'] = __( 'Cancel', 'wp-recipe-maker' );
+				$translations['OK'] = __( 'OK', 'wp-recipe-maker' );
+				$translations['Something went wrong. Please try again later.'] = __( 'Something went wrong. Please try again later.', 'wp-recipe-maker' );
 				break;
 			case 'admin':
 				include( WPRM_DIR . 'templates/admin/translations.php' );
@@ -409,6 +604,7 @@ class WPRM_Assets {
 				return $translations;
 		}
 
+		include( WPRM_DIR . 'templates/email-collection-translations.php' );
 		return apply_filters( 'wprm_translations_' . $type, $translations );
 	}
 
@@ -641,7 +837,10 @@ class WPRM_Assets {
 		$output .= ' .tippy-box[data-theme~="wprm"] a { color: ' . WPRM_Settings::get( 'tooltip_link_color' ) . '; }';
 
 		if ( WPRM_Settings::get( 'tooltip_dropdown_styling' ) ) {
-			$output .= ' .tippy-box[data-theme~="wprm"] select { font-size: ' . intval( WPRM_Settings::get( 'tooltip_dropdown_font_size' ) ) . 'px; background-color: ' . WPRM_Settings::get( 'tooltip_dropdown_background_color' ) . '; border: 1px solid ' . WPRM_Settings::get( 'tooltip_dropdown_background_color' ) . '; color: ' . WPRM_Settings::get( 'tooltip_dropdown_text_color' ) . '; }';
+			// Until 20.0.0 the border used the background colour. An updated site keeps that until its
+			// migration has copied the colour to the border setting (on the first admin page).
+			$dropdown_border_color = WPRM_Settings::get( WPRM_Migrations::is_migrated_to( 'tooltip_dropdown_border_color' ) ? 'tooltip_dropdown_border_color' : 'tooltip_dropdown_background_color' );
+			$output .= ' .tippy-box[data-theme~="wprm"] select { font-size: ' . intval( WPRM_Settings::get( 'tooltip_dropdown_font_size' ) ) . 'px; background-color: ' . WPRM_Settings::get( 'tooltip_dropdown_background_color' ) . '; border: 1px solid ' . $dropdown_border_color . '; color: ' . WPRM_Settings::get( 'tooltip_dropdown_text_color' ) . '; }';
 		}
 
 		// Comment ratings.
@@ -657,6 +856,15 @@ class WPRM_Assets {
 		$output .= ' body { --wprm-popup-button-background: ' . WPRM_Settings::get( 'modal_button_background_color' ) . '; }';
 		$output .= ' body { --wprm-popup-button-text: ' . WPRM_Settings::get( 'modal_button_text_color' ) . '; }';
 		$output .= ' body { --wprm-popup-accent: ' . WPRM_Settings::get( 'modal_accent_color' ) . '; }';
+
+		// Kitchen timers: the popup colors unless they have their own (timer.scss falls back to those).
+		$timer_ready = WPRM_Settings::get( 'timer_ready_color' );
+		$timer_accent = WPRM_Settings::get( 'modal_accent_color' );
+		if ( WPRM_Settings::get( 'timer_own_colors' ) ) {
+			$timer_accent = WPRM_Settings::get( 'timer_accent_color' );
+			$output .= ' body { --wprm-timer-background: ' . WPRM_Settings::get( 'timer_background_color' ) . '; --wprm-timer-text: ' . WPRM_Settings::get( 'timer_text_color' ) . '; --wprm-timer-accent: ' . $timer_accent . '; }';
+		}
+		$output .= ' body { --wprm-timer-ready: ' . $timer_ready . '; --wprm-timer-ready-text: ' . WPRM_Tip::get_contrast_color( $timer_ready ) . '; --wprm-timer-accent-text: ' . WPRM_Tip::get_contrast_color( $timer_accent ) . '; }';
 
 		// Allow add-ons to hook in.
 		$output = apply_filters( 'wprm_custom_css', $output, $type, $selector );

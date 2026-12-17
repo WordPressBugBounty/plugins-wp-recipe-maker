@@ -66,7 +66,7 @@ if ( count( $args ) > 0 ) {
 						echo wp_kses_post( $ingredient['unit'] ) . ' ';
 					}
 					echo wp_kses_post( $ingredient['name'] );
-					if ( $ingredient['notes'] ) {
+					if ( ! empty( $ingredient['notes'] ) ) {
 						echo ' (' . wp_kses_post( $ingredient['notes'] ) . ')';
 					}
 					echo '</li>';

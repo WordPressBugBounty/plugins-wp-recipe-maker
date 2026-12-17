@@ -3,6 +3,7 @@
 @use 'conditions';
 @use 'container-block';
 @use 'container';
+@use 'control-visibility';
 @use 'decoration';
 @use 'equipment';
 @use 'expandable';
@@ -19,6 +20,7 @@
 @use 'jump-to-section';
 @use 'layout-elements';
 @use 'link';
+@use 'list-rows';
 @use 'nutrition-label';
 @use 'rating';
 @use 'smart-with-food';

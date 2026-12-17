@@ -38,13 +38,72 @@ class WPRM_Recipe_Roundup {
 	private static $itemlist_metadata_cache = array();
 
 	/**
-	 * Track rendered list occurrences per post.
+	 * Track rendered list occurrences per post, for list renders outside of a content pass.
 	 *
 	 * @since	10.3.0
 	 * @access	private
 	 * @var		array $list_render_counts Count of rendered list instances.
 	 */
 	private static $list_render_counts = array();
+
+	/**
+	 * Open the_content render passes, innermost last.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		array $content_renders Serial and post id of every open the_content pass.
+	 */
+	private static $content_renders = array();
+
+	/**
+	 * Number of the_content passes started in this request.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		int $content_render_serial Serial of the last started pass.
+	 */
+	private static $content_render_serial = 0;
+
+	/**
+	 * Saved list placements tagged in the open content passes, per pass serial.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		array $list_refs List id and saved instance index of every tagged placement.
+	 */
+	private static $list_refs = array();
+
+	/**
+	 * Random part of the list references of this request, so post content can't fake one.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		string $list_ref_token Random token.
+	 */
+	private static $list_ref_token = '';
+
+	/**
+	 * List renders of the open content passes, per pass serial.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		array $pass_list_renders Wrapper identities and inline metadata per render.
+	 */
+	private static $pass_list_renders = array();
+
+	/**
+	 * Attribute on the wrapper of a list rendered during a content pass, removed when the pass is done.
+	 *
+	 * @since	20.0.0
+	 */
+	const RENDER_MARKER_ATTRIBUTE = 'data-wprm-itemlist-render';
+
+	/**
+	 * Attribute that links a list shortcode or block to its saved placement during a content pass.
+	 *
+	 * @since	20.0.0
+	 */
+	const LIST_REF_ATTRIBUTE = 'wprm_itemlist_ref';
 
 	/**
 	 * Register actions and filters.
@@ -56,6 +115,480 @@ class WPRM_Recipe_Roundup {
 
 		add_action( 'init', array( __CLASS__, 'meta_fields_in_rest' ) );
 		add_action( 'wp_head', array( __CLASS__, 'metadata_in_head' ), 2 );
+
+		// Every content pass links the lists in its input to their saved placement, before WordPress renders them.
+		add_filter( 'the_content', array( __CLASS__, 'start_content_render' ), PHP_INT_MIN );
+		add_filter( 'the_content', array( __CLASS__, 'finish_content_render' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Get how many the_content filters are running right now.
+	 *
+	 * @since	20.0.0
+	 */
+	private static function get_content_filter_depth() {
+		global $wp_current_filter;
+
+		return is_array( $wp_current_filter ) ? count( array_keys( $wp_current_filter, 'the_content', true ) ) : 0;
+	}
+
+	/**
+	 * Get the content passes that are still running, innermost last.
+	 *
+	 * @since	20.0.0
+	 */
+	private static function get_open_content_renders() {
+		$depth = self::get_content_filter_depth();
+
+		// Passes that never finished are not open anymore.
+		if ( count( self::$content_renders ) > $depth ) {
+			self::close_content_renders( $depth );
+		}
+
+		return self::$content_renders;
+	}
+
+	/**
+	 * Close the content passes after the first ones, and forget their list references.
+	 *
+	 * @since	20.0.0
+	 * @param	int $keep Number of outer passes to keep open.
+	 */
+	private static function close_content_renders( $keep ) {
+		foreach ( array_slice( self::$content_renders, $keep ) as $render ) {
+			unset( self::$list_refs[ $render['serial'] ] );
+			unset( self::$pass_list_renders[ $render['serial'] ] );
+		}
+
+		self::$content_renders = array_slice( self::$content_renders, 0, $keep );
+	}
+
+	/**
+	 * Start a the_content pass: tag every list in its input with a reference to its saved placement.
+	 * Every pass, nested ones included, gets its own references.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $content Content being filtered.
+	 */
+	public static function start_content_render( $content ) {
+		$depth = self::get_content_filter_depth();
+
+		if ( 0 === $depth ) {
+			return $content;
+		}
+
+		self::close_content_renders( $depth - 1 );
+
+		self::$content_render_serial++;
+		$serial = self::$content_render_serial;
+		$post = self::get_current_singular_post();
+
+		self::$content_renders[] = array(
+			'serial' => $serial,
+			'post_id' => $post ? $post->ID : 0,
+		);
+
+		if ( $post && is_string( $content ) && is_singular() && ( false !== strpos( $content, 'wprm-list' ) || false !== strpos( $content, 'wp-recipe-maker/list' ) ) ) {
+			$content = self::tag_list_placements( $post, $content, $serial );
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Finish a the_content pass.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $content Filtered content.
+	 */
+	public static function finish_content_render( $content ) {
+		$depth = self::get_content_filter_depth();
+
+		if ( 0 === $depth || count( self::$content_renders ) !== $depth ) {
+			return $content;
+		}
+
+		$render = end( self::$content_renders );
+		$content = self::settle_list_renders( $content, $render );
+
+		self::close_content_renders( $depth - 1 );
+
+		// A list that wasn't rendered keeps its saved markup.
+		if ( is_string( $content ) && self::$list_ref_token && false !== strpos( $content, self::$list_ref_token ) ) {
+			$content = preg_replace( '/(?: ' . self::LIST_REF_ATTRIBUTE . '="|,"' . self::LIST_REF_ATTRIBUTE . '":")' . preg_quote( self::$list_ref_token, '/' ) . '\.\d+\.\d+"/', '', $content );
+
+			// Render markers of passes that ended without finishing, once the outermost pass is done.
+			if ( 1 === $depth ) {
+				$content = preg_replace( '/ ' . self::RENDER_MARKER_ATTRIBUTE . '="' . preg_quote( self::$list_ref_token, '/' ) . '\.\d+\.\d+"/', '', $content );
+			}
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Tag the lists in the input of a content pass with a reference to their saved placement.
+	 *
+	 * @since	20.0.0
+	 * @param	WP_Post $post	 Post the pass renders.
+	 * @param	string  $content Input content of the pass.
+	 * @param	int     $serial	 Serial of the pass.
+	 */
+	private static function tag_list_placements( $post, $content, $serial ) {
+		$placements = self::get_list_placements_from_content( $content );
+
+		if ( ! $placements ) {
+			return $content;
+		}
+
+		$instances = self::get_saved_instance_indexes( $post, $content, $placements );
+
+		self::get_list_ref_token();
+		self::$list_refs[ $serial ] = array();
+
+		// From the end, so the earlier offsets stay right.
+		for ( $i = count( $placements ) - 1; 0 <= $i; $i-- ) {
+			if ( null === $instances[ $i ] ) {
+				continue;
+			}
+
+			$placement = $placements[ $i ];
+			$ref = self::$list_ref_token . '.' . $serial . '.' . $i;
+
+			self::$list_refs[ $serial ][ $i ] = array(
+				'list_id' => $placement['list_id'],
+				'instance_index' => $instances[ $i ],
+			);
+
+			// Added last, so it wins over a reference an outer pass already added to the same markup.
+			$attribute = 'block' === $placement['syntax'] ? ',"' . self::LIST_REF_ATTRIBUTE . '":"' . $ref . '"' : ' ' . self::LIST_REF_ATTRIBUTE . '="' . $ref . '"';
+			$content = substr_replace( $content, $attribute, $placement['ref_at'], 0 );
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Get the saved instance index of every list placement in the input of a content pass.
+	 *
+	 * @since	20.0.0
+	 * @param	WP_Post $post		Post the pass renders.
+	 * @param	string  $content	Input content of the pass.
+	 * @param	array   $placements	List placements in the input.
+	 * @return	array Saved instance index, or null when unknown, per placement.
+	 */
+	private static function get_saved_instance_indexes( $post, $content, $placements ) {
+		global $id, $pages, $page, $multipage;
+
+		$list_ids = wp_list_pluck( $placements, 'list_id' );
+		$unknown = array_fill( 0, count( $placements ), null );
+
+		// The whole saved content.
+		if ( $content === $post->post_content ) {
+			return wp_list_pluck( $placements, 'instance_index' );
+		}
+
+		// The page WordPress selected (all of it for a post without page breaks), as get_the_content() returns it.
+		if ( intval( $id ) === $post->ID && is_array( $pages ) && $pages ) {
+			$page_index = $multipage ? min( max( 1, intval( $page ) ), count( $pages ) ) - 1 : 0;
+
+			if ( $content === $pages[ $page_index ] || $content === get_the_content() ) {
+				$before = array();
+				for ( $i = 0; $i < $page_index; $i++ ) {
+					foreach ( self::get_list_placements_from_content( $pages[ $i ] ) as $placement ) {
+						$before[ $placement['list_id'] ] = isset( $before[ $placement['list_id'] ] ) ? $before[ $placement['list_id'] ] + 1 : 1;
+					}
+				}
+
+				$page_placements = self::get_list_placements_from_content( $pages[ $page_index ] );
+				if ( wp_list_pluck( $page_placements, 'list_id' ) === $list_ids ) {
+					$instances = array();
+					foreach ( $page_placements as $placement ) {
+						$instances[] = $placement['instance_index'] + ( isset( $before[ $placement['list_id'] ] ) ? $before[ $placement['list_id'] ] : 0 );
+					}
+
+					return $instances;
+				}
+			}
+
+			// Pages can be identical, so a part of a paginated post can't be placed by its text.
+			if ( $multipage ) {
+				return $unknown;
+			}
+		}
+
+		$saved = self::get_list_placements_from_content( $post->post_content );
+
+		// One part of the saved content, when it's found only once.
+		$delta = '' !== $content ? strpos( $post->post_content, $content ) : false;
+		if ( false !== $delta && strrpos( $post->post_content, $content ) === $delta ) {
+			$saved_by_offset = array();
+			foreach ( $saved as $placement ) {
+				$saved_by_offset[ $placement['offset'] ] = $placement['instance_index'];
+			}
+
+			$instances = array();
+			foreach ( $placements as $placement ) {
+				$instances[] = isset( $saved_by_offset[ $placement['offset'] + $delta ] ) ? $saved_by_offset[ $placement['offset'] + $delta ] : null;
+			}
+
+			return $instances;
+		}
+
+		return $unknown;
+	}
+
+	/**
+	 * Get the ItemList metadata to output inside a list render.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed  $list List being rendered.
+	 * @param	string $ref	 Reference to its saved placement, added by the content pass.
+	 * @param   string $wrapper_attribute Temporary attribute for the owning content pass.
+	 */
+	public static function get_itemlist_metadata_for_list_render( $list, $ref, &$wrapper_attribute ) {
+		$wrapper_attribute = '';
+		if ( ! $list || ! self::can_output_singular_itemlist_metadata() ) {
+			return '';
+		}
+
+		$list_id = intval( $list->id() );
+		$renders = self::get_open_content_renders();
+		if ( ! $renders ) {
+			return self::get_list_metadata_html( $list_id, self::get_itemlist_metadata_payload_for_list( $list ) );
+		}
+
+		$placement = self::get_itemlist_metadata_payload_for_list_ref( $list, $ref, $renders );
+		$render = end( $renders );
+		$serial = $render['serial'];
+		$payload = $placement ? $placement['payload'] : self::get_fallback_itemlist_metadata_payload_for_list( $list );
+		$html = self::get_list_metadata_html( $list_id, $payload, false );
+
+		// Track the wrapper even when the list has too few recipes to emit its own ItemList.
+		if ( ! isset( self::$pass_list_renders[ $serial ] ) ) {
+			self::$pass_list_renders[ $serial ] = array();
+		}
+		$index = count( self::$pass_list_renders[ $serial ] );
+		self::$pass_list_renders[ $serial ][] = array(
+			'list_id' => $list_id,
+			'tagged' => (bool) $placement,
+			'html' => $html,
+		);
+		$wrapper_attribute = ' ' . self::RENDER_MARKER_ATTRIBUTE . '="' . esc_attr( self::get_list_ref_token() . '.' . $serial . '.' . $index ) . '"';
+		return $html;
+	}
+
+	/**
+	 * Get the random token of the list references and render markers of this request.
+	 *
+	 * @since	20.0.0
+	 */
+	private static function get_list_ref_token() {
+		if ( ! self::$list_ref_token ) {
+			self::$list_ref_token = wp_generate_password( 20, false, false );
+		}
+
+		return self::$list_ref_token;
+	}
+
+	/**
+	 * A builder can discard the tagged input and render the original post again. Apply the saved
+	 * placements if the surviving untagged wrappers reproduce that sequence in document order.
+	 * Additional embeds retain their own metadata. Only surviving scripts enter the debug log.
+	 *
+	 * @since 20.0.0
+	 */
+	private static function settle_list_renders( $content, $render ) {
+		$serial = $render['serial'];
+		if ( ! is_string( $content ) || empty( self::$pass_list_renders[ $serial ] ) ) {
+			return $content;
+		}
+
+		$renders = self::$pass_list_renders[ $serial ];
+		$attribute = ' ' . self::RENDER_MARKER_ATTRIBUTE . '="' . self::$list_ref_token . '.' . $serial . '.';
+		$pattern = preg_quote( $attribute, '~' ) . '(\d+)"';
+		if ( ! preg_match_all( '~' . $pattern . '~', $content, $matches ) ) {
+			return $content;
+		}
+
+		$instances = array();
+		$post = get_post( $render['post_id'] );
+		if ( $post && ! empty( self::$list_refs[ $serial ] ) ) {
+			$visible = array();
+			foreach ( $matches[1] as $index ) {
+				if ( ! isset( $renders[ $index ] ) || $renders[ $index ]['tagged'] || isset( $visible[ $index ] ) ) {
+					$visible = array();
+					break;
+				}
+				$visible[ $index ] = $renders[ $index ]['list_id'];
+			}
+			if ( $visible ) {
+				$saved = self::get_list_placements_from_content( $post->post_content );
+				if ( array_values( $visible ) === wp_list_pluck( $saved, 'list_id' ) ) {
+					$instances = array_combine( array_keys( $visible ), wp_list_pluck( $saved, 'instance_index' ) );
+				}
+			}
+		}
+
+		return preg_replace_callback(
+			'~' . $pattern . '([^<>]*>)(<script type="application/ld\+json">.*?</script>)?~s',
+			static function( $match ) use ( $renders, $instances, $post ) {
+				$index = $match[1];
+				$tail = $match[2];
+				$script = isset( $match[3] ) ? $match[3] : '';
+				if ( ! isset( $renders[ $index ] ) ) {
+					return $tail . $script;
+				}
+				$list_render = $renders[ $index ];
+				$list_id = $list_render['list_id'];
+				// Respect filters that removed or replaced our script. Never consume a different script.
+				if ( '' !== $list_render['html'] && $script !== $list_render['html'] ) {
+					return $tail . $script;
+				}
+				if ( isset( $instances[ $index ] ) ) {
+					$list = WPRM_List_Manager::get_list( $list_id );
+					$payload = $list ? self::get_itemlist_metadata_payload_for_instance( $post, $list, $instances[ $index ] ) : false;
+					$extra = '' === $list_render['html'] ? $script : '';
+					return $tail . self::get_list_metadata_html( $list_id, $payload ) . $extra;
+				}
+				if ( $list_render['html'] && WPRM_Debug::debugging() ) {
+					$metadata = json_decode( substr( $script, strlen( '<script type="application/ld+json">' ), -strlen( '</script>' ) ), true );
+					self::track_list_metadata( $list_id, $metadata );
+				}
+				return $tail . $script;
+			},
+			$content
+		);
+	}
+
+	/**
+	 * Get the ItemList metadata payload for a list rendered during a content pass.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed  $list	List being rendered.
+	 * @param	string $ref		Reference to its saved placement.
+	 * @param	array  $renders	Open content passes.
+	 * @return	mixed Serial of the pass and payload (false for none), or false when the render isn't a tagged saved placement.
+	 */
+	private static function get_itemlist_metadata_payload_for_list_ref( $list, $ref, $renders ) {
+		$list_id = intval( $list->id() );
+		$parts = is_string( $ref ) ? explode( '.', $ref ) : array();
+
+		if ( 3 === count( $parts ) && self::$list_ref_token && hash_equals( self::$list_ref_token, $parts[0] ) ) {
+			$serial = intval( $parts[1] );
+			$index = intval( $parts[2] );
+
+			foreach ( $renders as $render ) {
+				if ( $serial === $render['serial'] && isset( self::$list_refs[ $serial ][ $index ] ) && $list_id === self::$list_refs[ $serial ][ $index ]['list_id'] ) {
+					$post = get_post( $render['post_id'] );
+
+					if ( $post instanceof WP_Post ) {
+						return array(
+							'serial' => $serial,
+							'payload' => self::get_itemlist_metadata_payload_for_instance( $post, $list, self::$list_refs[ $serial ][ $index ]['instance_index'] ),
+						);
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Get the ItemList metadata payload for an instance of a list in a post.
+	 *
+	 * @since	20.0.0
+	 * @param	WP_Post $post			Post with the list.
+	 * @param	mixed   $list			List object.
+	 * @param	int     $instance_index	Which placement of this list in the post.
+	 */
+	private static function get_itemlist_metadata_payload_for_instance( $post, $list, $instance_index ) {
+		$list_id = intval( $list->id() );
+
+		foreach ( self::get_resolved_itemlist_metadata_payloads( $post ) as $payload ) {
+			if ( 'list' === $payload['location'] && $list_id === $payload['list_id'] && $instance_index === $payload['instance_index'] ) {
+				return $payload;
+			}
+		}
+
+		// A source whose metadata is combined into another one, or left out.
+		foreach ( self::get_itemlist_metadata_sources_for_post( $post ) as $source ) {
+			if ( 'list' === $source['type'] && $list_id === $source['list_id'] && $instance_index === $source['instance_index'] ) {
+				return false;
+			}
+		}
+
+		return self::get_fallback_itemlist_metadata_payload_for_list( $list );
+	}
+
+	/**
+	 * Get the ItemList metadata payload for the current list render instance.
+	 * Counts the list renders outside of content passes, in render order.
+	 *
+	 * @since	10.3.0
+	 * @param	mixed $list List object to get metadata payload for.
+	 */
+	public static function get_itemlist_metadata_payload_for_list( $list ) {
+		if ( ! $list || ! method_exists( $list, 'id' ) ) {
+			return false;
+		}
+
+		if ( ! self::can_output_singular_itemlist_metadata() ) {
+			return false;
+		}
+
+		$post = self::get_current_singular_post();
+		if ( ! $post ) {
+			return self::get_fallback_itemlist_metadata_payload_for_list( $list );
+		}
+
+		$post_id = $post->ID;
+		$list_id = intval( $list->id() );
+
+		if ( ! isset( self::$list_render_counts[ $post_id ] ) ) {
+			self::$list_render_counts[ $post_id ] = array();
+		}
+		if ( ! isset( self::$list_render_counts[ $post_id ][ $list_id ] ) ) {
+			self::$list_render_counts[ $post_id ][ $list_id ] = 0;
+		}
+
+		$instance_index = self::$list_render_counts[ $post_id ][ $list_id ];
+		self::$list_render_counts[ $post_id ][ $list_id ]++;
+
+		return self::get_itemlist_metadata_payload_for_instance( $post, $list, $instance_index );
+	}
+
+	/**
+	 * Get the metadata script for a list payload.
+	 *
+	 * @since	20.0.0
+	 * @param	int   $list_id List id.
+	 * @param	mixed $payload Payload to output, or false for none.
+	 */
+	private static function get_list_metadata_html( $list_id, $payload, $track = true ) {
+		if ( ! $payload ) {
+			return '';
+		}
+
+		$metadata = self::get_itemlist_metadata( $payload['url'], $payload['name'], $payload['description'], $payload['post_ids'] );
+		if ( ! $metadata ) {
+			return '';
+		}
+		if ( $track ) {
+			self::track_list_metadata( $list_id, $metadata );
+		}
+		return '<script type="application/ld+json">' . wp_json_encode( $metadata ) . '</script>';
+	}
+
+	private static function track_list_metadata( $list_id, $metadata ) {
+		WPRM_Debug::track_metadata_output( array(
+			'type' => 'ItemList',
+			'source' => 'list_shortcode',
+			'label' => sprintf( 'ItemList List #%d (list)', $list_id ),
+			'object_id' => $list_id,
+			'payload' => $metadata,
+		) );
 	}
 
 	/**
@@ -202,6 +735,11 @@ class WPRM_Recipe_Roundup {
 		$item_list_counter = 0;
 		foreach ( $post_ids as $post_id ) {
 			$url = false;
+
+			// Not shown in the list either.
+			if ( self::is_in_trash( $post_id ) ) {
+				continue;
+			}
 			
 			if ( WPRM_POST_TYPE === get_post_type( $post_id ) ) {
 				$recipe = WPRM_Recipe_Manager::get_recipe( $post_id );
@@ -263,56 +801,6 @@ class WPRM_Recipe_Roundup {
 		}
 
 		return false;
-	}
-
-	/**
-	 * Get the ItemList metadata payload for the current list render instance.
-	 *
-	 * @since	10.3.0
-	 * @param	mixed $list List object to get metadata payload for.
-	 */
-	public static function get_itemlist_metadata_payload_for_list( $list ) {
-		if ( ! $list || ! method_exists( $list, 'id' ) ) {
-			return false;
-		}
-
-		if ( ! self::can_output_singular_itemlist_metadata() ) {
-			return false;
-		}
-
-		$post = self::get_current_singular_post();
-		if ( ! $post ) {
-			return self::get_fallback_itemlist_metadata_payload_for_list( $list );
-		}
-
-		$post_id = $post->ID;
-		$list_id = intval( $list->id() );
-
-		if ( ! isset( self::$list_render_counts[ $post_id ] ) ) {
-			self::$list_render_counts[ $post_id ] = array();
-		}
-		if ( ! isset( self::$list_render_counts[ $post_id ][ $list_id ] ) ) {
-			self::$list_render_counts[ $post_id ][ $list_id ] = 0;
-		}
-
-		$instance_index = self::$list_render_counts[ $post_id ][ $list_id ];
-		self::$list_render_counts[ $post_id ][ $list_id ]++;
-
-		$resolved = self::get_resolved_itemlist_metadata_payloads( $post );
-		foreach ( $resolved as $payload ) {
-			if ( 'list' === $payload['location'] && $list_id === $payload['list_id'] && $instance_index === $payload['instance_index'] ) {
-				return $payload;
-			}
-		}
-
-		$sources = self::get_itemlist_metadata_sources_for_post( $post );
-		foreach ( $sources as $source ) {
-			if ( 'list' === $source['type'] && $list_id === $source['list_id'] && $instance_index === $source['instance_index'] ) {
-				return false;
-			}
-		}
-
-		return self::get_fallback_itemlist_metadata_payload_for_list( $list );
 	}
 
 	/**
@@ -520,75 +1008,132 @@ class WPRM_Recipe_Roundup {
 	}
 
 	/**
+	 * Get the list placements in content, in content order, with their instance index per list.
+	 *
+	 * @since	20.0.0
+	 * @param	string $content Content to scan.
+	 */
+	private static function get_list_placements_from_content( $content ) {
+		$placements = array();
+		$counts = array();
+
+		foreach ( self::get_itemlist_source_occurrences_from_content( $content ) as $occurrence ) {
+			if ( 'list' === $occurrence['type'] ) {
+				$list_id = $occurrence['list_id'];
+				$counts[ $list_id ] = isset( $counts[ $list_id ] ) ? $counts[ $list_id ] + 1 : 1;
+
+				$placements[] = array(
+					'offset' => $occurrence['offset'],
+					'syntax' => $occurrence['syntax'],
+					'ref_at' => $occurrence['ref_at'],
+					'list_id' => $list_id,
+					'instance_index' => $counts[ $list_id ] - 1,
+				);
+			}
+		}
+
+		return $placements;
+	}
+
+	/**
 	 * Get ordered ItemList source occurrences from content.
+	 * Only counts what renders: escaped shortcodes and the shortcode saved inside a paired list or roundup item block don't.
 	 *
 	 * @since	10.3.0
 	 * @param	string $content Post content to scan.
 	 */
 	private static function get_itemlist_source_occurrences_from_content( $content ) {
 		$occurrences = array();
+		$content = is_string( $content ) ? $content : '';
 
-		$shortcode_pattern = get_shortcode_regex( array( 'wprm-list', 'wprm-recipe-roundup-item' ) );
-		if ( preg_match_all( '/' . $shortcode_pattern . '/s', $content, $matches, PREG_OFFSET_CAPTURE ) && isset( $matches[2] ) ) {
-			foreach ( $matches[2] as $key => $match ) {
-				$tag = $match[0];
-				$offset = $matches[0][ $key ][1];
-				$attributes = shortcode_parse_atts( stripslashes( $matches[3][ $key ][0] ) );
-				$attributes = is_array( $attributes ) ? $attributes : array();
+		$wprm_blocks = array(
+			'wp-recipe-maker/list' => 'list',
+			'wp-recipe-maker/recipe-roundup-item' => 'roundup',
+		);
 
-				if ( 'wprm-list' === $tag ) {
-					$list_id = isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
-					if ( $list_id ) {
-						$occurrences[] = array(
-							'type' => 'list',
-							'offset' => $offset,
-							'list_id' => $list_id,
-						);
+		// Block delimiters, paired the same way as the WordPress block parser does.
+		$skipped_ranges = array();
+		$stack = array();
+		$delimiter_pattern = '/<!--\s+(?P<closer>\/)?wp:(?P<namespace>[a-z][a-z0-9_-]*\/)?(?P<name>[a-z][a-z0-9_-]*)\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s';
+
+		if ( preg_match_all( $delimiter_pattern, $content, $delimiters, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $delimiters as $delimiter ) {
+				$offset = $delimiter[0][1];
+				$end = $offset + strlen( $delimiter[0][0] );
+				$namespace = isset( $delimiter['namespace'] ) && '' !== $delimiter['namespace'][0] ? $delimiter['namespace'][0] : 'core/';
+				$block_name = $namespace . $delimiter['name'][0];
+
+				if ( isset( $delimiter['closer'] ) && '/' === $delimiter['closer'][0] ) {
+					$opener = array_pop( $stack );
+					if ( $opener && $opener['skip_inner'] ) {
+						$skipped_ranges[] = array( $opener['inner_start'], $offset );
+					}
+					continue;
+				}
+
+				if ( isset( $wprm_blocks[ $block_name ] ) ) {
+					$attributes = isset( $delimiter['attrs'] ) && '' !== $delimiter['attrs'][0] ? json_decode( $delimiter['attrs'][0], true ) : array();
+					$id = is_array( $attributes ) && isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
+
+					if ( $id ) {
+						// Right before the closing brace of the attributes.
+						$ref_at = $delimiter['attrs'][1] + strlen( rtrim( $delimiter['attrs'][0] ) ) - 1;
+						$occurrences[] = self::get_itemlist_source_occurrence( $wprm_blocks[ $block_name ], $offset, $id, 'block', $ref_at );
 					}
 				}
 
-				if ( 'wprm-recipe-roundup-item' === $tag ) {
-					$post_id = isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
-					if ( $post_id ) {
-						$occurrences[] = array(
-							'type' => 'roundup',
-							'offset' => $offset,
-							'post_id' => $post_id,
-						);
-					}
+				if ( ! isset( $delimiter['void'] ) || '/' !== $delimiter['void'][0] ) {
+					$stack[] = array(
+						'inner_start' => $end,
+						// These dynamic blocks render from their id and drop the inner content they saved.
+						'skip_inner' => isset( $wprm_blocks[ $block_name ] ),
+					);
 				}
 			}
 		}
 
-		$block_pattern = '/<!--\s+wp:(wp\-recipe\-maker\/list|wp\-recipe\-maker\/recipe-roundup-item)(\s+(\{.*?\}))?\s+(\/)?-->/';
-		if ( preg_match_all( $block_pattern, $content, $matches, PREG_OFFSET_CAPTURE ) && isset( $matches[1] ) ) {
-			foreach ( $matches[1] as $key => $match ) {
-				$block_name = $match[0];
-				$offset = $matches[0][ $key ][1];
-				$attributes_json = isset( $matches[3][ $key ][0] ) ? $matches[3][ $key ][0] : '';
-				$attributes = $attributes_json ? json_decode( $attributes_json, true ) : array();
-				$attributes = is_array( $attributes ) ? $attributes : array();
+		// Like the block parser, an opener that's never closed takes the rest of the content.
+		foreach ( $stack as $opener ) {
+			if ( $opener['skip_inner'] ) {
+				$skipped_ranges[] = array( $opener['inner_start'], strlen( $content ) );
+			}
+		}
 
-				if ( 'wp-recipe-maker/list' === $block_name ) {
-					$list_id = isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
-					if ( $list_id ) {
-						$occurrences[] = array(
-							'type' => 'list',
-							'offset' => $offset,
-							'list_id' => $list_id,
-						);
-					}
+		// Blocks inside a skipped block don't render either.
+		$occurrences = array_values(
+			array_filter(
+				$occurrences,
+				function( $occurrence ) use ( $skipped_ranges ) {
+					return ! self::is_offset_in_ranges( $occurrence['offset'], $skipped_ranges );
+				}
+			)
+		);
+
+		$shortcode_tags = array(
+			'wprm-list' => 'list',
+			'wprm-recipe-roundup-item' => 'roundup',
+		);
+		$shortcode_pattern = get_shortcode_regex( array_keys( $shortcode_tags ) );
+		if ( preg_match_all( '/' . $shortcode_pattern . '/s', $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $matches as $match ) {
+				$offset = $match[0][1];
+
+				// Escaped as [[shortcode]], output as text.
+				if ( '[' === $match[1][0] && ']' === $match[6][0] ) {
+					continue;
 				}
 
-				if ( 'wp-recipe-maker/recipe-roundup-item' === $block_name ) {
-					$post_id = isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
-					if ( $post_id ) {
-						$occurrences[] = array(
-							'type' => 'roundup',
-							'offset' => $offset,
-							'post_id' => $post_id,
-						);
-					}
+				if ( self::is_offset_in_ranges( $offset, $skipped_ranges ) ) {
+					continue;
+				}
+
+				$attributes = shortcode_parse_atts( stripslashes( $match[3][0] ) );
+				$id = is_array( $attributes ) && isset( $attributes['id'] ) ? intval( $attributes['id'] ) : 0;
+
+				if ( $id ) {
+					// Right after the attributes.
+					$ref_at = $match[3][1] + strlen( $match[3][0] );
+					$occurrences[] = self::get_itemlist_source_occurrence( $shortcode_tags[ $match[2][0] ], $offset, $id, 'shortcode', $ref_at );
 				}
 			}
 		}
@@ -605,6 +1150,56 @@ class WPRM_Recipe_Roundup {
 		);
 
 		return $occurrences;
+	}
+
+	/**
+	 * Build a source occurrence.
+	 *
+	 * @since	20.0.0
+	 * @param	string $type	list or roundup.
+	 * @param	int    $offset	Offset in the content.
+	 * @param	int    $id		List id or roundup item post id.
+	 * @param	string $syntax	block or shortcode.
+	 * @param	int    $ref_at	Offset where an attribute can be added.
+	 */
+	private static function get_itemlist_source_occurrence( $type, $offset, $id, $syntax, $ref_at ) {
+		$occurrence = array(
+			'type' => $type,
+			'offset' => $offset,
+			'syntax' => $syntax,
+			'ref_at' => $ref_at,
+		);
+		$occurrence[ 'list' === $type ? 'list_id' : 'post_id' ] = $id;
+
+		return $occurrence;
+	}
+
+	/**
+	 * Check if an offset falls within one of the given ranges.
+	 *
+	 * @since	20.0.0
+	 * @param	int   $offset Offset to check.
+	 * @param	array $ranges Ranges as array( start, end ), end exclusive.
+	 */
+	private static function is_offset_in_ranges( $offset, $ranges ) {
+		foreach ( $ranges as $range ) {
+			if ( $offset >= $range[0] && $offset < $range[1] ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the recipe or post a roundup item points at is in the trash.
+	 *
+	 * @since	20.0.0
+	 * @param	int $post_id Recipe or post ID.
+	 * @return	bool
+	 */
+	private static function is_in_trash( $post_id ) {
+		return 'trash' === get_post_status( intval( $post_id ) );
 	}
 
 	/**
@@ -736,6 +1331,12 @@ class WPRM_Recipe_Roundup {
 		self::$roundup_overrides = array();
 
 		if ( $recipe_id ) {
+			// A recipe or post in the trash is no longer on the site: never show it, also not to
+			// a user who could still read it. Only the block editor's preview shows it.
+			if ( self::is_in_trash( $recipe_id ) && ! WPRM_Context::is_gutenberg_preview() ) {
+				return '';
+			}
+
 			$type = 'internal';
 			$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 
@@ -813,16 +1414,7 @@ class WPRM_Recipe_Roundup {
 		if ( $atts['button'] ) { self::$roundup_overrides['roundup_link_button_text'] = self::sanitize_roundup_text( $atts['button'] ); }
 
 		if ( $recipe ) {
-			$template = false;
-			$template_slug = trim( $atts['template'] );
-
-			if ( $template_slug ) {
-				$template = WPRM_Template_Manager::get_template_by_slug( $template_slug );
-			}
-
-			if ( ! $template ) {
-				$template = WPRM_Template_Manager::get_template_by_type( 'roundup', $recipe->type() );
-			}
+			$template = self::resolve_template( $atts['template'], $recipe->type() );
 
 			if ( $template ) {
 				WPRM_Assets::load();
@@ -859,6 +1451,13 @@ class WPRM_Recipe_Roundup {
 		}
 
 		return '';
+	}
+
+	/** Resolve the actual roundup template, shared by rendering and preview metadata. */
+	public static function resolve_template( $slug, $recipe_type = 'food' ) {
+		$slug = trim( $slug );
+		$template = $slug ? WPRM_Template_Manager::get_template_by_slug( $slug ) : false;
+		return $template ? $template : WPRM_Template_Manager::get_template_by_type( 'roundup', $recipe_type );
 	}
 
 	/**

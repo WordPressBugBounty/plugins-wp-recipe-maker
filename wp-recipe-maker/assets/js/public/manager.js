@@ -19,13 +19,17 @@ window.WPRecipeMaker.manager = {
 		// Return unique IDs.
 		return [ ...new Set( recipes ) ];
 	},
+	// Recipes that are not stored on the site keep a text id: the unsaved preview and the demo recipe.
+	cleanId: ( id ) => {
+		return 'preview' === id || 'demo' === id ? id : parseInt( id );
+	},
 	resetRecipe: ( id ) => {
 		if ( window.WPRecipeMaker.manager.recipes.hasOwnProperty( `recipe-${id}` ) ) {
 			delete window.WPRecipeMaker.manager.recipes[ `recipe-${id}` ];
 		}
 	},
 	getRecipe: ( id, loadDifferentId = false ) => {
-		id = 'preview' === id ? id : parseInt( id );
+		id = window.WPRecipeMaker.manager.cleanId( id );
 
 		if ( ! window.WPRecipeMaker.manager.recipes.hasOwnProperty( `recipe-${id}` ) ) {
 			return window.WPRecipeMaker.manager.loadRecipe( id, loadDifferentId );
@@ -34,7 +38,7 @@ window.WPRecipeMaker.manager = {
 		return Promise.resolve( window.WPRecipeMaker.manager.recipes[ `recipe-${id}` ] );
 	},
 	getRecipeImmediately: ( id ) => {
-		id = 'preview' === id ? id : parseInt( id );
+		id = window.WPRecipeMaker.manager.cleanId( id );
 
 		let recipe = window.WPRecipeMaker.manager.recipes.hasOwnProperty( `recipe-${id}` ) ? window.WPRecipeMaker.manager.recipes[ `recipe-${id}` ] : false;
 

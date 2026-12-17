@@ -1,0 +1,458 @@
+// Template Editor (20.0.0).
+@use 'tokens' as *;
+@use 'editor';
+@use 'controls';
+@use 'dialogs';
+@use 'home';
+@use 'add';
+
+body.wprm-te-editing {
+	overflow: hidden;
+}
+
+.wprm-te-root {
+	margin: 0;
+}
+
+.wprm-te-app {
+	color: $te-ink;
+	font-size: 13px;
+	line-height: 1.4;
+
+	*, *::before, *::after {
+		box-sizing: border-box;
+	}
+
+	button {
+		font: inherit;
+	}
+
+	.wprm-te-icon {
+		flex: none;
+		vertical-align: middle;
+	}
+}
+
+.wprm-te-message-screen {
+	padding: 40px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	font-size: 14px;
+}
+
+.wprm-te-fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	background: #fff;
+	display: flex;
+	flex-direction: column;
+}
+
+.wprm-te-icon-button {
+	width: 36px;
+	height: 36px;
+	border: 0;
+	background: none;
+	color: $te-ink;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 2px;
+	padding: 0;
+	cursor: pointer;
+
+	&:hover:not(:disabled) {
+		background: $te-bg;
+	}
+
+	&:disabled {
+		color: #b4b9be;
+		cursor: default;
+	}
+
+	&:focus-visible {
+		outline: 2px solid $te-accent;
+		outline-offset: -2px;
+	}
+}
+
+.wprm-te-sep {
+	width: 1px;
+	height: 24px;
+	background: $te-line;
+	margin: 0 6px;
+	flex: none;
+}
+
+.wprm-te-input,
+.wprm-te-select {
+	min-height: 32px;
+	border: 1px solid #a7aaad;
+	border-radius: 3px;
+	background: #fff;
+	padding: 4px 8px;
+	font-size: 13px;
+	line-height: 20px;
+	width: 100%;
+	max-width: 100%;
+	color: $te-ink;
+
+	&:focus {
+		border-color: $te-accent;
+		box-shadow: 0 0 0 1px $te-accent;
+		outline: none;
+	}
+}
+
+textarea.wprm-te-input {
+	font-family: inherit;
+}
+
+// WordPress 7.1 makes text fields, selects and buttons 40px high with 12px padding, with
+// selectors that outweigh the ones above. The editor is dense, as drawn: 32px fields, 36px buttons.
+.wprm-te-app {
+	.wprm-te-input,
+	.wprm-te-select {
+		min-height: 32px;
+		padding: 4px 8px;
+		line-height: 20px;
+		// WordPress gives selects 1px on each side, which pushes them out of the settings column.
+		margin: 0;
+	}
+
+	// WordPress draws the arrow 5px to 21px from the right edge.
+	select.wprm-te-select {
+		padding-right: 22px;
+	}
+
+	textarea.wprm-te-input {
+		height: auto;
+	}
+
+	.button:not(.button-compact):not(.button-small):not(.button-large):not(.button-hero) {
+		min-height: 36px;
+		line-height: 34px;
+		padding: 0 14px;
+	}
+}
+
+.wprm-te-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 0 12px;
+
+	> span {
+		font-weight: 500;
+	}
+}
+
+.wprm-te-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px;
+	border: 1px solid $te-line-strong;
+	border-radius: 14px;
+	background: #fff;
+	color: $te-ink;
+	cursor: pointer;
+	white-space: nowrap;
+	max-width: 100%;
+	overflow: hidden;
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	&:hover {
+		border-color: #8c8f94;
+	}
+}
+
+.wprm-te-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 4px;
+	background: $te-live;
+	flex: none;
+}
+
+.wprm-te-badge {
+	background: #bd8600;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	min-width: 18px;
+	height: 18px;
+	border-radius: 9px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 5px;
+}
+
+.wprm-te-tag {
+	font-size: 11px;
+	font-weight: 500;
+	border: 1px solid $te-line-strong;
+	border-radius: 9px;
+	padding: 0 7px;
+	line-height: 16px;
+	color: #50575e;
+	background: #fff;
+	white-space: nowrap;
+
+	&.is-live {
+		border-color: $te-live;
+		color: $te-live;
+		background: #eef8f0;
+	}
+
+	&.is-draft {
+		border-color: #bd8600;
+		color: $te-draft;
+		background: #fcf6e5;
+	}
+}
+
+.wprm-te-segmented {
+	display: inline-flex;
+	border: 1px solid $te-line-strong;
+	border-radius: 3px;
+	overflow: hidden;
+	background: #fff;
+	flex: none;
+
+	button {
+		border: 0;
+		border-left: 1px solid $te-line-strong;
+		background: #fff;
+		padding: 0 10px;
+		height: 28px;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 12px;
+		color: #3c434a;
+		cursor: pointer;
+		white-space: nowrap;
+
+		&:first-child {
+			border-left: 0;
+		}
+
+		&.is-on {
+			background: $te-accent-soft;
+			color: $te-accent-ink;
+			font-weight: 600;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $te-accent;
+			outline-offset: -2px;
+		}
+	}
+}
+
+.wprm-te-tabs {
+	display: flex;
+	border-bottom: 1px solid $te-line;
+	padding: 0 8px;
+	flex: none;
+
+	button {
+		border: 0;
+		background: none;
+		height: 44px;
+		padding: 0 12px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: $te-ink;
+		cursor: pointer;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+		font-weight: 500;
+
+		&.is-on {
+			border-bottom-color: $te-accent;
+			font-weight: 600;
+		}
+
+		&:disabled {
+			color: #a7aaad;
+			cursor: default;
+		}
+
+		&:focus-visible {
+			outline: 2px solid $te-accent;
+			outline-offset: -2px;
+		}
+	}
+}
+
+.wprm-te-notice {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	border-left: 4px solid $te-notice-warning;
+	background: $te-notice-warning-bg;
+	margin: 0;
+
+	&.is-info {
+		border-left-color: $te-notice-info;
+		background: $te-notice-info-bg;
+		box-shadow: inset 0 0 0 1px $te-line;
+	}
+
+	&.is-error {
+		border-left-color: $te-notice-error;
+		background: $te-notice-error-bg;
+	}
+
+	&.is-success {
+		border-left-color: $te-notice-success;
+		background: $te-notice-success-bg;
+	}
+
+	> span {
+		flex: 1;
+	}
+}
+
+.wprm-te-muted {
+	color: $te-muted;
+}
+
+.wprm-te-swatch {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	border: 1px solid rgba(0, 0, 0, 0.2);
+	vertical-align: -1px;
+}
+
+.wprm-te-toast {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	z-index: 100010;
+	background: #1e1e1e;
+	color: #fff;
+	border-radius: 4px;
+	padding: 8px 8px 8px 16px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+	max-width: min(640px, 90vw);
+
+	.wprm-te-icon-button {
+		color: #fff;
+		width: 28px;
+		height: 28px;
+
+		&:hover {
+			background: rgba(255, 255, 255, 0.12);
+		}
+	}
+
+	a, .button-link {
+		color: $te-accent-on-dark;
+	}
+
+	// Stays until dismissed: something did not go back as people may expect. Round 6: a warning
+	// icon in the toast's own colours, no bar at the side.
+	> .wprm-te-icon.is-warning-icon {
+		color: $te-notice-warning;
+	}
+}
+
+.wprm-te-popover {
+	position: absolute;
+	z-index: 50;
+	background: #fff;
+	border: 1px solid $te-line-strong;
+	border-radius: 4px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+	padding: 12px 14px;
+	min-width: 260px;
+}
+
+.wprm-te-popover-title {
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: $te-muted;
+	margin: 0 0 8px;
+}
+
+.wprm-te-empty,
+.wprm-te-note {
+	color: $te-muted;
+	margin: 8px 0;
+}
+
+.wprm-te-plain-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+
+	li {
+		margin: 4px 0;
+	}
+}
+
+
+// Secondary buttons as in the recipe editor (Neon 2.1): a quiet border and dark text, so the one
+// blue button on a screen is the one to press. On the same values as the recipe editor's tokens
+// (admin/modal/recipe/shell.scss: text #1e1e1e, the admin accent).
+.wprm-te-app,
+.wprm-te-dialog,
+.wprm-te-popover {
+	.button:not(.button-primary):not(.button-link):not(.wprm-te-button-danger) {
+		border-color: $te-line-strong;
+		color: $te-ink;
+		background: #fff;
+
+		.wprm-te-icon {
+			color: $te-muted;
+		}
+
+		&:hover:not(:disabled) {
+			border-color: #8c8f94;
+			background: #f6f7f7;
+			color: $te-ink;
+		}
+
+		&:focus-visible,
+		&:focus {
+			border-color: $te-accent;
+			box-shadow: 0 0 0 1px $te-accent;
+			color: $te-ink;
+			outline: 2px solid transparent;
+		}
+
+		&:active:not(:disabled) {
+			background: #f0f0f1;
+			border-color: #8c8f94;
+		}
+
+		&:disabled,
+		&[aria-disabled="true"] {
+			color: #a7aaad;
+			border-color: $te-line;
+			background: #f6f7f7;
+		}
+	}
+}

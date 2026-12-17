@@ -1,0 +1,60 @@
+// Full width list rows for ingredients, equipment and instructions.
+// List items keep their indentation (so checkboxes, advanced markers and regular list markers stay where they are),
+// the row background gets extended over that indentation with a horizontal box-shadow.
+// Selectors use div/ul/li elements to win from template "li { margin: ... }" rules, including the RTL ones.
+.wprm-list-rows {
+    --wprm-list-row-indent: 32px;
+    --wprm-list-row-padding-x: 10px;
+    --wprm-list-row-padding-y: 5px;
+    --wprm-list-row-background: transparent;
+    --wprm-list-row-alternate-background: transparent;
+    --wprm-list-row-offset: calc(var(--wprm-list-row-indent) + var(--wprm-list-row-padding-x));
+}
+
+div.wprm-list-rows ul > li.wprm-list-row,
+div.wprm-list-rows ol > li.wprm-list-row {
+    --wprm-list-row-color: var(--wprm-list-row-background);
+
+    margin-left: var(--wprm-list-row-offset);
+    margin-right: 0;
+    padding: var(--wprm-list-row-padding-y) var(--wprm-list-row-padding-x) var(--wprm-list-row-padding-y) 0;
+    background-color: var(--wprm-list-row-color);
+    box-shadow: calc(-1 * var(--wprm-list-row-offset)) 0 0 0 var(--wprm-list-row-color);
+
+    &.wprm-list-row-alternate {
+        --wprm-list-row-color: var(--wprm-list-row-alternate-background);
+    }
+
+    // Checkboxes are positioned relative to the padding box, so follow the row padding.
+    .wprm-checkbox-container {
+        top: calc(0.25em + var(--wprm-list-row-padding-y));
+    }
+}
+
+// Tips are not striped, but align with the instruction text.
+div.wprm-list-rows ul > li.wprm-recipe-instruction-tip,
+div.wprm-list-rows ol > li.wprm-recipe-instruction-tip {
+    margin-left: var(--wprm-list-row-offset);
+    margin-right: var(--wprm-list-row-padding-x);
+}
+
+.rtl {
+    div.wprm-list-rows ul > li.wprm-list-row,
+    div.wprm-list-rows ol > li.wprm-list-row {
+        margin-left: 0;
+        margin-right: var(--wprm-list-row-offset);
+        padding: var(--wprm-list-row-padding-y) 0 var(--wprm-list-row-padding-y) var(--wprm-list-row-padding-x);
+        box-shadow: var(--wprm-list-row-offset) 0 0 0 var(--wprm-list-row-color);
+    }
+
+    div.wprm-list-rows ul > li.wprm-recipe-instruction-tip,
+    div.wprm-list-rows ol > li.wprm-recipe-instruction-tip {
+        margin-left: var(--wprm-list-row-padding-x);
+        margin-right: var(--wprm-list-row-offset);
+    }
+}
+
+// Instruction dividers add padding above the step, keep the checkbox aligned with the text.
+.wprm-recipe-instructions li.wprm-recipe-instruction-divider .wprm-checkbox-container {
+    top: calc(0.25em + var(--wprm-list-divider-gap, 0px));
+}

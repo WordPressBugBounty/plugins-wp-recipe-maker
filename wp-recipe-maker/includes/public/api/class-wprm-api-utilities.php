@@ -35,6 +35,16 @@ class WPRM_Api_Utilities {
 	 */
 	public static function api_register_data() {
 		if ( function_exists( 'register_rest_field' ) ) { // Prevent issue with Jetpack.
+			register_rest_route( 'wp-recipe-maker/v1', '/utilities/roundup_preview', array(
+				'callback' => array( 'WPRM_Roundup_Preview', 'render' ),
+				'methods' => 'POST',
+				'permission_callback' => array( __CLASS__, 'api_permissions_author' ),
+			) );
+			register_rest_route( 'wp-recipe-maker/v1', '/utilities/url_metadata', array(
+				'callback' => array( __CLASS__, 'api_url_metadata' ),
+				'methods' => 'POST',
+				'permission_callback' => array( __CLASS__, 'api_permissions_author' ),
+			) );
 			register_rest_route( 'wp-recipe-maker/v1', '/utilities/save_image', array(
 				'callback' => array( __CLASS__, 'api_save_image' ),
 				'methods' => 'POST',
@@ -90,6 +100,11 @@ class WPRM_Api_Utilities {
 	 */
 	public static function api_permissions_author() {
 		return current_user_can( 'edit_posts' );
+	}
+
+	/** Fetch details only on an authenticated editor request. */
+	public static function api_url_metadata( $request ) {
+		return rest_ensure_response( WPRM_Url_Metadata::get( $request->get_params() ) );
 	}
 
 	/**
@@ -286,6 +301,8 @@ class WPRM_Api_Utilities {
 				'id' => $post_id,
 				'name' => $name,
 				'image_url' => $image_url,
+				// A roundup item whose post is in the trash counts as missing (WPRM_List_Missing_Items).
+				'trashed' => 'trash' === $post->post_status,
 			),
 		);
 
@@ -307,13 +324,13 @@ class WPRM_Api_Utilities {
 		if ( false !== $json ) {
 			$json_recipe = json_decode( $json, true );
 
-			if ( $json_recipe ) {
+			if ( is_array( $json_recipe ) && $json_recipe ) {
 				$preview_id = isset( $json_recipe['id'] ) ? intval( $json_recipe['id'] ) : 0;
 				if ( $preview_id && ! current_user_can( 'edit_post', $preview_id ) ) {
 					return new WP_Error( 'wprm_forbidden_recipe_preview', __( 'You are not allowed to preview this recipe.', 'wp-recipe-maker' ), array( 'status' => 403 ) );
 				}
 
-				$preview_url = WPRM_Preview::set_recipe_for_preview_and_get_url( $json_recipe );
+				$preview_url = WPRM_Preview::set_recipe_for_preview_and_get_url( $json_recipe, isset( $params['session'] ) ? $params['session'] : '', isset( $params['generation'] ) ? $params['generation'] : 0 );
 				return rest_ensure_response( $preview_url );
 			}
 		}

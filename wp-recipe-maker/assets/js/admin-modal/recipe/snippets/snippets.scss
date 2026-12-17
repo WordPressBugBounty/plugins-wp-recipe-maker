@@ -1,0 +1,131 @@
+// The menu uses the editor's popover rows (shell.scss); only the text and divider are styled here.
+.wprm-recipe-snippets .wprm-recipe-editor-popover {
+    width: 260px;
+    max-width: min(260px, calc(100vw - 40px));
+    max-height: min(440px, 65vh);
+    overflow: auto;
+    white-space: normal;
+    > .wprm-recipe-snippet-insert { overflow-wrap: anywhere; }
+    > hr {
+        width: 100%;
+        margin: var(--wprm-modal-space-1) 0;
+        border: 0;
+        border-top: 1px solid var(--wprm-modal-color-border-light, #f0f0f1);
+    }
+    .wprm-recipe-snippets-text {
+        margin: 0;
+        padding: 6px var(--wprm-modal-space-2);
+        line-height: 1.4;
+    }
+    .wprm-recipe-snippets-hint {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+    }
+    // What the menu does, apart from inserting: in link colour, so it reads apart from the snippets.
+    > .wprm-recipe-snippets-action {
+        color: var(--wprm-modal-color-accent);
+
+        &:hover,
+        &:focus-visible {
+            color: var(--wprm-modal-color-accent-dark);
+        }
+    }
+}
+.wprm-recipe-editor-phone .wprm-recipe-snippets .wprm-recipe-editor-popover > button { min-height: 44px; }
+
+// The manager, on the editor's dialog (shell/EditorDialog.js).
+.wprm-recipe-snippets-dialog {
+    p { margin: 0; }
+
+    .wprm-recipe-snippets-intro,
+    .wprm-recipe-snippets-empty {
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-recipe-snippets-empty {
+        margin-top: var(--wprm-modal-space-4);
+    }
+
+    .wprm-recipe-snippets-error {
+        margin-bottom: var(--wprm-modal-space-3);
+        color: var(--wprm-modal-color-warning);
+    }
+
+    .wprm-recipe-snippets-list {
+        margin: var(--wprm-modal-space-3) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--wprm-modal-space-3);
+            margin: 0;
+            padding: 10px 0;
+            border-top: 1px solid var(--wprm-modal-color-border-light);
+        }
+    }
+
+    .wprm-recipe-snippets-item {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .wprm-recipe-snippets-name {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .wprm-recipe-snippets-excerpt {
+        overflow: hidden;
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wprm-recipe-snippets-actions {
+        flex: none;
+        display: flex;
+        gap: var(--wprm-modal-space-3);
+
+        .button-link-delete {
+            color: #b32d2e;
+
+            &:hover,
+            &:focus {
+                color: #8a2424;
+            }
+        }
+    }
+
+    .wprm-recipe-snippet-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--wprm-modal-space-4);
+
+        .wprm-recipe-snippet-form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            margin: 0;
+        }
+
+        textarea {
+            font-family: Menlo, Consolas, monospace;
+            font-size: 12px;
+        }
+    }
+}

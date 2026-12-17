@@ -44,6 +44,11 @@ class WPRM_Api_App_Recipes {
 				'methods' => 'GET',
 				'permission_callback' => array( 'WPRM_Api_App', 'api_app_permissions' ),
 			));
+			register_rest_route( 'wp-recipe-maker/v1', '/app/recipe-checks/v1', array(
+				'callback' => array( 'WPRM_Api_App_Recipe_Checks', 'get' ),
+				'methods' => 'GET',
+				'permission_callback' => array( 'WPRM_Api_App', 'api_app_permissions' ),
+			) );
 			register_rest_route( 'wp-recipe-maker/v1', '/app/taxonomies', array(
 				'callback' => array( __CLASS__, 'api_app_taxonomies' ),
 				'methods' => 'GET',
@@ -104,6 +109,9 @@ class WPRM_Api_App_Recipes {
 		$recipe = self::maybe_update_seo( $recipe );
 		$data = $recipe->get_data( 'api' );
 
+		// No user is logged in for a Kitchen request. The connection acts for the site, like the parent fields below.
+		$data['parent_post'] = $recipe->parent_post_details();
+
 		$data['images'] = self::get_recipe_images( $recipe );
 		$data['permalink'] = $recipe->permalink( true );
 		$data['parent_post_url'] = $recipe->parent_url();
@@ -112,10 +120,26 @@ class WPRM_Api_App_Recipes {
 		$data['parent_post_title'] = $parent_post ? get_the_title( $parent_post ) : '';
 
 		$data['seo'] = $recipe->seo();
-		$data['seo_test_url'] = (string) WPRM_Seo_Checker::get_test_url( $recipe );
+		$data['seo_test_url'] = self::test_url( $recipe );
+		$data['modified_at'] = get_post_modified_time( 'Y-m-d\TH:i:s\Z', true, $recipe->id() ) ?: null;
 		$data['seo_fix_urls'] = (object) WPRM_Seo_Checker::get_fix_urls( $recipe );
 
 		return rest_ensure_response( $data );
+	}
+
+	/** Only offer Kitchen a public test target, including when recipe URLs prefer a parent. */
+	private static function test_url( $recipe ) {
+		$post = get_post( $recipe->id() );
+		if ( ! $post || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			return '';
+		}
+		if ( 'public' !== WPRM_Settings::get( 'post_type_structure' ) || ( 'parent' === WPRM_Settings::get( 'post_type_permalink_priority' ) && $recipe->parent_post_id() ) ) {
+			$parent = $recipe->parent_post();
+			if ( ! $parent || 'publish' !== $parent->post_status || '' !== $parent->post_password || ! is_post_type_viewable( $parent->post_type ) || WPRM_POST_TYPE === $parent->post_type ) {
+				return '';
+			}
+		}
+		return (string) WPRM_Seo_Checker::get_test_url( $recipe );
 	}
 
 	/**
@@ -198,6 +222,8 @@ class WPRM_Api_App_Recipes {
 			'slug' => $recipe->slug(),
 			'post_status' => $recipe->post_status(),
 			'date' => $recipe->date(),
+			'modified_at' => get_post_modified_time( 'Y-m-d\TH:i:s\Z', true, $recipe->id() ) ?: null,
+			'seo_test_url' => self::test_url( $recipe ),
 			'type' => $recipe->type(),
 			'image_url' => (string) $recipe->image_url( 'medium' ),
 			'images' => self::get_recipe_images( $recipe ),
@@ -211,6 +237,7 @@ class WPRM_Api_App_Recipes {
 			'total_time' => intval( $recipe->total_time() ),
 			'servings' => floatval( $recipe->servings() ),
 			'servings_unit' => (string) $recipe->servings_unit(),
+			'servings_unit_plural' => (string) $recipe->servings_unit_plural(),
 			'servings_nutrition' => $recipe->servings_nutrition(),
 			'seo' => array(
 				'type' => isset( $seo['type'] ) ? (string) $seo['type'] : 'missing',

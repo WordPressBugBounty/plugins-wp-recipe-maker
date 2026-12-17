@@ -9,6 +9,9 @@
  * @subpackage WP_Recipe_Maker/includes/public/shortcodes/general
  */
 
+// Shares the responsive fill options with the recipe image. General shortcodes load before recipe ones.
+require_once( dirname( __DIR__ ) . '/recipe/class-wprm-sc-image.php' );
+
 /**
  * Handle the image shortcode.
  *
@@ -70,6 +73,8 @@ class WPRM_SC_Regular_Image extends WPRM_Template_Shortcode {
 				),
 			),
 		);
+		self::$attributes = array_merge( self::$attributes, WPRM_SC_Image::get_fit_atts() );
+
 		parent::init();
 	}
 
@@ -119,6 +124,12 @@ class WPRM_SC_Regular_Image extends WPRM_Template_Shortcode {
 			$classes[] = 'wprm-align-' . esc_attr( $atts['align'] );
 		}
 
+		// Responsive fill.
+		$fit = WPRM_SC_Image::get_fit( $atts, $size, $force_size );
+		if ( $fit ) {
+			$classes = array_merge( $classes, $fit['classes'] );
+		}
+
 		// Image Style.
 		$style = '';
 		$style .= 'border-width: ' . esc_attr( $atts['border_width'] ) . ';';
@@ -129,7 +140,8 @@ class WPRM_SC_Regular_Image extends WPRM_Template_Shortcode {
 			$style .= 'border-radius: ' . esc_attr( $atts['rounded_radius'] ) . ';';
 		}
 
-		if ( $force_size ) {
+		// Forced size only picks the image source when filling, the CSS handles the dimensions.
+		if ( $force_size && ! $fit ) {
 			$style .= WPRM_Shortcode_Helper::get_force_image_size_style( $size );
 		}
 
@@ -140,7 +152,9 @@ class WPRM_SC_Regular_Image extends WPRM_Template_Shortcode {
 			$img = str_ireplace( ' class="', ' class="skip-lazy disable-lazyload ', $img );
 		}
 
-		$output = '<div class="' . esc_attr( implode( ' ', $classes ) ) . '">' . $img . '</div>';
+		$wrapper_style = $fit ? WPRM_Shortcode_Helper::get_inline_style( $fit['style'] ) : '';
+
+		$output = '<div class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $wrapper_style . '>' . $img . '</div>';
 		return apply_filters( parent::get_hook(), $output, $atts );
 	}
 }

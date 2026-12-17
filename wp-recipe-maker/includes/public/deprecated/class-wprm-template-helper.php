@@ -79,12 +79,15 @@ class WPRM_Template_Helper {
 
 		$link = array();
 		if ( $show_link ) {
+			// Saving always sets the term ID, but recipe meta written by other code can lack it. No term means no global link.
+			$ingredient_id = isset( $ingredient['id'] ) ? $ingredient['id'] : 0;
+
 			if ( $recipe && 'global' === $recipe->ingredient_links_type() ) {
-				$link = WPRMP_Ingredient_Links::get_ingredient_link( $ingredient['id'] );
+				$link = WPRMP_Ingredient_Links::get_ingredient_link( $ingredient_id );
 			} elseif ( isset( $ingredient['link'] ) ) {
 				$link = $ingredient['link'];
 			} else {
-				$link = WPRMP_Ingredient_Links::get_ingredient_link( $ingredient['id'] );
+				$link = WPRMP_Ingredient_Links::get_ingredient_link( $ingredient_id );
 			}
 
 			// Easy Affiliate Links integration.

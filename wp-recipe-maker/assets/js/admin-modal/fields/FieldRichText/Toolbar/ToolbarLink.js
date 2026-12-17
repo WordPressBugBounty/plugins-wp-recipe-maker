@@ -5,11 +5,15 @@ import { useSlate } from 'slate-react'
 import { __wprm } from 'Shared/Translations';
 import Icon from 'Shared/Icon';
 import Spacer from './Spacer';
+import DialogIcon from 'Modal/general/DialogIcon';
+import { promptDialog } from 'Modal/general/Dialog';
 
-const editHref = ( editor, block ) => {
+const editHref = async ( editor, block ) => {
 	const link = block[0];
+	const selection = editor.selection;
 
-	const href = window.prompt( __wprm( 'Enter the URL of the link:' ), link.url );
+	const href = await promptDialog( { label: __wprm( 'Enter the URL of the link:' ), value: link.url } );
+	if ( selection ) { Transforms.select( editor, selection ); }
 	if ( href ) {
 		editNode( editor, block, 'url', href );
 	} else if ( '' === href ) {
@@ -55,7 +59,8 @@ const ToolbarLink = (props) => {
 
 	return (
 		<div className="wprm-admin-modal-toolbar-link">
-			<Icon
+			<DialogIcon
+				label={ __wprm( 'Link' ) }
 				type="link"
 				onClick={() => editHref( editor, block ) }
 			/>
@@ -68,6 +73,8 @@ const ToolbarLink = (props) => {
 			<Spacer />
 			<Icon
 				type={ link.newTab ? 'checkbox-checked' : 'checkbox-empty' }
+				label={ __wprm( 'Open in new tab' ) }
+				pressed={ !! link.newTab }
 				onClick={() => toggleCheckbox( editor, block, 'newTab' ) }
 			/>
 			<span
@@ -77,6 +84,8 @@ const ToolbarLink = (props) => {
 			<Spacer />
 			<Icon
 				type={ link.noFollow ? 'checkbox-checked' : 'checkbox-empty' }
+				label={ __wprm( 'Use nofollow' ) }
+				pressed={ !! link.noFollow }
 				onClick={() => toggleCheckbox( editor, block, 'noFollow' ) }
 			/>
 			<span
@@ -86,6 +95,8 @@ const ToolbarLink = (props) => {
 			<Spacer />
 			<Icon
 				type={ link.sponsored ? 'checkbox-checked' : 'checkbox-empty' }
+				label={ __wprm( 'Use sponsored' ) }
+				pressed={ !! link.sponsored }
 				onClick={() => toggleCheckbox( editor, block, 'sponsored' ) }
 			/>
 			<span

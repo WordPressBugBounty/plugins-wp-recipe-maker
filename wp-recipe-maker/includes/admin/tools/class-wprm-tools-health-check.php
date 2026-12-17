@@ -97,14 +97,27 @@ class WPRM_Tools_Health_Check {
 
 					if ( is_wp_error( $result ) ) {
 						wp_send_json_error( array(
-							'redirect' => add_query_arg( array( 'sub' => 'advanced' ), admin_url( 'admin.php?page=wprm_tools' ) ),
+							'message' => $result->get_error_message(),
+							// Without a run, trying these posts again can't complete it.
+							'restart' => ! WPRM_Health_Check::is_running(),
 						) );
 					}
 				}
 				
 				// Indicate health check was finished.
 				if ( ! $posts_left ) {
-					WPRM_Health_Check::stop();
+					$stopped = WPRM_Health_Check::stop();
+
+					if ( is_wp_error( $stopped ) ) {
+						$error_data = $stopped->get_error_data();
+
+						wp_send_json_error( array(
+							'message' => $stopped->get_error_message(),
+							'restart' => is_array( $error_data ) && ! empty( $error_data['restart'] ),
+							// Every post was checked and kept: trying again only needs to save the results.
+							'posts_left' => array(),
+						) );
+					}
 				}
 
 				wp_send_json_success( array(
@@ -127,6 +140,17 @@ class WPRM_Tools_Health_Check {
 		foreach ( $posts as $post_id ) {
 			WPRM_Health_Check::check( $post_id );
 		}
+
+		// One small part per request. Not kept: stop here instead of losing these posts.
+		if ( ! WPRM_Health_Check::flush() ) {
+			if ( WPRM_Health_Check::is_running() ) {
+				return new WP_Error( 'wprm_health_check_part_failed', __( 'The health check could not keep the results of some posts.', 'wp-recipe-maker' ) );
+			}
+
+			return new WP_Error( 'wprm_health_check_incomplete', __( 'The health check could not keep the results of all posts. Please run it again.', 'wp-recipe-maker' ) );
+		}
+
+		return true;
 	}
 }
 

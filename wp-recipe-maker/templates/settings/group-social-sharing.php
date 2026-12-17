@@ -20,7 +20,7 @@ $social_sharing = array(
 				array(
 					'id' => 'metadata_pinterest_optout',
 					'name' => __( 'Opt out of Rich Pins', 'wp-recipe-maker' ),
-					'description' => __( 'Tell Pinterest NOT to display pins as rich pins on recipe pages.', 'wp-recipe-maker' ),
+					'description' => __( 'Tell Pinterest NOT to display pins as rich pins on recipe pages. Opting out may also stop Pinterest from filling in pin titles and descriptions from the page.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => false,
 				),
@@ -78,6 +78,7 @@ $social_sharing = array(
 					'type' => 'dropdown',
 					'options' => array(
 						'pinitjs' => __( 'Load pinit.js (required for Repin ID pinning)', 'wp-recipe-maker' ),
+						'pinitjs_lazy' => __( 'Load pinit.js only when a visitor goes to use the Pin Recipe button (faster page loading)', 'wp-recipe-maker' ),
 						'link' => __( 'Link only (no extra JavaScript loaded from Pinterest)', 'wp-recipe-maker' ),
 					),
 					'default' => 'pinitjs',

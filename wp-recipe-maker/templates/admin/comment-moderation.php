@@ -13,7 +13,8 @@
 <div class="wprm-comment-moderation-container">
 	<div class="wprm-comment-moderation-input-container">
 		<div class="wprm-comment-moderation-input">
-			<textarea id="wprm-comment-moderation-note" name="wprm-comment-moderation-note" placeholder="<?php echo esc_attr( __( 'Optional private note about this comment', 'wp-recipe-maker' ) ); ?>"></textarea>
+			<label for="wprm-comment-moderation-note"><?php esc_html_e( 'Private note (optional)', 'wp-recipe-maker' ); ?></label>
+			<textarea id="wprm-comment-moderation-note" name="wprm-comment-moderation-note" rows="2"></textarea>
 		</div>
 		<div class="wprm-comment-moderation-input">
 			<label for="wprm-comment-moderation-flag">
@@ -29,9 +30,8 @@
 		<div class="wprm-comment-moderation-input">
 			<label for="wprm-comment-moderation-email">
 				<input type="checkbox" id="wprm-comment-moderation-email" name="wprm-comment-moderation-email" value="1" />
-				<?php esc_html_e( 'Send email warning to:', 'wp-recipe-maker' ); ?> <span class="wprm-comment-moderation-admin-email"><?php echo esc_html( implode( ', ', $admin_email ) ); ?></span>
+				<span><?php esc_html_e( 'Send email warning to:', 'wp-recipe-maker' ); ?> <span class="wprm-comment-moderation-admin-email"><?php echo esc_html( implode( ', ', $admin_email ) ); ?></span></span>
 			</label>
-			
 		</div>
 		<?php endif; ?>
 	</div>
@@ -40,12 +40,12 @@
 
 	if ( $log ) {
 		echo '<table class="wprm-comment-moderation-log">';
-		echo '<tr>';
-		echo '<th>' . esc_html( __( 'Date', 'wp-recipe-maker' ) ) . '</th>';
-		echo '<th>' . esc_html( __( 'User', 'wp-recipe-maker' ) ) . '</th>';
-		echo '<th>&nbsp;</th>';
-		echo '<th>' . esc_html( __( 'Description', 'wp-recipe-maker' ) ) . '</th>';
-		echo '</tr>';
+		echo '<caption>' . esc_html__( 'Moderation history', 'wp-recipe-maker' ) . '</caption>';
+		echo '<thead><tr>';
+		echo '<th scope="col">' . esc_html__( 'Date', 'wp-recipe-maker' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'User', 'wp-recipe-maker' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Description', 'wp-recipe-maker' ) . '</th>';
+		echo '</tr></thead><tbody>';
 
 		$default_text = array(
 			'flag' => __( 'Added flag for moderation', 'wp-recipe-maker' ),
@@ -71,7 +71,7 @@
 			echo '<td>' . wp_kses_post( $user_display ) . '</td>';
 
 			// Display type icon.
-			echo '<td>';
+			echo '<td><div class="wprm-comment-moderation-event">';
 			$type = sanitize_key( $line['type'] );
 			if ( $type && file_exists( WPRM_DIR . 'assets/icons/comment-moderation/' . $type . '.svg' ) ) {
 				echo '<span class="wprm-comment-moderation-icon">';
@@ -79,16 +79,14 @@
 				echo '</span>';
 			}
 
-			echo '</td>';
-
 			// Display description.
 			$text = isset( $default_text[ $type ] ) ? $default_text[ $type ] : '';
 			$text .= isset( $line['text'] ) ? $line['text'] : '';
 
-			echo '<td>' . esc_html( $text ) . '</td>';
+			echo '<span>' . esc_html( $text ) . '</span></div></td>';
 			echo '</tr>';
 		}
-		echo '</table>';
+		echo '</tbody></table>';
 	}
 	?>
 </div>

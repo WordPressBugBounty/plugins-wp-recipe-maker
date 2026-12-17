@@ -1,234 +1,146 @@
-import React, { Fragment } from 'react';
+import React from 'react';
 const { hooks } = WPRecipeMakerAdmin['wp-recipe-maker/dist/shared'];
 
 import Icon from 'Shared/Icon';
+import Tooltip from 'Shared/Tooltip';
 import { __wprm } from 'Shared/Translations';
 
-import FieldTextarea from './FieldTextarea';
 import Media from '../general/Media';
+import RowMenu from '../general/RowMenu';
 
-const FieldInstructionMedia = (props) => {
-    const isTip = 'tip' === props.type;
-    const openTipStyleModal = () => {
-        if ( props.openSecondaryModal ) {
-            props.openSecondaryModal( 'instruction-tip-style', {
-                tip_icon: props.tip_icon || '',
-                tip_style: props.tip_style || '',
-                tip_accent: props.tip_accent || '',
-                tip_text_color: props.tip_text_color || '',
-                tip_text: props.text || '',
-                onSave: ( tipStyle ) => {
-                    if ( props.onChangeTipStyle ) {
-                        props.onChangeTipStyle( tipStyle.tip_icon, tipStyle.tip_accent, tipStyle.tip_style, tipStyle.tip_text_color );
-                    } else {
-                        props.onChangeTipIcon( tipStyle.tip_icon );
-                        props.onChangeTipAccent( tipStyle.tip_accent );
-                        if ( props.onChangeTipTextColor ) {
-                            props.onChangeTipTextColor( tipStyle.tip_text_color );
-                        }
-                    }
-                },
-            } );
+const immediate = { historyMode: 'immediate', historyBoundary: true };
+
+/**
+ * The photo or video of a step, as one tile next to its text (docs/plans/20.0.0-recipe-modal.md,
+ * section 20, item 23).
+ *
+ * A press on the tile adds or changes the photo, the most used action by far. Everything
+ * else is in the menu attached to it: the video, "part of the main video", removing, and
+ * what add-ons add through `modalRecipeInstructionMediaActions`, like Premium's photo link
+ * and tooltip. A step has a photo or a video, never both; a photo can go with a part of the
+ * main video. The fields of an embedded video and of a video part show under the step's
+ * text (FieldInstruction.js).
+ *
+ * @param {Object} props Props of the step, see FieldInstruction.js.
+ * @param {Object} props.video Video of the step, never undefined.
+ */
+const FieldInstructionMedia = ( props ) => {
+    const { video } = props;
+    const hasImage = 0 < props.image;
+    const hasVideo = 'upload' === video.type || 'embed' === video.type;
+    const isPart = 'part' === video.type;
+    const context = { hasImage, video };
+
+    const selectImage = () => Media.selectImage( ( attachment ) => props.onChangeImage( attachment.id, attachment.url ) );
+    const selectVideo = () => Media.selectVideo( ( attachment ) => props.onChangeVideo( {
+        ...video,
+        type: 'upload',
+        id: attachment.attributes.id,
+        thumb: attachment.attributes.thumb.src,
+    }, immediate ) );
+    const removeVideo = () => props.onChangeVideo( { ...video, type: 'none', id: 0, thumb: '', embed: '' }, immediate );
+
+    const items = [];
+
+    if ( ! hasVideo ) {
+        items.push( { id: 'photo', label: hasImage ? __wprm( 'Change photo' ) : __wprm( 'Add photo' ), keepFocus: false, onSelect: selectImage } );
+    }
+    if ( hasImage ) {
+        const actions = hooks.applyFilters( 'modalRecipeInstructionMediaActions', [], props, context );
+        items.push( ...( Array.isArray( actions ) ? actions : [] ).filter( ( action ) => action && action.id && action.label && action.onSelect ) );
+    } else {
+        if ( 'embed' !== video.type ) {
+            items.push( { id: 'upload', label: 'upload' === video.type ? __wprm( 'Change video' ) : __wprm( 'Upload video' ), keepFocus: false, onSelect: selectVideo } );
         }
-    };
-
-    if ( isTip ) {
-        return (
-            <div className="wprm-admin-modal-field-instruction-after-container-media wprm-admin-modal-field-instruction-after-container-tip">
-                <div className="wprm-admin-modal-field-instruction-after-container-media-icons">
-                    <Icon
-                        type="style"
-                        title={ __wprm( 'Change Tip Style' ) }
-                        onClick={ openTipStyleModal }
-                    />
-                </div>
-            </div>
-        );
+        if ( ! hasVideo ) {
+            items.push( { id: 'embed', label: __wprm( 'Embed video' ), keepFocus: false, onSelect: () => props.onChangeVideo( { ...video, type: 'embed' }, immediate ) } );
+        }
+    }
+    if ( props.allowVideo && ! hasVideo ) {
+        items.push( {
+            id: 'part',
+            label: isPart ? __wprm( 'Not part of the main video' ) : __wprm( 'Part of the main video' ),
+            keepFocus: false,
+            onSelect: () => props.onChangeVideo( { ...video, type: isPart ? 'none' : 'part', start: '', end: '', name: '' }, immediate ),
+        } );
+    }
+    if ( hasImage ) {
+        items.push( { id: 'remove-photo', label: __wprm( 'Remove photo' ), onSelect: () => props.onChangeImage( 0, '' ) } );
+    }
+    if ( hasVideo ) {
+        items.push( { id: 'remove-video', label: __wprm( 'Remove video' ), onSelect: removeVideo } );
     }
 
-    const { video } = props;
-    const hasImage = props.image > 0;
-    const extensionIcons = hooks.applyFilters( 'modalRecipeInstructionMediaIcons', [], props, {
-        hasImage,
-        video,
-    } );
-    const imageLinkIcon = hooks.applyFilters( 'modalRecipeInstructionImageLinkIcon', {
-        type: 'link',
-        title: __wprm( 'Add Image Link' ),
-        required: 'premium',
-        onClick: () => {},
-    }, props, {
-        hasImage,
-        video,
-    } );
+    // Premium before 20.0.0 adds icons for the photo link and tooltip instead of menu
+    // entries. `mediaMenu` tells a newer Premium to leave them out.
+    const legacyProps = { ...props, mediaMenu: true };
+    const legacyIcons = hooks.applyFilters( 'modalRecipeInstructionMediaIcons', [], legacyProps, context );
+    const legacyLink = hasImage ? hooks.applyFilters( 'modalRecipeInstructionImageLinkIcon', false, legacyProps, context ) : false;
+
+    let tile;
+    if ( hasImage || 'upload' === video.type ) {
+        const preview = hasImage ? props.image_url : video.thumb;
+        tile = {
+            label: hasImage ? __wprm( 'Change step photo' ) : __wprm( 'Change step video' ),
+            onClick: hasImage ? selectImage : selectVideo,
+            content: preview
+                ? <img src={ preview } alt="" />
+                : <span className="wprm-recipe-editor-step-media-empty"><Icon type={ hasImage ? 'photo' : 'movie' } /></span>,
+        };
+    } else if ( 'embed' === video.type ) {
+        tile = {
+            label: __wprm( 'Embedded video' ),
+            // Its URL or embed code is the field under the step's text.
+            onClick: ( e ) => {
+                const field = e.currentTarget.closest( '.wprm-admin-modal-field-instruction' ).querySelector( '.wprm-admin-modal-field-instruction-video-container textarea' );
+                if ( field ) {
+                    field.focus();
+                }
+            },
+            content: <span className="wprm-recipe-editor-step-media-empty"><Icon type="movie" /><span>{ __wprm( 'Video' ) }</span></span>,
+        };
+    } else {
+        // Without a photo or video it's a small camera button, named by its tooltip.
+        tile = {
+            label: __wprm( 'Add step photo' ),
+            onClick: selectImage,
+            content: <span className="wprm-recipe-editor-step-media-empty"><Icon type="photo" /></span>,
+        };
+    }
 
     return (
-        <div className="wprm-admin-modal-field-instruction-after-container-media">
-            <div className="wprm-admin-modal-field-instruction-after-container-media-icons">
-                { extensionIcons }
-                {
-                    hasImage
-                    &&
-                    <Icon
-                        key="instruction-image-link"
-                        { ...imageLinkIcon }
-                    />
-                }
-                <Icon
-                    type="photo"
-                    title={ hasImage ? __wprm( 'Remove Image' ) : __wprm( 'Add Instruction Image' ) }
-                    onClick={ () => {
-                        if ( hasImage ) {
-                            props.onChangeImage(0, '');
-                        } else {
-                            Media.selectImage((attachment) => {
-                                props.onChangeImage(attachment.id, attachment.url);
-                            });
-                        }
-                    } }
-                    hidden={ 'none' !== video.type && 'part' !== video.type }
-                />
-                <div className="wprm-icon-spacer"/>
-                <Icon
-                    type="movie"
-                    title={ 'upload' === video.type ? __wprm( 'Remove Video' ) : __wprm( 'Upload Instruction Video' ) }
-                    onClick={ () => {
-                        if ( 'upload' === video.type ) {
-                            props.onChangeVideo({
-                                ...video,
-                                type: 'none',
-                                id: 0,
-                                thumb: '',
-                            }, {
-                                historyMode: 'immediate',
-                                historyBoundary: true,
-                            });
-                        } else {
-                            Media.selectVideo((attachment) => {
-                                props.onChangeVideo({
-                                    ...video,
-                                    type: 'upload',
-                                    id: attachment.attributes.id,
-                                    thumb: attachment.attributes.thumb.src,
-                                }, {
-                                    historyMode: 'immediate',
-                                    historyBoundary: true,
-                                });
-                            });
-                        }
-                    } }
-                    hidden={ hasImage || ( 'none' !== video.type && 'upload' !== video.type ) }
-                />
-                <Icon
-                    type="code"
-                    title={ 'embed' === video.type ? __wprm( 'Remove Video' ) : __wprm( 'Embed Instruction Video' ) }
-                    onClick={ () => {
-                        if ( 'embed' === video.type ) {
-                            props.onChangeVideo({
-                                ...video,
-                                type: 'none',
-                                embed: '',
-                            }, {
-                                historyMode: 'immediate',
-                                historyBoundary: true,
-                            });
-                        } else {
-                            props.onChangeVideo({
-                                ...video,
-                                type: 'embed',
-                            }, {
-                                historyMode: 'immediate',
-                                historyBoundary: true,
-                            });
-                        }
-                    } }
-                    hidden={ hasImage || ( 'none' !== video.type && 'embed' !== video.type ) }
-                />
-                <Icon
-                    type="videoplayer"
-                    title={ 'part' === video.type ? __wprm( 'Remove Video Part' ) : __wprm( 'Instruction is part of the main video' ) }
-                    onClick={ () => {
-                        props.onChangeVideo({
-                            ...video,
-                            type: 'part' === video.type ? 'none' : 'part',
-                            start: '',
-                            end: '',
-                            name: '',
-                        }, {
-                            historyMode: 'immediate',
-                            historyBoundary: true,
-                        });
-                    } }
-                    hidden={ ! props.allowVideo || ( 'none' !== video.type && 'part' !== video.type ) }
-                />
-            </div>
+        <div className={ `wprm-recipe-editor-step-media${ hasImage || hasVideo ? ' wprm-recipe-editor-step-media-set' : '' }` }>
             {
-                ( hasImage || 'upload' === video.type || 'embed' === video.type )
+                ( 0 < legacyIcons.length || ( legacyLink && legacyLink.onClick ) )
                 &&
-                <div className="wprm-admin-modal-field-instruction-after-container-media-preview">
-                    {
-                        hasImage
-                        ?
-                        <div className="wprm-admin-modal-field-image-preview">
-                            <img
-                                src={ props.image_url }
-                                onClick={ () => {
-                                    Media.selectImage((attachment) => {
-                                        props.onChangeImage(attachment.id, attachment.url);
-                                    });
-                                } }
-                            />
-                        </div>
-                        :
-                        <Fragment>
-                            {
-                                'upload' === video.type
-                                &&
-                                <div className="wprm-admin-modal-field-video-preview">
-                                    <img
-                                        src={ video.thumb }
-                                        onClick={ () => {
-                                            Media.selectVideo((attachment) => {
-                                                props.onChangeVideo({
-                                                    ...video,
-                                                    id: attachment.attributes.id,
-                                                    thumb: attachment.attributes.thumb.src,
-                                                }, {
-                                                    historyMode: 'immediate',
-                                                    historyBoundary: true,
-                                                });
-                                            });
-                                        } }
-                                    />
-                                </div>
-                            }
-                            {
-                                'embed' === video.type
-                                &&
-                                <FieldTextarea
-                                    value={ video.embed }
-                                    onChange={(embed) => {
-                                        props.onChangeVideo({
-                                            ...video,
-                                            embed,
-                                        });
-                                    }}
-                                    onBlur={(embed) => {
-                                        props.onChangeVideo({
-                                            ...video,
-                                            embed,
-                                        }, {
-                                            historyBoundary: true,
-                                        });
-                                    }}
-                                    placeholder={ __wprm( 'Instruction video URL or embed code' ) }
-                                />
-                            }
-                        </Fragment>
-                    }
-                </div>
+                <span className="wprm-recipe-editor-step-media-icons">
+                    { legacyIcons }
+                    { legacyLink && legacyLink.onClick && <Icon key="instruction-image-link" { ...legacyLink } /> }
+                </span>
             }
+            <Tooltip content={ tile.label }>
+                <button
+                    type="button"
+                    className="wprm-recipe-editor-step-media-tile"
+                    aria-label={ tile.label }
+                    onClick={ tile.onClick }
+                >
+                    { tile.content }
+                    {
+                        ( 'upload' === video.type || isPart )
+                        && <span className="wprm-recipe-editor-step-media-play" aria-hidden="true"></span>
+                    }
+                </button>
+            </Tooltip>
+            <RowMenu
+                label={ __wprm( 'Photo and video' ) }
+                buttonLabel={ __wprm( 'Photo and video' ) }
+                buttonClassName="wprm-recipe-editor-step-media-more"
+                buttonContent={ <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> }
+                items={ items }
+            />
         </div>
     );
-}
+};
+
 export default FieldInstructionMedia;

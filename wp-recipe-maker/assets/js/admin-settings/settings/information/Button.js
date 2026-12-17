@@ -1,6 +1,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
+import { alertDialog } from '../../../shared/DialogRequest';
+import { __wprm } from '../../../shared/Translations';
+
 const InformationButton = (props) => {
     return (
         <button
@@ -8,7 +11,10 @@ const InformationButton = (props) => {
             onClick={(e) => {
                 e.preventDefault();
                 if ( props.settingsChanged ) {
-                    alert( 'You will be leaving the settings page. Please save or cancel your changes first.' );
+                    alertDialog( {
+                        title: __wprm( 'Save your changes first' ),
+                        message: __wprm( 'This button leaves the settings page. Save or cancel your changes first.' ),
+                    } );
                 } else {
                     window.location = props.setting.link;
                 }

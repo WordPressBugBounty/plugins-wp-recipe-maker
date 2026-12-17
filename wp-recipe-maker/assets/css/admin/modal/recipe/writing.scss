@@ -1,0 +1,242 @@
+// Writing faster (docs/plans/20.0.0-recipe-modal.md, section 10).
+
+// Quick entry: one line at the end of Ingredients and Equipment, aligned with the rows'
+// fields (past the drag handle).
+.wprm-recipe-editor-quick-entry {
+    // The name suggestions are placed from the line.
+    position: relative;
+    margin: 0 26px 0 26px;
+
+    // The modal's text inputs (general/fields.scss) are as tall as the separate fields of
+    // the rows above it, so only the text size and the look of an empty line change here.
+    // Phones keep 16px text (layouts.scss).
+    .wprm-recipe-editor-quick-entry-input {
+        width: 100%;
+        max-width: none;
+        font-size: 14px;
+        border-style: dashed;
+        background-color: var(--wprm-modal-color-subtle, #f6f7f7);
+
+        &:focus {
+            border-style: solid;
+            background-color: var(--wprm-modal-color-surface, #fff);
+        }
+    }
+
+    .wprm-recipe-editor-quick-entry-hint {
+        margin: var(--wprm-modal-space-1, 4px) 0 0 0;
+        color: var(--wprm-modal-color-muted, #646970);
+        font-size: 12px;
+    }
+
+    // Name suggestions for the line being typed: over what is under the line, as under the
+    // name field of a row (shell.scss, .wprm-admin-modal-toolbar-context), or above the line
+    // when the editor ends there. Nothing shows until there is something to offer.
+    .wprm-recipe-editor-quick-entry-suggest {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 30;
+        box-sizing: border-box;
+        width: max-content;
+        max-width: min(560px, 100%);
+        padding: 4px 8px;
+        border: 1px solid var(--wprm-modal-color-border, #dcdcde);
+        border-radius: var(--wprm-modal-radius, 4px);
+        background: #fff;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        font-size: 13px;
+
+        &:empty {
+            display: none;
+        }
+
+        &.wprm-recipe-editor-quick-entry-suggest-above {
+            top: auto;
+            bottom: calc(100% + 6px);
+        }
+
+        .wprm-admin-modal-toolbar-suggestions {
+            max-height: min(240px, 40vh);
+        }
+    }
+}
+
+// Add, group, tip and paste links under a list. Primary add link leads when shown; quiet
+// links follow with the same height and rhythm across Equipment, Ingredients and Instructions.
+.wprm-recipe-editor-list-links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--wprm-modal-space-4, 16px);
+    row-gap: 0;
+
+    .button-link {
+        min-height: 28px;
+        font-size: 13px;
+        text-decoration: none;
+
+        &:hover,
+        &:focus {
+            text-decoration: underline;
+        }
+    }
+
+    .wprm-recipe-editor-list-links-primary {
+        font-weight: 600;
+    }
+}
+
+// "This looks like 3 steps. Split into 3 steps · Keep as one" after pasting paragraphs into
+// a step: a tray joined to the bottom of the step text, which loses its lower corners.
+.wprm-admin-modal-field-instruction-text-editor-container:has( > .wprm-recipe-editor-split-offer:not( .wprm-recipe-editor-group-offer ) ) > .wprm-admin-modal-field-richtext,
+.wprm-admin-modal-field-instruction-text-editor-container:focus-within:has( > .wprm-recipe-editor-group-offer ) > .wprm-admin-modal-field-richtext {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+// "Make it a group" for a step that only says "For the sauce:", while that step has focus.
+.wprm-admin-modal-field-instruction-text-editor-container:not( :focus-within ) > .wprm-recipe-editor-group-offer {
+    display: none;
+}
+
+.wprm-recipe-editor-split-offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px var(--wprm-modal-space-3, 12px);
+    margin-bottom: var(--wprm-modal-space-2, 8px);
+    padding: 6px 10px;
+    border: 1px solid hsl(0,0%,80%);
+    border-top: 0;
+    border-radius: 0 0 4px 4px;
+    background-color: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+
+    .wprm-recipe-editor-split-offer-message {
+        margin-right: auto;
+        color: var(--wprm-modal-color-muted, #50575e);
+        font-size: 12px;
+    }
+
+    .button-link {
+        font-size: 12px;
+    }
+}
+
+// The "/" menu at the cursor.
+.wprm-recipe-editor-slash-menu {
+    position: fixed;
+    z-index: 100001;
+    // Keep sizing independent of the placed left edge, including near a phone's edge.
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 240px;
+    max-width: min(380px, calc(100vw - 8px));
+    max-height: 260px;
+    overflow-y: auto;
+    padding: var(--wprm-modal-space-1, 4px) 0;
+    background-color: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba( 0, 0, 0, 0.12 );
+    font-size: 13px;
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .wprm-recipe-editor-slash-menu-title {
+        padding: 4px 12px;
+        color: #646970;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .wprm-recipe-editor-slash-menu-item {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0;
+        padding: 6px 12px;
+        cursor: pointer;
+
+        &.wprm-recipe-editor-slash-menu-item-active {
+            background-color: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 10%, #fff);
+        }
+    }
+
+    .wprm-recipe-editor-slash-menu-label {
+        flex: 0 1 auto;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .wprm-recipe-editor-slash-menu-more {
+        flex: 0 0 auto;
+        margin-left: auto;
+        color: #646970;
+    }
+
+    .wprm-recipe-editor-slash-menu-note {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        color: #646970;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &::before {
+            content: "· ";
+        }
+    }
+
+    .wprm-recipe-editor-slash-menu-empty {
+        padding: 6px 12px;
+        color: #646970;
+    }
+
+    // A part of the entry above, like a split of an ingredient's amount.
+    .wprm-recipe-editor-slash-menu-item-indent {
+        padding-left: 28px;
+    }
+
+    .wprm-recipe-editor-slash-menu-done {
+        flex: 0 0 auto;
+        margin-left: auto;
+        color: #1a7f37;
+        font-size: 12px;
+    }
+
+    .wprm-recipe-editor-slash-menu-keys {
+        position: sticky;
+        bottom: calc(-1 * var(--wprm-modal-space-1, 4px));
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        padding: 5px 12px;
+        border-top: 1px solid #f0f0f1;
+        background-color: #fff;
+        color: #646970;
+        font-size: 11px;
+
+        kbd {
+            margin-left: 6px;
+            padding: 0 4px;
+            border: 1px solid #dcdcde;
+            border-radius: 3px;
+            background-color: #f6f7f7;
+            font-family: inherit;
+            font-size: 10px;
+            line-height: 16px;
+
+            &:first-child {
+                margin-left: 0;
+            }
+        }
+    }
+}

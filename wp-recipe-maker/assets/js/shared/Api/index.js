@@ -9,8 +9,10 @@ import Import from './Import';
 import List from './List';
 import Manage from './Manage';
 import Modal from './Modal';
+import Onboarding from './Onboarding';
 import Rating from './Rating';
 import Recipe from './Recipe';
+import Rollout from './Rollout';
 import Settings from './Settings';
 import Template from './Template';
 import Utilities from './Utilities';
@@ -25,8 +27,10 @@ const api = hooks.applyFilters( 'api', {
     list: List,
     manage: Manage,
     modal: Modal,
+    onboarding: Onboarding,
     rating: Rating,
     recipe: Recipe,
+    rollout: Rollout,
     settings: Settings,
     template: Template,
     utilities: Utilities,

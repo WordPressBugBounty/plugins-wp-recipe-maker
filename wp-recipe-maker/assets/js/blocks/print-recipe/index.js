@@ -52,24 +52,18 @@ registerBlockType( 'wp-recipe-maker/print-recipe', {
         ]
     },
     edit: (props) => {
-        const { attributes, setAttributes, isSelected } = props;
+        const { attributes, setAttributes } = props;
         const { text } = attributes;
         const blockProps = useBlockProps();
-
-        const richToString = ( text ) => {
-            setAttributes( {
-                text: text[0],
-            } );
-        }
 
         return (
             <div { ...blockProps }>
                 <RichText
                     tagName="a"
-                    placeholder="Link Text"
-                    value={ [text] }
-                    onChange={ ( nextValue ) => richToString( nextValue ) }
-                    multiline={ false }
+                    placeholder={ __( 'Link text', 'wp-recipe-maker' ) }
+                    aria-label={ __( 'Link text', 'wp-recipe-maker' ) }
+                    value={ text }
+                    onChange={ ( nextValue ) => setAttributes( { text: nextValue } ) }
                     allowedFormats={ [] }
                 />
             </div>

@@ -34,6 +34,78 @@ class WPRM_SC_Tag extends WPRM_Template_Shortcode {
 				'default' => ', ',
 				'type' => 'text',
 			),
+			'term_style' => array(
+				'default' => 'text',
+				'type' => 'dropdown',
+				'options' => array(
+					'text' => 'Terms joined by separator',
+					'pills' => 'Each term as a separate pill',
+				),
+			),
+			'term_pills_gap' => array(
+				'default' => '10px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_background' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_text' => array(
+				'default' => '#ffffff',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_border' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_border_width' => array(
+				'default' => '0px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_border_radius' => array(
+				'default' => '100px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_horizontal_padding' => array(
+				'default' => '15px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
+			'term_pills_vertical_padding' => array(
+				'default' => '5px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'term_style',
+					'value' => 'pills',
+				),
+			),
 			'display_style' => array(
 				'default' => 'text',
 				'type' => 'dropdown',
@@ -117,10 +189,20 @@ class WPRM_SC_Tag extends WPRM_Template_Shortcode {
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
-		$output = '<span class="' . esc_attr( implode( ' ', $classes ) ) . '">';
+		$term_pills = 'pills' === $atts['term_style'];
+		$attributes = '';
 
+		if ( $term_pills ) {
+			$classes[] = 'wprm-recipe-tag-pills';
+			$attributes .= ' role="list"';
+			$attributes .= WPRM_Shortcode_Helper::get_inline_style( self::get_term_pills_style( $atts ) );
+		}
+
+		$output = '<span class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $attributes . '>';
+
+		$terms_output = 0;
 		foreach ( $terms as $index => $term ) {
-			if ( 0 !== $index ) {
+			if ( 0 !== $index && ! $term_pills ) {
 				$output .= $atts['separator'];
 			}
 			$name = is_object( $term ) ? $term->name : $term;
@@ -134,14 +216,67 @@ class WPRM_SC_Tag extends WPRM_Template_Shortcode {
 			$term_output = apply_filters( 'wprm_recipe_tag_shortcode_term', $term_output, $term, $atts, $recipe );
 			$term_output = apply_filters( 'wprm_recipe_tag_shortcode_link', $term_output, $term );
 
+			if ( $term_pills ) {
+				// Don't output empty pills for terms that ended up without output.
+				if ( '' === trim( (string) $term_output ) ) {
+					continue;
+				}
+
+				$term_output = '<span class="wprm-recipe-tag-pill" role="listitem">' . $term_output . '</span>';
+			}
+
 			$output .= $term_output;
+			$terms_output++;
 		}
 
 		$output .= '</span>';
 
+		if ( $term_pills && 0 === $terms_output ) {
+			return apply_filters( parent::get_hook(), '', $atts, $recipe );
+		}
+
 		$output = WPRM_Shortcode_Helper::get_label_container( $atts, array( 'tag', $atts['key'] ), $output );
 		
 		return apply_filters( parent::get_hook(), $output, $atts, $recipe );
+	}
+
+	/**
+	 * Get the CSS variables for individual term pills.
+	 * Only valid values that differ from the defaults are output, so pills inside a meta container
+	 * inherit the pill settings of that container instead.
+	 *
+	 * @since	20.0.0
+	 * @param	array $atts Shortcode attributes.
+	 */
+	private static function get_term_pills_style( $atts ) {
+		$defaults = parent::get_defaults();
+		$variables = array(
+			'term_pills_gap' => 'size',
+			'term_pills_vertical_padding' => 'size',
+			'term_pills_horizontal_padding' => 'size',
+			'term_pills_background' => 'color',
+			'term_pills_text' => 'color',
+			'term_pills_border_width' => 'size',
+			'term_pills_border' => 'color',
+			'term_pills_border_radius' => 'size',
+		);
+
+		$style = '';
+		foreach ( $variables as $key => $type ) {
+			$value = isset( $atts[ $key ] ) ? trim( $atts[ $key ] ) : '';
+
+			if ( ! isset( $defaults[ $key ] ) || $value === $defaults[ $key ] ) {
+				continue;
+			}
+
+			$value = 'color' === $type ? WPRM_SC_Meta_Container::sanitize_css_color( $value ) : WPRM_SC_Meta_Container::sanitize_css_size( $value );
+
+			if ( false !== $value ) {
+				$style .= WPRM_Shortcode_Helper::get_inline_css_variable_output( 'tag', $key, $value );
+			}
+		}
+
+		return $style;
 	}
 
 	/**

@@ -17,6 +17,39 @@
     }
 }
 
+// An icon with an action is a button that looks like the plain icon: no button chrome,
+// the same size and spot, and a focus ring for keyboards.
+button.wprm-admin-icon-button {
+    appearance: none;
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    vertical-align: baseline;
+    cursor: pointer;
+
+    &.wprm-admin-icon-button-inline {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        opacity: 1;
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 1px;
+    }
+}
+
 .wprm-admin-icon-help {
     display: inline-block;
     margin-top: 0;

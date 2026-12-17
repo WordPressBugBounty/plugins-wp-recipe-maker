@@ -13,7 +13,7 @@ $post_type = array(
 	'id' => 'postType',
 	'icon' => 'files',
 	'name' => __( 'Post Type & Taxonomies', 'wp-recipe-maker' ),
-	'description' => __( 'By default a recipe only exists as part of a regular post. This ensures compatibility with most other plugins and themes. The advanced settings below allow you to fully customize things to your needs. Make sure you know what you are doing when changing these settings.', 'wp-recipe-maker' ),
+	'description' => __( 'By default a recipe only exists as part of a regular post. This ensures compatibility with most other plugins and themes. The advanced settings here allow you to fully customize things to your needs. Make sure you know what you are doing when changing these settings.', 'wp-recipe-maker' ),
 	'documentation' => 'https://help.bootstrapped.ventures/article/291-the-recipe-post-type',
 	'subGroups' => array(
 		array(

@@ -85,9 +85,12 @@
 .wprm-recipe-block-container-columns {
     display: block;
 
+    // Values line up 130px in, as before, and a label longer than that keeps a gap to its
+    // value: the value starts at the larger of 130px and the label plus its margin.
     .wprm-recipe-details-label {
         display: inline-block;
-        min-width: 130px;
+        min-width: calc(130px - 0.5em);
+        margin-inline-end: 0.5em;
     }
 }
 
@@ -121,6 +124,146 @@
 	}
 }
 
+.wprm-recipe-tag-pills {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wprm-tag-term-pills-gap, var(--pill-gap, 10px));
+	max-width: 100%;
+	vertical-align: middle;
+
+	.wprm-recipe-tag-pill {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+		max-width: 100%;
+		min-width: 0;
+		padding: var(--wprm-tag-term-pills-vertical-padding, var(--pill-padding-vertical, 5px)) var(--wprm-tag-term-pills-horizontal-padding, var(--pill-padding-horizontal, 15px));
+		border-radius: var(--wprm-tag-term-pills-border-radius, var(--pill-border-radius, 100px));
+		background-color: var(--wprm-tag-term-pills-background, var(--pill-background-color, #333333));
+		color: var(--wprm-tag-term-pills-text, var(--pill-text-color, #ffffff));
+
+		border-width: var(--wprm-tag-term-pills-borderwidth, var(--pill-borderwidth, 0px));
+		border-style: solid;
+		border-color: var(--wprm-tag-term-pills-border, var(--pill-border-color, #333333));
+
+		// Long unbroken terms wrap inside the pill. "anywhere" also lowers the min-content width,
+		// so parent flex items and inline-blocks (meta container styles) can shrink to the card.
+		overflow-wrap: break-word;
+		overflow-wrap: anywhere;
+
+		a {
+			color: inherit;
+			min-width: 0;
+		}
+
+		// The pill already provides the spacing for term images.
+		.wprm-recipe-tag-term {
+			margin: 0;
+			min-width: 0;
+		}
+		.wprm-recipe-tag-term-text {
+			min-width: 0;
+		}
+	}
+}
+
+// Time timeline: labels and circular values, connected by a line between the visible times.
+.wprm-recipe-details-container-timeline {
+	--wprm-meta-container-timeline-gap: 10px;
+	--wprm-meta-container-timeline-circle-size: 56px;
+	--wprm-meta-container-timeline-circle-font-size: 0.9em;
+	--wprm-meta-container-timeline-circle-background: #333333;
+	--wprm-meta-container-timeline-circle-text: #ffffff;
+	--wprm-meta-container-timeline-circle-borderwidth: 0px;
+	--wprm-meta-container-timeline-circle-border: #333333;
+	--wprm-meta-container-timeline-line-width: 2px;
+	--wprm-meta-container-timeline-line-color: #333333;
+
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: flex-end;
+	gap: var(--wprm-meta-container-timeline-gap);
+	margin: 5px 0;
+
+	.wprm-recipe-block-container-timeline {
+		position: relative;
+		flex: 1 1 0;
+		min-width: 0;
+
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 5px;
+		text-align: center;
+
+		.wprm-recipe-icon,
+		.wprm-recipe-details-label {
+			display: block;
+			max-width: 100%;
+			overflow-wrap: break-word;
+		}
+
+		// The value itself is the circle. Grows into a rounded shape for long values.
+		> .wprm-recipe-time {
+			position: relative;
+			z-index: 1;
+			box-sizing: border-box;
+
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			align-content: center;
+			justify-content: center;
+			column-gap: 0.25em;
+
+			min-width: min(var(--wprm-meta-container-timeline-circle-size), 100%);
+			min-height: var(--wprm-meta-container-timeline-circle-size);
+			max-width: 100%;
+			padding: 0.2em 0.4em;
+
+			border-radius: 9999px;
+			border: var(--wprm-meta-container-timeline-circle-borderwidth) solid var(--wprm-meta-container-timeline-circle-border);
+			background-color: var(--wprm-meta-container-timeline-circle-background);
+			color: var(--wprm-meta-container-timeline-circle-text);
+
+			font-size: var(--wprm-meta-container-timeline-circle-font-size);
+			line-height: 1.1;
+			overflow-wrap: anywhere;
+		}
+
+		// Connector to the next visible time. Spans from this circle center to the next one.
+		&:not(:last-child)::after {
+			content: "";
+			position: absolute;
+			z-index: 0;
+			inset-inline-start: 50%;
+			width: calc(100% + var(--wprm-meta-container-timeline-gap));
+			height: var(--wprm-meta-container-timeline-line-width);
+			background-color: var(--wprm-meta-container-timeline-line-color);
+			pointer-events: none;
+		}
+	}
+
+	// Circles are aligned along the bottom, the line goes through the center of the regular circle size.
+	&.wprm-recipe-timeline-label-above .wprm-recipe-block-container-timeline:not(:last-child)::after {
+		bottom: calc((var(--wprm-meta-container-timeline-circle-size) - var(--wprm-meta-container-timeline-line-width)) / 2);
+	}
+
+	&.wprm-recipe-timeline-label-below {
+		align-items: flex-start;
+
+		.wprm-recipe-block-container-timeline {
+			flex-direction: column-reverse;
+
+			&:not(:last-child)::after {
+				top: calc((var(--wprm-meta-container-timeline-circle-size) - var(--wprm-meta-container-timeline-line-width)) / 2);
+			}
+		}
+	}
+}
+
 .wprm-recipe-details-container-table {
 	display: flex;
 
@@ -135,6 +278,17 @@
 		flex-direction: column;
 
 		text-align: center;
+	}
+
+	// Five items or more, like several custom times: columns stay equal while they fit and
+	// wrap onto another row when their longest words don't, instead of running out of the card.
+	&:has(> .wprm-recipe-block-container-table:nth-child(5)) {
+		flex-wrap: wrap;
+
+		// Keeps long labels next to each other apart.
+		.wprm-recipe-block-container-table {
+			padding-inline: 5px;
+		}
 	}
 
 	&.wprm-recipe-table-borders-top-bottom {
@@ -298,9 +452,10 @@
 	}
 
 	.wprm-recipe-block-container-columns {	
+		// The gap after the label is on its end side, also right to left.
 		.wprm-recipe-details-label {
 			min-width: 0;
-			margin-right: 0.4em;
+			margin-inline-end: 0.4em;
 		}
 	}
 }

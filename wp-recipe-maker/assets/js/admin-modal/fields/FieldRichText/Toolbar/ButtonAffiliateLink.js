@@ -5,6 +5,8 @@ import { useSlate } from 'slate-react'
 import { __wprm } from 'Shared/Translations';
 import Icon from 'Shared/Icon';
 
+import { addAffiliateLink } from '../actions';
+
 const editNode = ( editor, block, field, value ) => {
 	const link = block[0];
 	const path = block[1];
@@ -43,18 +45,6 @@ const ButtonAffiliateLink = () => {
 				onMouseDown={ (event) => {
 					event.preventDefault();
 
-					const { selection } = editor;
-					const isCollapsed = selection && Range.isCollapsed(selection);
-
-					let selectedText = '';
-					if ( ! isCollapsed ) {
-						if ( window.getSelection ) {
-							selectedText = window.getSelection().toString();
-						} else if ( document.selection && document.selection.type != "Control" ) {
-							selectedText = document.selection.createRange().text;
-						}
-					}
-
 					if ( isActive ) {
 						const node = inline[0];
 
@@ -67,30 +57,7 @@ const ButtonAffiliateLink = () => {
 							},
 						});
 					} else {
-						EAFL_Modal.open('insert', {
-							insertCallback: ( link, text ) => {				
-								if ( ! text ) {
-									text = 'affiliate link';
-								}
-	
-								let node = {
-									type: 'affiliate-link',
-									children: isCollapsed ? [{ text }] : [],
-									url: link.url,
-									id: link.id,
-								};
-	
-								if (isCollapsed) {
-									Transforms.insertNodes(editor, node)
-								} else {
-									Transforms.select(editor, selection)
-	
-									Transforms.wrapNodes(editor, node, { split: true })
-									Transforms.collapse(editor, { edge: 'end' })
-								}
-							},
-							selectedText,
-						});
+						addAffiliateLink( editor );
 					}
 				}}
 			>

@@ -1,7 +1,7 @@
 import tippy, { inlinePositioning } from 'tippy.js';
 import { installLegacyQueues } from './legacy-queues';
 const Tippy = { __esModule: true, default: tippy, inlinePositioning };
-import animateScrollTo from 'animated-scroll-to';
+import animateScrollTo from '../shared/animate-scroll-to';
 import { __wprm } from '../shared/Translations';
 import { installLegacyRuntime } from './legacy-loader';
 
@@ -11,7 +11,8 @@ tippy.setDefaultProps( { ignoreAttributes: true } );
 
 window.WPRMRuntime = window.WPRMRuntime || {};
 const runtime = window.WPRMRuntime.v1 = window.WPRMRuntime.v1 || {};
-runtime.frontend = runtime.frontend || { Tippy, animateScrollTo };
+// loadTippy() as in frontend-split.js, which loads Tippy on demand.
+runtime.frontend = runtime.frontend || { Tippy, animateScrollTo, loadTippy: () => Promise.resolve( Tippy ) };
 const legacy = window.wprm_public && window.wprm_public.legacy_runtime;
 if ( legacy && ! runtime.legacyPublic ) {
     runtime.legacyPublic = true;

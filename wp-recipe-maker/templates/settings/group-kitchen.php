@@ -19,7 +19,7 @@ $kitchen = array(
 		),
 		array(
 			'name' => __( 'Connection', 'wp-recipe-maker' ),
-			'description' => __( 'Securely connect this site to your WPRM Kitchen workspace. Connection status is available on all sites; recipe and analytics access still requires WP Recipe Maker Premium. Connecting shares your recipes and syncs daily aggregate analytics counts (per recipe, post and action) to Kitchen. Visitor identifiers, IP addresses and user agents are never shared. Disconnect at any time to stop syncing.', 'wp-recipe-maker' ),
+			'description' => __( 'You can manage the connection on any site. Sharing recipes and analytics requires WP Recipe Maker Premium.', 'wp-recipe-maker' ),
 			'settings' => array(
 				array(
 					'id' => 'kitchen_connection',

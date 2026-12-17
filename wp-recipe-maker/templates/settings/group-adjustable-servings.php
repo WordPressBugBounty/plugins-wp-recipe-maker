@@ -56,6 +56,14 @@ $adjustable_servings = array(
 					'default' => '2',
 				),
 				array(
+					'id' => 'adjustable_servings_result_line',
+					'name' => __( 'Show what the recipe makes after a change', 'wp-recipe-maker' ),
+					'description' => __( 'After a visitor changes the servings or the pan size, show a line above the ingredients with what the recipe now makes and a Reset button. Turn off to show no line, as before 20.0.0.', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					// WPRM_Onboarding enables this on new installations and on Reset to Defaults.
+					'default' => false,
+				),
+				array(
 					'id' => 'adjustable_servings_without_servings',
 					'name' => __( 'Show adjustable buttons when no servings set', 'wp-recipe-maker' ),
 					'description' => __( 'Enable to show the 1x 2x 3x buttons even if no default serving size for the recipe has been set.', 'wp-recipe-maker' ),
@@ -124,7 +132,7 @@ $adjustable_servings = array(
 				array(
 					'id' => 'fractions_max_denominator',
 					'name' => __( 'Max Denominator', 'wp-recipe-maker' ),
-					'description' => __( 'Highest denominator to use for fractions. Will round values to fit. For most purposes, 8 is recommended.', 'wp-recipe-maker' ),
+					'description' => __( 'Fractions use halves, thirds, quarters, sixths and eighths, up to this denominator. Amounts round to the nearest one. For most purposes, 8 is recommended; 12 adds twelfths and 16 sixteenths.', 'wp-recipe-maker' ),
 					'type' => 'number',
 					'default' => '8',
 					'dependency' => array(

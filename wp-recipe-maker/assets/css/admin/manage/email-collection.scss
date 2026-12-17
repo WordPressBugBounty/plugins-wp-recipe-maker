@@ -1,0 +1,34 @@
+// Collected Emails: description line and notices above the standard Manage table.
+.wprm-email-admin {
+    display: flex; flex-direction: column; min-height: 100%;
+    .wprm-email-admin-description { margin: 0 0 10px; }
+    .wprm-admin-manage-notices { margin-bottom: 12px; }
+    .wprm-email-address { overflow-wrap: anywhere; text-align: left; }
+    .wprm-email-details:focus .wprm-admin-icon { opacity: 1; }
+    .wprm-email-source-missing { color: #50575e; }
+}
+@media screen and (min-height: 768px) {
+    #wprm-admin-manage #wprm-admin-manage-content .wprm-email-admin {
+        height: 100%;
+        .wprm-admin-manage-page { flex: 1; height: auto; min-height: 420px; }
+    }
+}
+.wprm-email-admin-overlay { position: fixed; inset: 0; background: #0007; z-index: 100100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.wprm-email-admin-dialog { background: #fff; color: #1d2327; padding: 24px; width: min(650px, 100%); max-height: 85vh; overflow: auto; border-radius: 8px; box-shadow: 0 12px 40px #0003;
+    header { display: flex; justify-content: space-between; align-items: start; gap: 16px; h2 { margin-top: 0; } }
+    label { display: block; margin-bottom: 16px; select { display: block; width: 100%; margin-top: 6px; } }
+    footer { display: flex; justify-content: end; gap: 12px; margin-top: 20px; }
+    .wprm-email-data-settings { border: 0; margin: 0; padding: 0; min-width: 0;
+        .wprm-email-data-setting { margin-bottom: 16px; label { margin-bottom: 4px; font-weight: 600; } input[type="checkbox"] { margin-right: 8px; } .description { margin: 0; } }
+    }
+    .wprm-email-evidence { margin: 16px 0; border-top: 1px solid #dcdcde; padding-top: 12px; }
+    dt { font-weight: 600; } dd { margin: 2px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+.wprm-email-admin .wprm-admin-manage-header-buttons { flex-wrap: wrap; row-gap: 6px; }
+// Stopped recipe emails, in the Retention and uninstall dialog below its settings.
+.wprm-email-admin-dialog .wprm-email-blocks { margin-top: 24px; border-top: 1px solid #dcdcde; padding-top: 12px;
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    p { margin: 0 0 12px; }
+    .wprm-email-blocks-actions { display: flex; justify-content: end; gap: 12px; }
+    p[role="status"]:empty { display: none; }
+}

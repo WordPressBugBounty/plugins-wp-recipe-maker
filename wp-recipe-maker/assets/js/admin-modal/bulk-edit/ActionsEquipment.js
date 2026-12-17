@@ -2,6 +2,7 @@ import React, { Fragment } from 'react';
 
 import FieldText from '../fields/FieldText';
 import FieldRadio from '../fields/FieldRadio';
+import ActionChoices from './ActionChoices';
 import { __wprm } from 'Shared/Translations';
  
 const ActionsEquipment = (props) => {
@@ -10,41 +11,17 @@ const ActionsEquipment = (props) => {
         { value: 'change-link', label: __wprm( 'Change Link' ), default: '' },
         { value: 'change-nofollow', label: __wprm( 'Change Link Nofollow' ), default: 'default' },
         { value: 'change-html', label: __wprm( 'Change Affiliate HTML' ), default: '' },
-        { value: 'export', label: __wprm( 'Export Equipment' ), default: false, required: 'premium' },
+        { value: 'export', label: __wprm( 'Export Equipment' ), describe: __wprm( 'As a file you can import on another site.' ), default: false, required: 'premium' },
         { value: 'delete', label: __wprm( 'Delete Equipment' ), default: false },
     ];
 
     return (
-        <form>
-            <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Select an action to perform:' ) }</div>
-            <div className="wprm-admin-modal-bulk-edit-actions">
-                {
-                    actionOptions.map((option) => (
-                        <div className="wprm-admin-modal-bulk-edit-action" key={option.value}>
-                            <input
-                                type="radio"
-                                value={option.value}
-                                name={`wprm-admin-radio-bulk-edit-action`}
-                                id={`wprm-admin-radio-bulk-edit-action-${option.value}`}
-                                checked={selectedAction === option.value}
-                                onChange={() => {
-                                    const newAction = {
-                                        type: option.value,
-                                        options: option.default,
-                                    }
-                
-                                    props.onActionChange(newAction);
-                                }}
-                            /><label htmlFor={`wprm-admin-radio-bulk-edit-action-${option.value}`}>{ option.label }</label>
-                        </div>
-                    ))
-                }
-            </div>
+        <>
+            <ActionChoices options={ actionOptions } value={ selectedAction } onSelect={ props.onSelectAction } />
             {
                 selectedAction && false !== props.action.options
                 &&
                 <Fragment>
-                    <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Action options:' ) }</div>
                     <div className="wprm-admin-modal-bulk-edit-options">
                         {
                             'change-link' === selectedAction
@@ -100,7 +77,7 @@ const ActionsEquipment = (props) => {
                     </div>
                 </Fragment>
             }
-        </form>
+        </>
     );
 }
 export default ActionsEquipment;

@@ -35,8 +35,10 @@ export default class CopyToClipboardIcon extends Component {
                 text={this.props.text}
                 onCopy={this.onCopy.bind(this)}
             >
-                <span
+                <button
+                    type="button"
                     className="wprm-admin-table-container-copy"
+                    aria-label={ `${ __wprm( 'Copy to clipboard' ) }: ${ this.props.text }` }
                     style={{
                         opacity: this.state.copied ? 0.2 : 1
                     }}
@@ -54,7 +56,8 @@ export default class CopyToClipboardIcon extends Component {
                             title={ this.state.copied ? __wprm( 'Copied!' ) : __wprm( 'Copy to clipboard' ) }
                         />
                     }
-                </span>
+                    <span className="screen-reader-text" aria-live="polite">{ this.state.copied ? __wprm( 'Copied!' ) : '' }</span>
+                </button>
             </CopyToClipboard>
         );
     }

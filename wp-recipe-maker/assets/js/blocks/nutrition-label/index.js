@@ -1,3 +1,6 @@
+import '../../../css/blocks/nutrition-label.scss';
+import Placeholder from '../shared/Placeholder';
+
 const { __ } = wp.i18n;
 const { registerBlockType } = wp.blocks;
 const { Fragment } = wp.element;
@@ -15,8 +18,6 @@ if ( wp.hasOwnProperty( 'blockEditor' ) ) {
 	AlignmentToolbar = wp.editor.AlignmentToolbar;
 	useBlockProps = wp.blockEditor ? wp.blockEditor.useBlockProps : ( () => ( { className: '' } ) );
 }
-
-import '../../../css/blocks/nutrition-label.scss';
 
 registerBlockType( 'wp-recipe-maker/nutrition-label', {
     apiVersion: 3,
@@ -72,7 +73,10 @@ registerBlockType( 'wp-recipe-maker/nutrition-label', {
 				</BlockControls>
                 <div { ...blockProps }>
                     <div className="wprm-nutrition-label-placeholder">
-                        WPRM Nutrition Label Placeholder
+                        <Placeholder
+                            title={ __( 'Nutrition label', 'wp-recipe-maker' ) }
+                            description={ __( 'Nutrition facts appear here when the recipe has nutrition data.', 'wp-recipe-maker' ) }
+                        />
                     </div>
                 </div>
             </Fragment>

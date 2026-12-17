@@ -73,6 +73,12 @@ class WPRM_Api_Manage_Lists {
 	public static function api_manage_lists( $request ) {
 		// Parameters.
 		$params = $request->get_params();
+		WPRM_Manage_Parent_Posts::reset();
+
+		// The counts next to the table's views.
+		if ( WPRM_Manage_Counts::wanted( $params ) ) {
+			return WPRM_Manage_Counts::respond( $params, array( __CLASS__, __FUNCTION__ ) );
+		}
 
 		$page = isset( $params['page'] ) ? intval( $params['page'] ) : 0;
 		$page_size = isset( $params['pageSize'] ) ? intval( $params['pageSize'] ) : 25;
@@ -102,28 +108,26 @@ class WPRM_Api_Manage_Lists {
 				$args['orderby'] = 'title';
 				break;
 			case 'nbr_items':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprm_nbr_items';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_nbr_items', true );
 				break;
 			case 'nbr_items_internal':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprm_nbr_items_internal';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_nbr_items_internal', true );
 				break;
 			case 'nbr_items_external':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprm_nbr_items_external';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_nbr_items_external', true );
 				break;
 			case 'metadata_name':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprm_metadata_name';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_metadata_name', false );
 				break;
 			case 'metadata_description':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprm_metadata_description';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_metadata_description', false );
 				break;
 			case 'parent_post_id':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprm_parent_post_id';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_parent_post_id', true );
+				break;
+			case 'parent_post':
+				// The name of the parent post, as far as the user may read it.
+				$args = WPRM_Manage_Parent_Posts::sort_by_name( $args );
 				break;
 			default:
 				// Default to order by ID.
@@ -193,6 +197,9 @@ class WPRM_Api_Manage_Lists {
 
 		update_meta_cache( 'post', $post_ids );
 
+		// Items whose recipe or post is gone, for these rows only.
+		WPRM_List_Missing_Items::prime( $post_ids );
+
 		$parent_post_ids = array();
 
 		foreach ( $post_ids as $post_id ) {
@@ -261,6 +268,21 @@ class WPRM_Api_Manage_Lists {
 					);
 				}
 				break;
+			case 'parent_post_name':
+				// Part of the parent post's name, as far as the user may read it.
+				$args = WPRM_Manage_Parent_Posts::filter_by_name( $args, $value );
+				break;
+			case 'missing_items':
+				// Lists with an item whose recipe or post was deleted or is in the trash.
+				if ( 'yes' === $value ) {
+					$ids = WPRM_List_Missing_Items::list_ids();
+					if ( isset( $args['post__in'] ) && is_array( $args['post__in'] ) && $args['post__in'] ) {
+						$ids = array_intersect( $args['post__in'], $ids );
+					}
+					// An empty post__in would match every list.
+					$args['post__in'] = $ids ? array_values( $ids ) : array( 0 );
+				}
+				break;
 			case 'parent_post':
 				if ( 'all' !== $value ) {
 					$compare = 'yes' === $value ? 'EXISTS' : 'NOT EXISTS';
@@ -291,7 +313,7 @@ class WPRM_Api_Manage_Lists {
 
 		$date_search = $wp_query->get( 'wprm_search_date' );
 		if ( $date_search ) {
-			$where .= ' AND DATE_FORMAT(' . $wpdb->posts . '.post_date, \'%Y-%m-%d %T\') LIKE \'%' . esc_sql( $wpdb->esc_like( $date_search ) ) . '%\'';
+			$where .= ' AND ' . WPRM_Manage_Date_Filter::where( $wpdb->posts . '.post_date', $date_search );
 		}
 
 		$title_search = $wp_query->get( 'wprm_search_title' );

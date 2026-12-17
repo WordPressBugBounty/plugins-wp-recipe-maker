@@ -50,6 +50,39 @@ const TEXT_TAGS = {
     SUP: () => ({ superscript: true }),
 }
 
+const isBlock = ( node ) => !! node && 'object' === typeof node && ( 'paragraph' === node.type || `${ node.type }`.startsWith( 'heading-' ) );
+
+/**
+ * A list item's content as blocks: text and inline elements go in a paragraph, blocks inside
+ * the item (a <p> from Google Docs or Word, a nested list) stay as they are.
+ *
+ * @param {Array} children Deserialized children of the <li>.
+ * @return {Array} Blocks.
+ */
+const listItemBlocks = ( children ) => {
+    const blocks = [];
+    let loose = [];
+
+    const flush = () => {
+        if ( loose.some( ( child ) => typeof child !== 'string' || '' !== child.trim() ) ) {
+            blocks.push( jsx( 'element', { type: 'paragraph' }, loose ) );
+        }
+        loose = [];
+    };
+
+    children.forEach( ( child ) => {
+        if ( isBlock( child ) ) {
+            flush();
+            blocks.push( child );
+        } else {
+            loose.push( child );
+        }
+    } );
+    flush();
+
+    return blocks;
+};
+
 export const deserialize = ( el, singleLine = false ) => {
     if (el.nodeType === 3) {
         // Return text without newlines.
@@ -82,6 +115,15 @@ export const deserialize = ( el, singleLine = false ) => {
     // No paragraphs in singleLine mode.
     if ( singleLine && 'P' === nodeName ) {
         return children;
+    }
+
+    // Lists, as copied from a web page: every item becomes a paragraph, so the items don't
+    // run together and a pasted list of steps can be split into steps.
+    if ( ! singleLine && ( 'OL' === nodeName || 'UL' === nodeName ) ) {
+        return children.filter( ( child ) => typeof child !== 'string' || '' !== child.trim() );
+    }
+    if ( ! singleLine && 'LI' === nodeName ) {
+        return listItemBlocks( children );
     }
 
     if (ELEMENT_TAGS[nodeName]) {

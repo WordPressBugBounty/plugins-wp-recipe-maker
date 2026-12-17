@@ -280,8 +280,8 @@ class WPRM_Import_Tasty extends WPRM_Import {
 						'name' => $link['name'],
 					);
 
-					// Import link and image if not already set.
-					$equipment_id = WPRM_Recipe_Sanitizer::get_equipment_id( $link['name'] );
+					// Import link and image if not already set. Not while describing: nothing is written then.
+					$equipment_id = $this->describing ? false : WPRM_Recipe_Sanitizer::get_equipment_id( $link['name'] );
 
 					if ( $equipment_id ) {
 						$existing_link = get_term_meta( $equipment_id, 'wprmp_equipment_link', true );
@@ -359,7 +359,15 @@ class WPRM_Import_Tasty extends WPRM_Import {
 
 					if ( $img[1] ) {
 						$img_src = $img[1][0];
-						$image_id = WPRM_Import_Helper::get_or_upload_attachment( $id, $img_src );
+						if ( $this->describing ) {
+							// Only an image already in the Media Library; others would be copied there.
+							$image_id = attachment_url_to_postid( $img_src );
+							if ( ! $image_id ) {
+								$this->described_uploads[] = $img_src;
+							}
+						} else {
+							$image_id = WPRM_Import_Helper::get_or_upload_attachment( $id, $img_src );
+						}
 						if ( $image_id ) {
 							$image_ids[] = $image_id;
 						}
@@ -447,6 +455,228 @@ class WPRM_Import_Tasty extends WPRM_Import {
 	 */
 	public function replace_recipe( $id, $wprm_id, $post_data ) {
 		// We don't know which posts use this recipe so we rely on the fallback shortcode.
+	}
+
+	/**
+	 * Tasty Recipes can be described without saving (see WPRM_Import::describe_recipe()).
+	 *
+	 * @since 20.0.0
+	 * @return bool
+	 */
+	public function can_describe() {
+		return true;
+	}
+
+	/**
+	 * The tag choices the import screen starts with.
+	 *
+	 * @since 20.0.0
+	 * @return array
+	 */
+	public function get_default_post_data() {
+		$post_data = array();
+		foreach ( WPRM_Taxonomies::get_taxonomies() as $wprm_taxonomy => $options ) {
+			$wprm_key = substr( $wprm_taxonomy, 5 );
+			$post_data[ 'tasty-tags-' . $wprm_key ] = 'method' === $wprm_key ? 'method' : '';
+		}
+		return $post_data;
+	}
+
+	/**
+	 * The posts that show this Tasty recipe: the converted recipe keeps the same ID, so the
+	 * [tasty-recipe] shortcode and block in them, and the Tasty Recipe widget in Elementor pages,
+	 * show the new card in the same place.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $id     ID of the Tasty recipe.
+	 * @param array $recipe Import array.
+	 * @return array See WPRM_Import::describe_extras().
+	 */
+	public function describe_extras( $id, $recipe ) {
+		global $wpdb;
+		$id = intval( $id );
+
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT ID, post_title, post_content FROM {$wpdb->posts}
+			WHERE post_status IN ('publish','future','draft','pending','private')
+			AND post_type NOT IN ('revision','tasty_recipe',%s)
+			AND post_content LIKE %s
+			AND ( post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s )
+			ORDER BY post_date DESC LIMIT 20",
+			WPRM_POST_TYPE,
+			'%tasty-recipe%',
+			'%id=_' . $id . '%',
+			'%id=' . $id . '%',
+			'%"id":' . $id . '%'
+		) );
+
+		$posts = array();
+		foreach ( $rows as $row ) {
+			if ( $this->content_shows_recipe( $row->post_content, $id ) ) {
+				$posts[ intval( $row->ID ) ] = $row->post_title;
+			}
+		}
+
+		// Elementor pages with the Tasty Recipe widget, which shows the converted recipe as well
+		// (WPRM_Shortcode::replace_tasty_elementor_widget()).
+		foreach ( $this->get_elementor_post_ids( $id ) as $post_id ) {
+			if ( ! isset( $posts[ $post_id ] ) ) {
+				$posts[ $post_id ] = get_the_title( $post_id );
+			}
+		}
+
+		$ratings = $this->comment_ratings_by_post( array_keys( $posts ), 'ERRating' );
+		return array(
+			'posts' => $posts,
+			'place' => 'same',
+			'ratings' => 0,
+			'average' => 0,
+			'comment_ratings' => array_sum( $ratings ),
+			'comment_ratings_by_post' => $ratings,
+		);
+	}
+
+	/**
+	 * Whether content shows this Tasty recipe: a [tasty-recipe] shortcode or Tasty block with its
+	 * ID. As WordPress reads shortcodes: one written as an example with double brackets
+	 * ([[tasty-recipe id="12"]]) shows as text, not as a card, and does not count. Nor does a
+	 * shortcode inside an HTML comment.
+	 *
+	 * @since 20.0.0
+	 * @param string $content Post content.
+	 * @param mixed  $id      ID of the Tasty recipe.
+	 * @return bool
+	 */
+	public function content_shows_recipe( $content, $id ) {
+		$id = intval( $id );
+		$content = (string) $content;
+		if ( ! $id ) {
+			return false;
+		}
+
+		$outside_comments = preg_replace( '/<!--.*?(?:-->|$)/s', ' ', $content );
+		preg_match_all( '/' . get_shortcode_regex( array( 'tasty-recipe' ) ) . '/s', $outside_comments, $matches, PREG_SET_ORDER );
+		foreach ( $matches as $match ) {
+			if ( '[' === $match[1] && ']' === $match[6] ) {
+				continue;
+			}
+			$attributes = shortcode_parse_atts( $match[3] );
+			if ( is_array( $attributes ) && isset( $attributes['id'] ) && $id === intval( $attributes['id'] ) ) {
+				return true;
+			}
+		}
+
+		if ( function_exists( 'parse_blocks' ) && false !== strpos( $content, 'wp:wp-tasty/tasty-recipe' ) ) {
+			$find = function( $blocks ) use ( &$find, $id ) {
+				foreach ( $blocks as $block ) {
+					if ( 'wp-tasty/tasty-recipe' === ( $block['blockName'] ?? '' ) && isset( $block['attrs']['id'] ) && $id === intval( $block['attrs']['id'] ) ) {
+						return true;
+					}
+					if ( ! empty( $block['innerBlocks'] ) && $find( $block['innerBlocks'] ) ) {
+						return true;
+					}
+				}
+				return false;
+			};
+			if ( $find( parse_blocks( $content ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether a post shows this Tasty recipe, read as it is stored now: in its content
+	 * (content_shows_recipe()) or as a Tasty Recipe widget in its Elementor data.
+	 *
+	 * @since 20.0.0
+	 * @param int   $post_id Post.
+	 * @param mixed $id      ID of the Tasty recipe.
+	 * @return bool
+	 */
+	public function post_shows_recipe( $post_id, $id ) {
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return false;
+		}
+		if ( $this->content_shows_recipe( $post->post_content, $id ) ) {
+			return true;
+		}
+		return $this->elementor_data_shows_recipe( get_post_meta( $post->ID, '_elementor_data', true ), $id );
+	}
+
+	/**
+	 * Posts whose Elementor data has a Tasty Recipe widget for this recipe. A simple search of
+	 * the stored data, limited like the content search, then checked element by element.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $id ID of the Tasty recipe.
+	 * @return int[]
+	 */
+	public function get_elementor_post_ids( $id ) {
+		global $wpdb;
+		$id = intval( $id );
+		if ( ! $id ) {
+			return array();
+		}
+
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT p.ID, m.meta_value FROM {$wpdb->postmeta} m
+			INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
+			WHERE m.meta_key = '_elementor_data'
+			AND p.post_status IN ('publish','future','draft','pending','private')
+			AND p.post_type NOT IN ('revision','tasty_recipe',%s)
+			AND m.meta_value LIKE %s
+			AND ( m.meta_value LIKE %s OR m.meta_value LIKE %s )
+			ORDER BY p.post_date DESC LIMIT 20",
+			WPRM_POST_TYPE,
+			'%"widgetType":"tasty-recipe"%',
+			'%"recipe_id":"' . $id . '"%',
+			'%"recipe_id":' . $id . '%'
+		) );
+
+		$post_ids = array();
+		foreach ( $rows as $row ) {
+			if ( $this->elementor_data_shows_recipe( $row->meta_value, $id ) ) {
+				$post_ids[] = intval( $row->ID );
+			}
+		}
+		return $post_ids;
+	}
+
+	/**
+	 * Whether Elementor data (as stored, JSON) has a Tasty Recipe widget for this recipe.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $data Elementor data, JSON or decoded.
+	 * @param mixed $id   ID of the Tasty recipe.
+	 * @return bool
+	 */
+	public function elementor_data_shows_recipe( $data, $id ) {
+		$id = intval( $id );
+		if ( is_string( $data ) ) {
+			if ( false === strpos( $data, 'tasty-recipe' ) ) {
+				return false;
+			}
+			$data = json_decode( $data, true );
+		}
+		if ( ! $id || ! is_array( $data ) ) {
+			return false;
+		}
+
+		foreach ( $data as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+			if ( isset( $element['widgetType'] ) && 'tasty-recipe' === $element['widgetType'] && isset( $element['settings']['recipe_id'] ) && $id === intval( $element['settings']['recipe_id'] ) ) {
+				return true;
+			}
+			if ( ! empty( $element['elements'] ) && $this->elementor_data_shows_recipe( $element['elements'], $id ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

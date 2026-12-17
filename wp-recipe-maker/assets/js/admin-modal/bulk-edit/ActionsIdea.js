@@ -1,6 +1,7 @@
 import React, { Fragment } from 'react';
 
 import FieldDropdown from '../fields/FieldDropdown';
+import ActionChoices from './ActionChoices';
 import { __wprm } from 'Shared/Translations';
 import { ideaStatusOptions } from 'Shared/Ideas';
 
@@ -13,41 +14,19 @@ const ActionsIdea = ( props ) => {
     const selectedAction = props.action ? props.action.type : false;
 
     return (
-        <form>
-            <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Select an action to perform:' ) }</div>
-            <div className="wprm-admin-modal-bulk-edit-actions">
-                {
-                    actionOptions.map( ( option ) => (
-                        <div className="wprm-admin-modal-bulk-edit-action" key={ option.value }>
-                            <input
-                                type="radio"
-                                value={ option.value }
-                                name="wprm-admin-radio-bulk-edit-action-idea"
-                                id={ `wprm-admin-radio-bulk-edit-action-idea-${ option.value }` }
-                                checked={ selectedAction === option.value }
-                                onChange={ () => {
-                                    props.onActionChange( {
-                                        type: option.value,
-                                        options: option.default,
-                                    } );
-                                } }
-                            />
-                            <label htmlFor={ `wprm-admin-radio-bulk-edit-action-idea-${ option.value }` }>{ option.label }</label>
-                        </div>
-                    ) )
-                }
-            </div>
+        <>
+            <ActionChoices options={ actionOptions } value={ selectedAction } onSelect={ props.onSelectAction } />
             {
                 selectedAction && false !== props.action.options
                 &&
                 <Fragment>
-                    <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Action options:' ) }</div>
                     <div className="wprm-admin-modal-bulk-edit-options">
                         {
                             'change-status' === selectedAction
                             &&
                             <FieldDropdown
                                 options={ ideaStatusOptions }
+                                custom={{ 'aria-label': __wprm( 'Status' ) }}
                                 value={ props.action.options }
                                 onChange={ ( options ) => {
                                     props.onActionChange( {
@@ -58,12 +37,10 @@ const ActionsIdea = ( props ) => {
                                 width={ 300 }
                             />
                         }
-                        {
-                        }
                     </div>
                 </Fragment>
             }
-        </form>
+        </>
     );
 };
 

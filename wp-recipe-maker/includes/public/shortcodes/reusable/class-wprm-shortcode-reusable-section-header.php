@@ -9,6 +9,8 @@
  * @subpackage WP_Recipe_Maker/includes/public/shortcodes/reusable
  */
 
+require_once( __DIR__ . '/class-wprm-shortcode-reusable-control-options.php' );
+
 /**
  * Reusable section header component for shortcodes.
  *
@@ -297,77 +299,120 @@ class WPRM_Shortcode_Reusable_Section_Header {
 
 			$header_line_style = WPRM_Shortcode_Helper::get_inline_style( $header_line_style );
 
-			// Add decoration before/after header.
-			$before_header = '';
-			$after_header = '';
-			if ( 'line' === $atts['header_decoration'] ) {
+			// Add decoration before/after header. The icon is always right before the header text.
+			$decoration_before = '';
+			$decoration_after = '';
+			$icon = '';
+			if ( 'line' === $atts['header_decoration'] || 'icon-line' === $atts['header_decoration'] ) {
 				if ( 'left' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$after_header = '<div class="wprm-decoration-line"' . $header_line_style . '></div>';
+					$decoration_after = '<div class="wprm-decoration-line"' . $header_line_style . '></div>';
 				}
 				if ( 'right' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$before_header = '<div class="wprm-decoration-line"' . $header_line_style . '></div>';
-				}
-			} elseif ( 'icon' === $atts['header_decoration'] ) {
-				$icon = '';
-				if ( $atts['header_icon'] ) {
-					$icon = WPRM_Icon::get( $atts['header_icon'], $atts['header_icon_color'] );
-
-					if ( $icon ) {
-						$icon = '<span class="wprm-recipe-icon" aria-hidden="true">' . trim( $icon ) . '</span>';
-					}
-				}
-				$before_header = $icon;
-			} elseif ( 'icon-line' === $atts['header_decoration'] ) {
-				$icon = '';
-				if ( $atts['header_icon'] ) {
-					$icon = WPRM_Icon::get( $atts['header_icon'], $atts['header_icon_color'] );
-
-					if ( $icon ) {
-						$icon = '<span class="wprm-recipe-icon" aria-hidden="true">' . trim( $icon ) . '</span>';
-					}
-				}
-				$before_header = $icon;
-
-				if ( 'left' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$after_header = '<div class="wprm-decoration-line"' . $header_line_style . '></div>';
-				}
-				if ( 'right' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$before_header = '<div class="wprm-decoration-line"' . $header_line_style . '></div>' . $before_header;
+					$decoration_before = '<div class="wprm-decoration-line"' . $header_line_style . '></div>';
 				}
 			} elseif ( 'spacer' === $atts['header_decoration'] ) {
 				if ( 'left' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$after_header = '<div class="wprm-decoration-spacer"></div>';
+					$decoration_after = '<div class="wprm-decoration-spacer"></div>';
 				}
 				if ( 'right' === $atts['header_align'] || 'center' === $atts['header_align'] ) {
-					$before_header = '<div class="wprm-decoration-spacer"></div>';
+					$decoration_before = '<div class="wprm-decoration-spacer"></div>';
 				}
 			}
 
-			// Special for ingredients.
+			if ( ( 'icon' === $atts['header_decoration'] || 'icon-line' === $atts['header_decoration'] ) && $atts['header_icon'] ) {
+				$icon = WPRM_Icon::get( $atts['header_icon'], $atts['header_icon_color'] );
+
+				if ( $icon ) {
+					$icon = '<span class="wprm-recipe-icon" aria-hidden="true">' . trim( $icon ) . '</span>';
+				}
+			}
+
+			// Controls to show in the header, in their regular order.
+			$actions = array();
+			$actions_with_visibility = false;
+
+			$controls = array();
 			if ( 'ingredients' === $field ) {
-				if ( 'header' === $atts['unit_conversion'] && isset( $args['unit_conversion_atts'] ) ) {
-					$after_header .= '&nbsp;' . WPRM_SC_Unit_Conversion::shortcode( $args['unit_conversion_atts'] );
-					$classes[] = 'wprm-header-has-actions';
-				}
-				if ( 'header' === $atts['adjustable_servings'] && isset( $args['adjustable_servings_atts'] ) ) {
-					$after_header .= '&nbsp;' . WPRM_SC_Adjustable_Servings::shortcode( $args['adjustable_servings_atts'] );
-					$classes[] = 'wprm-header-has-actions';
+				$controls = array(
+					'unit_conversion' => array( 'WPRM_SC_Unit_Conversion', 'unit_conversion_atts' ),
+					'adjustable_servings' => array( 'WPRM_SC_Adjustable_Servings', 'adjustable_servings_atts' ),
+				);
+			} elseif ( 'instructions' === $field ) {
+				$controls = array(
+					'cook_mode' => array( 'WPRM_SC_Cook_Mode', 'cook_mode_atts' ),
+					'prevent_sleep' => array( 'WPRM_SC_Prevent_Sleep', 'prevent_sleep_atts' ),
+					'media_toggle' => array( 'WPRM_SC_Media_Toggle', 'media_toggle_atts' ),
+				);
+			}
+
+			foreach ( $controls as $control => $control_args ) {
+				if ( isset( $atts[ $control ] ) && 'header' === $atts[ $control ] && isset( $args[ $control_args[1] ] ) ) {
+					$actions[] = call_user_func( array( $control_args[0], 'shortcode' ), $args[ $control_args[1] ] );
+
+					if ( isset( $args[ $control_args[1] ]['visibility'] ) && WPRM_Shortcode_Reusable_Control_Options::get_visibility_class( $args[ $control_args[1] ]['visibility'] ) ) {
+						$actions_with_visibility = true;
+					}
 				}
 			}
 
-			// Special for instructions.
-			if ( 'instructions' === $field ) {
-				if ( 'header' === $atts['cook_mode'] && isset( $args['cook_mode_atts'] ) ) {
-					$after_header .= '&nbsp;' . WPRM_SC_Cook_Mode::shortcode( $args['cook_mode_atts'] );
+			$actions_position = isset( $atts['header_actions_position'] ) && 'before-line' === $atts['header_actions_position'] ? 'before-line' : 'after-line';
+
+			$before_header = $decoration_before . $icon;
+			$after_header = $decoration_after;
+
+			if ( $actions && 'after-line' === $actions_position && ! $actions_with_visibility ) {
+				// Default output, controls after the decoration. Class is added once per control, as before.
+				foreach ( $actions as $action ) {
+					$after_header .= '&nbsp;' . $action;
 					$classes[] = 'wprm-header-has-actions';
 				}
-				if ( 'header' === $atts['prevent_sleep'] && isset( $args['prevent_sleep_atts'] ) ) {
-					$after_header .= '&nbsp;' . WPRM_SC_Prevent_Sleep::shortcode( $args['prevent_sleep_atts'] );
+			} else {
+				// Controls in their own wrapper. Leave out gated or missing controls so no empty wrapper is output.
+				$actions = array_filter( array_map( 'trim', $actions ) );
+
+				if ( $actions ) {
 					$classes[] = 'wprm-header-has-actions';
-				}
-				if ( 'header' === $atts['media_toggle'] && isset( $args['media_toggle_atts'] ) ) {
-					$after_header .= '&nbsp;' . WPRM_SC_Media_Toggle::shortcode( $args['media_toggle_atts'] );
-					$classes[] = 'wprm-header-has-actions';
+					$classes[] = 'wprm-header-actions-' . $actions_position;
+
+					$actions_style = '';
+					$actions_gap = isset( $atts['header_actions_gap'] ) ? WPRM_Shortcode_Reusable_Control_Options::sanitize_size( $atts['header_actions_gap'] ) : false;
+					if ( false !== $actions_gap && '10px' !== $actions_gap ) {
+						$actions_style = ' style="' . esc_attr( '--wprm-header-actions-gap: ' . $actions_gap . ';' ) . '"';
+					}
+
+					$actions_classes = array(
+						'wprm-recipe-header-actions',
+					);
+
+					if ( 'before-line' === $actions_position ) {
+						$reflow = WPRM_Shortcode_Reusable_Control_Options::sanitize_breakpoint( isset( $atts['header_actions_reflow'] ) ? $atts['header_actions_reflow'] : 'recipe-600' );
+
+						if ( $reflow ) {
+							$classes[] = 'wprm-header-actions-reflow-' . $reflow;
+
+							$reflow_align = isset( $atts['header_actions_reflow_align'] ) ? $atts['header_actions_reflow_align'] : 'header';
+							if ( ! in_array( $reflow_align, array( 'flex-start', 'center', 'flex-end', 'space-between' ), true ) ) {
+								$header_align_to_flex = array(
+									'left' => 'flex-start',
+									'center' => 'center',
+									'right' => 'flex-end',
+								);
+								$reflow_align = isset( $header_align_to_flex[ $atts['header_align'] ] ) ? $header_align_to_flex[ $atts['header_align'] ] : 'flex-start';
+							}
+							$actions_classes[] = 'wprm-recipe-header-actions-reflow-' . $reflow_align;
+						}
+					}
+
+					$actions_output = '<div class="' . esc_attr( implode( ' ', $actions_classes ) ) . '"' . $actions_style . '>' . implode( '', $actions ) . '</div>';
+
+					if ( 'after-line' === $actions_position ) {
+						$after_header .= $actions_output;
+					} elseif ( 'right' === $atts['header_align'] ) {
+						// Decoration is before the header text, so the controls go between the decoration and the text.
+						$before_header = $decoration_before . $actions_output . $icon;
+					} else {
+						$after_header = $actions_output . $decoration_after;
+					}
 				}
 			}
 

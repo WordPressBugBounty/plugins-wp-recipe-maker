@@ -1,0 +1,365 @@
+@use 'tokens' as *;
+
+// Dialogs.
+
+.wprm-te-dialog-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 100020;
+	background: rgba(0, 0, 0, 0.35);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+}
+
+.wprm-te-dialog {
+	background: #fff;
+	border-radius: 4px;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 48px);
+	width: 560px;
+	max-width: 100%;
+	outline: none;
+	color: $te-ink;
+	font-size: 13px;
+
+	*, *::before, *::after {
+		box-sizing: border-box;
+	}
+
+	&.wprm-te-dialog-small {
+		width: 440px;
+	}
+
+	&.wprm-te-dialog-large {
+		width: 820px;
+	}
+
+	&.wprm-te-dialog-full {
+		width: min(1280px, 100%);
+		height: calc(100vh - 48px);
+	}
+}
+
+.wprm-te-dialog-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 16px 12px 8px 24px;
+
+	h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 600;
+		flex: 1;
+	}
+}
+
+.wprm-te-dialog-body {
+	padding: 8px 24px 16px;
+	overflow: auto;
+	flex: 1;
+	min-height: 0;
+
+	p {
+		margin: 0 0 10px;
+	}
+}
+
+.wprm-te-dialog-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 12px 24px 16px;
+	border-top: 1px solid $te-line;
+	flex-wrap: wrap;
+}
+
+.wprm-te-verdict {
+	border-left: 4px solid $te-notice-neutral;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px $te-line;
+	padding: 10px 12px;
+	margin: 0 0 12px;
+
+	p {
+		margin: 0 0 4px;
+	}
+
+	&.is-shown {
+		border-left-color: $te-notice-success;
+		background: $te-notice-success-bg;
+		box-shadow: none;
+	}
+
+	&.is-not-shown {
+		border-left-color: $te-notice-error;
+		background: $te-notice-error-bg;
+		box-shadow: none;
+	}
+
+	&.is-unverified {
+		border-left-color: $te-notice-warning;
+		background: $te-notice-warning-bg;
+		box-shadow: none;
+	}
+}
+
+.wprm-te-code-text {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.wprm-te-dialog-actions-text {
+	color: $te-muted;
+	font-size: 12px;
+	margin-left: auto;
+	align-self: center;
+}
+
+.wprm-te-dialog-actions .wprm-te-dialog-actions-text:first-child {
+	margin-left: 0;
+	margin-right: auto;
+}
+
+.wprm-te-dialog-actions {
+	justify-content: flex-start;
+	align-items: center;
+}
+
+.wprm-te-discard-link {
+	color: $te-danger !important;
+}
+
+.button.wprm-te-danger {
+	color: #fff;
+	background: $te-danger;
+	border-color: $te-danger;
+
+	&:hover,
+	&:focus {
+		color: #fff;
+		background: #8a2424;
+		border-color: #8a2424;
+	}
+}
+
+// Review changes.
+.wprm-te-review {
+	width: 1000px;
+
+	.wprm-te-notice {
+		margin-bottom: 12px;
+		flex-wrap: wrap;
+	}
+
+	h3 {
+		margin: 16px 0 6px;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: $te-muted;
+	}
+}
+
+.wprm-te-review-previews {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 16px;
+}
+
+.wprm-te-review-preview {
+	margin: 0;
+	min-width: 0;
+
+	figcaption {
+		margin: 0 0 6px;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: $te-muted;
+	}
+}
+
+.wprm-te-review-preview-box {
+	position: relative;
+	height: 260px;
+	overflow: hidden;
+	border: 1px solid $te-line;
+	background: #f6f7f7;
+}
+
+.wprm-te-review-preview-scale {
+	transform-origin: top left;
+	height: 520px;
+
+	.wprm-te-canvas {
+		height: 100%;
+	}
+}
+
+.wprm-te-review-columns {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 24px;
+}
+
+.wprm-te-review-list {
+	list-style: none;
+	margin: 0 0 8px;
+	padding: 0;
+
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		align-items: flex-start;
+		padding: 8px 0;
+		border-top: 1px solid $te-line;
+		margin: 0;
+
+		> .wprm-te-icon {
+			margin-top: 2px;
+			color: $te-live;
+		}
+
+		> span,
+		label > span {
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+			min-width: 0;
+		}
+
+		strong {
+			font-weight: 600;
+		}
+
+		small {
+			color: $te-muted;
+			font-size: 12px;
+		}
+	}
+
+	.wprm-te-review-warning {
+		flex-basis: 100%;
+		padding-left: 24px;
+		color: #8a6200;
+	}
+}
+
+.wprm-te-check {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	flex: 1;
+	cursor: pointer;
+
+	input {
+		margin-top: 2px !important;
+	}
+}
+
+.wprm-te-review-separate .wprm-te-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+
+@media (max-width: 900px) {
+	.wprm-te-review-previews,
+	.wprm-te-review-columns {
+		grid-template-columns: 1fr;
+	}
+}
+
+.wprm-te-review-followers {
+	margin: 6px 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		border: 0 !important;
+		padding: 2px 0 !important;
+		color: $te-muted;
+		font-size: 12px;
+	}
+}
+
+// A short list of radio choices in a dialog (Export: published or saved draft).
+.wprm-te-choice-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+
+	label {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+}
+
+// Under the two cards of the review and the conflict window.
+.wprm-te-compare-note {
+	margin: 6px 0 0;
+	min-height: 1.4em;
+	font-size: 12px;
+}
+
+// The review of an earlier choice, shown while the current one could not be reviewed.
+.wprm-te-review-stale {
+	margin: 0 0 12px;
+	padding: 8px 12px;
+	border-left: 4px solid $te-notice-warning;
+	background: $te-notice-warning-bg;
+	font-size: 13px;
+
+	~ .wprm-te-compare,
+	~ .wprm-te-review-columns {
+		opacity: 0.55;
+	}
+}
+
+// Posts and saved roundup lists that name the template themselves.
+.wprm-te-review-direct {
+	margin: 8px 0 12px;
+
+	> p {
+		margin: 8px 0 4px;
+	}
+
+	.wprm-te-review-list li > .wprm-te-icon {
+		color: $te-muted;
+	}
+}
+
+// "Check in a real post": the post is measured in a frame out of sight.
+.wprm-te-real-width {
+	margin: 10px 0;
+
+	p {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+	}
+}
+
+.wprm-te-measure-frame {
+	position: fixed;
+	top: 0;
+	left: -20000px;
+	height: 900px;
+	border: 0;
+	visibility: hidden;
+	pointer-events: none;
+}

@@ -20,6 +20,24 @@
 class WPRM_Admin_Menu_Faq {
 
 	/**
+	 * Hidden address of the guide for the authors on this site (admin.php?page=wprm_authors_guide),
+	 * for anyone who may create recipes. It leads to the guide inside Help (#/authors) for people
+	 * who can open Help; for others (a Contributor, or any writer on a site that had WP Recipe
+	 * Maker before 20.0.0) it shows the guide on its own, as before Help had it.
+	 *
+	 * @since 20.0.0
+	 */
+	const AUTHORS_PAGE = 'wprm_authors_guide';
+
+	/**
+	 * Hook name of the authors guide page.
+	 *
+	 * @since 20.0.0
+	 * @var string
+	 */
+	private static $authors_hook = '';
+
+	/**
 	 * Register actions and filters.
 	 *
 	 * @since    1.0.0
@@ -28,9 +46,8 @@ class WPRM_Admin_Menu_Faq {
 		add_action( 'admin_head-wp-recipe-maker_page_wprm_faq', array( __CLASS__, 'add_support_widget' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'add_submenu_page' ), 22 );
 
-		add_action( 'current_screen', array( __CLASS__, 'redirect_to_onboarding' ) );
+		// The onboarding wizard and its redirect to this page are gone in 20.0.0: new sites start on Home.
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
-		add_action( 'wp_ajax_wprm_finished_onboarding', array( __CLASS__, 'ajax_finished_onboarding' ) );
 	}
 
 	/**
@@ -39,16 +56,57 @@ class WPRM_Admin_Menu_Faq {
 	 * @since    1.0.0
 	 */
 	public static function add_support_widget() {
-		require_once( WPRM_DIR . 'templates/admin/menu/support-widget.php' );
+		// Support is for the people who use all of Help, not the short Help for writers.
+		if ( WPRM_Onboarding::has_full_help() ) {
+			require_once( WPRM_DIR . 'templates/admin/menu/support-widget.php' );
+		}
 	}
 
 	/**
-	 * Add the FAQ & Support submenu to the WPRM menu.
+	 * Add the Help submenu ("FAQ & Support" before 20.0.0, same slug) to the WPRM menu.
 	 *
 	 * @since    1.0.0
 	 */
 	public static function add_submenu_page() {
-		add_submenu_page( 'wprecipemaker', __( 'FAQ & Support', 'wp-recipe-maker' ), __( 'FAQ & Support', 'wp-recipe-maker' ), WPRM_Settings::get( 'features_faq_access' ), 'wprm_faq', array( __CLASS__, 'page_template' ) );
+		// Writers (WPRM_Onboarding::is_writer()) without the access setting get Help's short form.
+		add_submenu_page( 'wprecipemaker', __( 'Help', 'wp-recipe-maker' ), __( 'Help', 'wp-recipe-maker' ), WPRM_Onboarding::menu_capability( 'features_faq_access' ), 'wprm_faq', array( __CLASS__, 'page_template' ) );
+		self::$authors_hook = (string) add_submenu_page( '', __( 'Writing recipes on this site', 'wp-recipe-maker' ), '', self::authors_guide_capability(), self::AUTHORS_PAGE, array( __CLASS__, 'page_template' ) );
+		if ( self::$authors_hook ) {
+			add_action( 'load-' . self::$authors_hook, array( __CLASS__, 'redirect_authors_guide' ) );
+		}
+	}
+
+	/**
+	 * The guide's own address leads to the guide inside Help, for people who can open Help.
+	 * Others stay on this page, which shows the guide on its own.
+	 *
+	 * @since 20.0.0
+	 */
+	public static function redirect_authors_guide() {
+		if ( WPRM_Onboarding::can_open_help() ) {
+			wp_safe_redirect( self::authors_guide_url() );
+			exit;
+		}
+	}
+
+	/**
+	 * Where the guide for authors is: inside Help, for people who can open Help.
+	 *
+	 * @since 20.0.0
+	 * @return string
+	 */
+	public static function authors_guide_url() {
+		return WPRM_Onboarding::authors_guide_url();
+	}
+
+	/**
+	 * The capability that opens the authors guide: creating recipes.
+	 *
+	 * @since 20.0.0
+	 * @return string
+	 */
+	public static function authors_guide_capability() {
+		return WPRM_Onboarding::writer_capability();
 	}
 
 	/**
@@ -57,109 +115,7 @@ class WPRM_Admin_Menu_Faq {
 	 * @since    1.0.0
 	 */
 	public static function page_template() {
-		echo '<div class="wrap wprm-wrap"><div id="wprm-admin-faq">Loading...</div></div>';
-	}
-
-	/**
-	 * Check if we should redirect to onboarding.
-	 *
-	 * @since    5.8.0
-	 */
-	public static function redirect_to_onboarding() {
-		$screen = get_current_screen();
-
-		// Redirect from Manage page if not onboarded yet.
-		if ( 'toplevel_page_wprecipemaker' === $screen->id || 'wp-recipe-maker_page_wprm_manage' === $screen->id ) {
-			if ( ! self::is_onboarded() ) {
-				if ( isset( $_GET['skip_onboarding'] ) && '1' === $_GET['skip_onboarding'] ) {
-					update_option( 'wprm_onboarded', time(), 'no' );
-				} else {
-					wp_redirect( admin_url( 'admin.php?page=wprm_faq' ) );
-				}
-			}
-		}
-	}
-
-	/**
-	 * Check if someone is already onboarded.
-	 *
-	 * @since    5.8.0
-	 */
-	public static function is_onboarded() {
-		$count = wp_count_posts( WPRM_POST_TYPE )->publish;
-		$already_onboarded = get_option( 'wprm_onboarded' );
-
-		// Already gone through the steps or has more than 3 recipes.
-		return $already_onboarded || 3 < intval( $count );
-	}
-
-	/**
-	 * Detect which editor integrations are likely relevant to the current user.
-	 *
-	 * This is guidance only. It does not select or save an editor preference.
-	 *
-	 * @since    10.8.1
-	 * @return   array Detected editors and a single likely editor when unambiguous.
-	 */
-	private static function get_editor_detection() {
-		$active_plugins = get_option( 'active_plugins', array() );
-		$active_plugins = is_array( $active_plugins ) ? $active_plugins : array();
-
-		if ( is_multisite() ) {
-			$network_plugins = get_site_option( 'active_sitewide_plugins', array() );
-			if ( is_array( $network_plugins ) ) {
-				$active_plugins = array_merge( $active_plugins, array_keys( $network_plugins ) );
-			}
-		}
-
-		$is_active = static function( $plugin ) use ( $active_plugins ) {
-			return in_array( $plugin, $active_plugins, true );
-		};
-
-		$detected_editors = array();
-
-		if ( $is_active( 'elementor/elementor.php' ) ) {
-			$detected_editors[] = 'elementor';
-		}
-
-		$theme = wp_get_theme();
-		$divi_theme = 'divi' === strtolower( $theme->get_template() ) || 'divi' === strtolower( $theme->get_stylesheet() );
-		if ( $divi_theme || $is_active( 'divi-builder/divi-builder.php' ) ) {
-			$detected_editors[] = 'divi';
-		}
-
-		if ( $is_active( 'classic-editor/classic-editor.php' ) ) {
-			$user_preference = get_user_meta( get_current_user_id(), 'editor', true );
-			$site_preference = get_option( 'classic-editor-replace', 'classic' );
-
-			if ( 'classic' === $user_preference || ( ! $user_preference && 'classic' === $site_preference ) ) {
-				$detected_editors[] = 'classic';
-			}
-		}
-
-		$other_builders = array(
-			'bb-plugin/fl-builder.php',
-			'beaver-builder-lite-version/fl-builder.php',
-			'breakdance/plugin.php',
-			'brizy/brizy.php',
-			'js_composer/js_composer.php',
-			'oxygen/functions.php',
-			'siteorigin-panels/siteorigin-panels.php',
-		);
-		foreach ( $other_builders as $plugin ) {
-			if ( $is_active( $plugin ) ) {
-				$detected_editors[] = 'other';
-				break;
-			}
-		}
-
-		$detected_editors = array_values( array_unique( $detected_editors ) );
-		$likely_editor = 1 === count( $detected_editors ) ? $detected_editors[0] : '';
-
-		return array(
-			'detected_editors' => $detected_editors,
-			'likely_editor' => $likely_editor,
-		);
+		echo '<div class="wrap wprm-wrap"><div id="wprm-admin-faq">' . esc_html__( 'Loading...', 'wp-recipe-maker' ) . '</div></div>';
 	}
 
 	/**
@@ -170,61 +126,28 @@ class WPRM_Admin_Menu_Faq {
 	public static function enqueue() {
 		$screen = get_current_screen();
 
-		// Only load on onboarding page.
-		if ( 'wp-recipe-maker_page_wprm_faq' === $screen->id ) {
+		// Only load on the Help page and the authors guide's own page (for people without Help).
+		$authors = '' !== self::$authors_hook && self::$authors_hook === $screen->id;
+		if ( 'wp-recipe-maker_page_wprm_faq' === $screen->id || $authors ) {
 			wp_enqueue_style( 'wprm-admin-faq', WPRM_URL . 'dist/admin-faq.css', array(), WPRM_VERSION, 'all' );
-			wp_enqueue_script( 'wprm-admin-faq', WPRM_URL . 'dist/admin-faq.js', array( 'wprm-admin', 'wprm-admin-modal', 'wprm-admin-template' ), WPRM_VERSION, true );
+			wp_enqueue_script( 'wprm-admin-faq', WPRM_URL . 'dist/admin-faq.js', array( 'wprm-admin', 'wprm-admin-modal' ), WPRM_VERSION, true );
 
 			$current_user = wp_get_current_user();
-			$stored_settings = get_option( 'wprm_settings', array() );
-			$stored_settings = is_array( $stored_settings ) ? $stored_settings : array();
-			$recommended_settings = array(
-				'recipe_template_mode' => WPRM_Settings::get_default( 'recipe_template_mode' ),
-				'default_recipe_template_modern' => WPRM_Settings::get_default( 'default_recipe_template_modern' ),
-				'recipe_snippets_automatically_add_modern' => true,
-				'recipe_snippets_template' => WPRM_Settings::get_default( 'recipe_snippets_template' ),
-			);
-
-			// Applying recommendations should never overwrite an existing choice.
-			foreach ( array_keys( $recommended_settings ) as $setting_id ) {
-				if ( array_key_exists( $setting_id, $stored_settings ) ) {
-					unset( $recommended_settings[ $setting_id ] );
-				}
-			}
-
-			// Allow admins to force onboarding steps for testing via ?test_onboarding=1.
-			$test_onboarding = isset( $_GET['test_onboarding'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['test_onboarding'] ) ) && current_user_can( 'manage_options' );
 			wp_localize_script( 'wprm-admin-faq', 'wprm_faq', array(
-					'onboarded' => $test_onboarding ? false : self::is_onboarded(),
-					'can_access_template_editor' => current_user_can( 'manage_options' ),
-					'template_editor_feature_explorer_url' => admin_url( 'admin.php?page=wprm_template_editor#explorer' ),
-					'editor_detection' => self::get_editor_detection(),
-					'recommended_settings' => $recommended_settings,
-					'setup_settings' => array(
-						'default_recipe_template_modern' => WPRM_Settings::get( 'default_recipe_template_modern' ),
-						'recipe_snippets_template' => WPRM_Settings::get( 'recipe_snippets_template' ),
-					),
-					'user' => array(
-						'email' => $current_user->user_email,
-						'website' => get_site_url(),
-					),
-				) );
+				'user' => array(
+					'email' => $current_user->user_email,
+					'website' => get_site_url(),
+				),
+			) );
 
-			WPRM_Template_Editor::localize_admin_template();
+			// What you want to do, answered for this site; the site check with the Health Check
+			// for manage_options (docs/plans/20.0.0-onboarding.md, stage 2 D).
+			$help = WPRM_Onboarding_Help::get_data();
+			if ( $authors ) {
+				$help['view'] = 'authors';
+			}
+			wp_localize_script( 'wprm-admin-faq', 'wprm_help', $help );
 		}
-	}
-
-	/**
-	 * Finish the onboarding through AJAX.
-	 *
-	 * @since	5.8.0
-	 */
-	public static function ajax_finished_onboarding() {
-		if ( check_ajax_referer( 'wprm', 'security', false ) ) {
-			update_option( 'wprm_onboarded', time(), 'no' );
-			wp_send_json_success();
-		}
-		wp_die();
 	}
 }
 

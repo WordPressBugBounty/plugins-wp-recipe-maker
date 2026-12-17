@@ -1,57 +1,74 @@
-.wprm-admin-onboarding-accordion-container {
-    .wprm-admin-onboarding-accordion {
-        border: 1px solid #ccc;
+.wprm-help-questions {
+    margin: 8px -12px 0;
+}
 
-        .accordion__item + .accordion__item {
-            border-top: 1px solid #ccc;
+.wprm-help-question {
+    & + & {
+        border-top: 1px solid #e5e7e9;
+    }
+
+    .wprm-help-toggle {
+        padding-inline: 12px;
+    }
+
+    .wprm-help-toggle[aria-expanded="true"] {
+        background: #f6f7f7;
+        font-weight: 600;
+
+        .dashicons {
+            color: inherit;
         }
+    }
+}
 
-        .accordion__button {
-            box-sizing: border-box;
-            background-color: white;
-            color: #444;
-            cursor: pointer;
-            padding: 10px;
-            width: 100%;
-            text-align: left;
-            border: none;
-            font-size: 17px;
+.wprm-help-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 0;
+    background: transparent;
+    border: 0;
+    text-align: start;
+    color: var(--wprm-help-text);
+    font: inherit;
+    line-height: 1.45;
+    cursor: pointer;
 
-            &[aria-expanded='true'],
-            &[aria-selected='true'] {
-                font-weight: bold;
-            }
-        }
+    .dashicons {
+        flex: none;
+        margin-inline-start: auto;
+        color: var(--wprm-help-muted);
+        font-size: 15px;
+        line-height: 20px;
+    }
 
-        .wprm-admin-onboarding-editor-header {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            justify-content: space-between;
-        }
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--wprm-admin-accent-dark, #135e96);
+    }
 
-        .wprm-admin-onboarding-editor-badge {
-            flex: 0 0 auto;
-            padding: 3px 7px;
-            border: 1px solid #72aee6;
-            border-radius: 10px;
-            background: #f0f6fc;
-            color: #135e96;
-            font-size: 10px;
-            font-weight: 600;
-            line-height: 1.2;
-        }
+    &:focus-visible {
+        outline: 2px solid var(--wprm-help-accent);
+        outline-offset: 2px;
+    }
 
-        .accordion__panel {
-            background-color: white;
-            padding: 10px;
+    @media (max-width: 782px) {
+        min-height: 44px;
+    }
+}
 
-            p:first-child {
-                margin-top: 0 !important;
-            }
-            p:last-child {
-                margin-bottom: 0 !important;
-            }
-        }
+.wprm-help-answer {
+    padding: 2px 12px 16px;
+    background: #f6f7f7;
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
     }
 }

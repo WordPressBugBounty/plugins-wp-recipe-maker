@@ -65,15 +65,18 @@ window.WPRecipeMaker.print = {
 				}
 			}
 
-			window.WPRecipeMaker.analytics.registerAction( recipeId, wprm_public.post_id, 'print', {
-				location,
-			});
-
 			// Actually print.
-			WPRecipeMaker.print.recipeAsIs( recipeId, template, printIdentifier, el.getAttribute( 'href' ) );
+			const resume = ( handoff ) => {
+				window.WPRecipeMaker.analytics.registerAction( recipeId, wprm_public.post_id, 'print', { location } );
+				WPRecipeMaker.print.recipeAsIs( recipeId, template, printIdentifier, el.getAttribute( 'href' ), handoff );
+			};
+			if ( WPRecipeMaker.emailCollection && WPRecipeMaker.emailCollection.maybePrompt( el, recipeId, el.getAttribute( 'href' ), resume ) ) {
+				return;
+			}
+			resume();
 		}
 	},
-	recipeAsIs: ( id, template = '', identifier = false, printUrl = false ) => {
+	recipeAsIs: ( id, template = '', identifier = false, printUrl = false, handoff = undefined ) => {
 		let servings = false,
 			system = 1,
 			advancedServings = false;
@@ -94,10 +97,13 @@ window.WPRecipeMaker.print = {
 				advancedServings = recipe.data.currentAdvancedServings;
 			}
 
-			WPRecipeMaker.print.recipe( id, servings, system, advancedServings, template, identifier, printUrl );
+			WPRecipeMaker.print.recipe( id, servings, system, advancedServings, template, identifier, printUrl, handoff );
+		}, () => {
+			// A failed recipe lookup must not strand a reserved print window.
+			WPRecipeMaker.print.recipe( id, servings, system, advancedServings, template, identifier, printUrl, handoff );
 		} );
 	},
-	recipe: ( id, servings = false, system = 1, advancedServings = false, template = '', identifier = false, printUrl = false ) => {
+	recipe: ( id, servings = false, system = 1, advancedServings = false, template = '', identifier = false, printUrl = false, handoff = undefined ) => {
 		let urlArgs = identifier ? identifier : id;
 		if ( template ) {
 			urlArgs += `/${template}`;
@@ -105,6 +111,7 @@ window.WPRecipeMaker.print = {
 
 		let url = WPRecipeMaker.print.getUrl( urlArgs );
 		if ( ! url ) {
+			if ( handoff && handoff.window && ! handoff.window.closed ) handoff.window.close();
 			return;
 		}
 
@@ -136,7 +143,18 @@ window.WPRecipeMaker.print = {
 		}
 
 		// Open print window.
-		const printWindow = window.open( url, target );
+		let printWindow;
+		if ( handoff ) {
+			if ( handoff.window && ! handoff.window.closed ) {
+				printWindow = handoff.window;
+				printWindow.location.replace( url );
+			} else {
+				printWindow = handoff.tryNewTab && '_blank' === target ? window.open( url, '_blank' ) : null;
+				if ( ! printWindow ) printWindow = window.open( url, '_self' );
+			}
+		} else {
+			printWindow = window.open( url, target );
+		}
 
 		// Focus on print window when opening in new tab.
 		if ( '_blank' === target && printWindow ) {

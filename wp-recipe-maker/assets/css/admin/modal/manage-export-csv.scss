@@ -1,36 +1,50 @@
 .wprm-admin-modal-manage-export-csv {
-    max-width: 540px;
-
-    .wprm-admin-modal-input-fields-container {
-        padding: 16px 18px 12px;
+    .wprm-admin-modal-export-csv-label {
+        margin: 0 0 8px;
+        padding: 0;
+        font-weight: 600;
     }
 
-    .wprm-admin-modal-bulk-edit-label {
-        font-weight: bold;
-        font-size: 16px;
-        margin: 0 0 12px;
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
     }
 
-    .wprm-admin-modal-bulk-edit-action {
+    // One choice a line, the whole line clickable.
+    .wprm-admin-modal-export-csv-choice {
         display: flex;
-        align-items: flex-start;
-        margin-bottom: 8px;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        margin: 0 -8px;
+        padding: 0 8px;
+        border-radius: 3px;
+        cursor: pointer;
 
-        &:last-child {
-            margin-bottom: 0;
+        &:hover {
+            background: #f6f7f7;
         }
 
-        input {
-            margin: 1px 8px 0 0;
+        input[type="radio"],
+        input[type="checkbox"] {
+            margin: 0;
         }
+    }
 
-        label {
-            line-height: 20px;
-        }
+    // The fields of a column that writes several, like Amazon Product.
+    .wprm-admin-modal-export-csv-details {
+        margin-top: 14px;
     }
 
     .wprm-admin-modal-export-csv-description {
-        margin-top: 10px;
-        font-style: italic;
+        margin: 14px 0 0;
+        color: #646970;
+        font-size: 12.5px;
+    }
+
+    .wprm-admin-modal-export-csv-status {
+        margin-right: auto;
+        color: #646970;
     }
 }

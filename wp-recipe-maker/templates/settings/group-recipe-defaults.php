@@ -49,12 +49,22 @@ $recipe_defaults = array(
 					'description' => __( 'Default value for the Recipe Author field when creating a new recipe.', 'wp-recipe-maker' ),
 					'type' => 'dropdown',
 					'options' => array(
-						'disabled' => __( "Don't show", 'wp-recipe-maker' ),
+						'disabled' => __( 'Hide on recipe card', 'wp-recipe-maker' ),
 						'post_author' => __( 'Name of post author', 'wp-recipe-maker' ),
 						'custom' => __( 'Custom author per recipe', 'wp-recipe-maker' ),
 						'same' => __( 'Same author for every recipe', 'wp-recipe-maker' ),
 					),
 					'default' => 'disabled',
+				),
+				array(
+					'name' => __( 'Author in Recipe Metadata', 'wp-recipe-maker' ),
+					'description' => __( "Hides the byline on the recipe card. When WP Recipe Maker generates structured data, it uses the recipe post author's WordPress display name. You can change that name under Users → Profile → Display name publicly as.", 'wp-recipe-maker' ),
+					'documentation' => 'https://help.bootstrapped.ventures/wp-recipe-maker/other-features/links-sharing/author-links/#author-urls-in-recipe-metadata',
+					'documentation_text' => __( 'Learn more about the author in recipe metadata', 'wp-recipe-maker' ),
+					'dependency' => array(
+						'id' => 'recipe_author_display_default',
+						'value' => 'disabled',
+					),
 				),
 				array(
 					'id' => 'recipe_author_custom_default',
@@ -157,6 +167,7 @@ $recipe_defaults = array(
 		array(
 			'name' => __( 'Recipe Modal', 'wp-recipe-maker' ),
 			'settings' => array(
+				WPRM_Modal_Site_Defaults::setting(),
 				array(
 					'id' => 'recipe_modal_undo_redo_history',
 					'name' => __( 'Undo/Redo History', 'wp-recipe-maker' ),
@@ -165,9 +176,20 @@ $recipe_defaults = array(
 					'default' => true,
 				),
 				array(
+					'id' => 'recipe_modal_notes_editor',
+					'name' => __( 'Notes Editor', 'wp-recipe-maker' ),
+					'description' => __( 'The recipe notes are written in the same editor as the rest of the recipe. Choose the WordPress editor if you rely on buttons other plugins add to it. Notes are kept as they are either way. Custom fields of the type "Notes Editor" follow this setting.', 'wp-recipe-maker' ),
+					'type' => 'dropdown',
+					'options' => array(
+						'wprm' => __( 'WP Recipe Maker editor', 'wp-recipe-maker' ),
+						'wordpress' => __( 'WordPress editor', 'wp-recipe-maker' ),
+					),
+					'default' => 'wprm',
+				),
+				array(
 					'id' => 'recipe_modal_ingredient_unit_connectors',
 					'name' => __( 'Ingredient Unit Connectors', 'wp-recipe-maker' ),
-					'description' => __( 'Show a small connector control between the unit and ingredient name fields. In Auto mode this is enabled for site languages that commonly use ingredient connectors.', 'wp-recipe-maker' ),
+					'description' => __( 'Show a small connector control between the unit and ingredient name fields. In Auto mode this is enabled for site languages that commonly use ingredient connectors. This is where the recipe editor starts: each user can switch it on or off in Editor preferences, and an ingredient whose unit already has a connector always shows it.', 'wp-recipe-maker' ),
 					'type' => 'dropdown',
 					'options' => array(
 						'auto' => __( 'Auto (based on site language)', 'wp-recipe-maker' ),

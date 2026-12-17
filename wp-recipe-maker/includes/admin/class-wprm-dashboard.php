@@ -1,6 +1,6 @@
 <?php
 /**
- * Handle the dashboard page.
+ * Handle the Home page ("Dashboard" before 20.0.0, same address).
  *
  * @link       https://bootstrapped.ventures
  * @since      7.4.0
@@ -35,8 +35,9 @@ class WPRM_Dashboard {
 	 * @since	7.4.0
 	 */
 	public static function add_dashboard_page() {
-		$news_label = self::get_news_label();
-		add_submenu_page( 'wprecipemaker', __( 'Dashboard', 'wp-recipe-maker' ), __( 'Dashboard', 'wp-recipe-maker' ) . $news_label, WPRM_Settings::get( 'features_dashboard_access' ), 'wprecipemaker', array( __CLASS__, 'page_template' ) );
+		// Writers (who may create recipes but not use all of Home) get the short Home, without news.
+		$news_label = WPRM_Onboarding::can_use_home() ? self::get_news_label() : '';
+		add_submenu_page( 'wprecipemaker', __( 'Home', 'wp-recipe-maker' ), __( 'Home', 'wp-recipe-maker' ) . $news_label, WPRM_Onboarding::menu_capability( 'features_dashboard_access' ), 'wprecipemaker', array( __CLASS__, 'page_template' ) );
 	}
 
 	/**
@@ -45,7 +46,8 @@ class WPRM_Dashboard {
 	 * @since    7.4.0
 	 */
 	public static function page_template() {
-		echo '<div class="wrap wprm-wrap"><div id="wprm-admin-dashboard">Loading...</div></div>';
+		// The header end marker makes WordPress put admin notices above the app, not inside its header.
+		echo '<div class="wrap wprm-wrap"><hr class="wp-header-end"><div id="wprm-admin-dashboard">' . esc_html__( 'Loading...', 'wp-recipe-maker' ) . '</div></div>';
 	}
 
 	/**
@@ -61,26 +63,49 @@ class WPRM_Dashboard {
 			wp_enqueue_style( 'wprm-admin-dashboard', WPRM_URL . 'dist/admin-dashboard.css', array(), WPRM_VERSION, 'all' );
 			wp_enqueue_script( 'wprm-admin-dashboard', WPRM_URL . 'dist/admin-dashboard.js', array( 'wprm-admin', 'wprm-admin-modal' ), WPRM_VERSION, true );
 
+			// The news counts as read once its list is on the screen (the news-read event of
+			// WPRM_Onboarding::record()), not when the page loads.
 			$news = self::get_news();
-			self::update_last_news_read( $news['latest_date'] );
 
 			$datetime = new DateTime();
 			$today_formatted = $datetime->format( 'M j' );
 
+			// The short Home for writers: their own recipes and the guide. Nothing about the site's
+			// settings, plan, news or other people's recipes, and no add-on data (the filter).
+			if ( ! WPRM_Onboarding::can_use_home() ) {
+				wp_localize_script( 'wprm-admin-dashboard', 'wprm_admin_dashboard', array(
+					'home' => WPRM_Onboarding_Home::get_writer_data(),
+					'news' => array(),
+					'marketing' => false,
+					'feedback' => false,
+				) );
+				return;
+			}
+
+			// Home (docs/plans/20.0.0-onboarding.md): the start or the overview, the feature list, the
+			// news and the analytics card. The Health Check moved to Help.
 			$localize_data = apply_filters( 'wprm_admin_dashboard_localize', array(
 				'settings' => array(
 					'analytics_enabled' => WPRM_Settings::get( 'analytics_enabled' ),
+					'reports_url' => current_user_can( WPRM_Settings::get( 'features_reports_access' ) ) ? admin_url( 'admin.php?page=wprm_reports' ) : '',
 				),
+				'home' => WPRM_Onboarding_Home::get_data(),
 				'news' => $news['items'],
-				'recipes' => WPRM_Recipe_Manager::get_latest_recipes( 5, 'manage' ),
-				'health' => WPRM_Health_Check::get_data(),
 				'today_formatted' => $today_formatted,
 				'marketing' => false,
-				'feedback' => WPRM_Feedback::show_feedback_request(),
+				// Also in home.feedback, which is up to date after each refresh of Home.
+				'feedback' => self::show_feedback_request(),
 			) );
 			wp_localize_script( 'wprm-admin-dashboard', 'wprm_admin_dashboard', $localize_data );
 		}
 	}
+
+	/**
+	 * How many days a news item can count as new.
+	 *
+	 * @since 20.0.0
+	 */
+	const NEWS_NEW_DAYS = 60;
 
 	/**
 	 * Get news to display on the dashboard.
@@ -126,9 +151,24 @@ class WPRM_Dashboard {
 		// Format date & label key and indicate new.
 		$latest_date = '';
 		$last_read_date = self::get_last_news_read();
+
+		// On a site that started on 20.0.0 or later, news from before the install is never new.
+		if ( WPRM_Onboarding::is_new_site() ) {
+			$decision = WPRM_Onboarding::get_site_decision();
+			$installed = isset( $decision['time'] ) ? gmdate( 'Y-m-d', $decision['time'] ) : '';
+			if ( $installed && ( ! $last_read_date || $last_read_date < $installed ) ) {
+				$last_read_date = $installed;
+			}
+		}
+		// Only recent news counts as new: someone who never opened the news is not told about
+		// years of items, only the last 60 days.
+		$new_after = gmdate( 'Y-m-d', time() - self::NEWS_NEW_DAYS * DAY_IN_SECONDS );
+		if ( $last_read_date && $last_read_date > $new_after ) {
+			$new_after = $last_read_date;
+		}
 		$new_news_count = 0;
 
-		$news = array_map( function( $a ) use ( &$latest_date, &$last_read_date, &$new_news_count ) {
+		$news = array_map( function( $a ) use ( &$latest_date, $new_after, &$new_news_count ) {
 			$datetime = new DateTime( $a['date'] );
 			$a['date_formatted'] = $datetime->format( 'M j' );
 
@@ -142,7 +182,7 @@ class WPRM_Dashboard {
 			}
 
 			// Check if new.
-			if ( ! $last_read_date || $last_read_date < $a['date'] ) {
+			if ( $new_after < $a['date'] ) {
 				$a['new'] = true;
 				$new_news_count++;
 			} else {
@@ -166,6 +206,29 @@ class WPRM_Dashboard {
 			'last_read_date' => $last_read_date,
 			'new_news_count' => $new_news_count,
 		);
+	}
+
+	/**
+	 * The feedback request, not in the first two weeks of a new site or while its Getting started
+	 * list is open.
+	 *
+	 * @since 20.0.0
+	 * @return bool
+	 */
+	public static function show_feedback_request() {
+		if ( ! WPRM_Feedback::show_feedback_request() ) {
+			return false;
+		}
+		if ( WPRM_Onboarding::is_new_site() ) {
+			$decision = WPRM_Onboarding::get_site_decision();
+			if ( isset( $decision['time'] ) && time() - $decision['time'] < 2 * WEEK_IN_SECONDS ) {
+				return false;
+			}
+			if ( WPRM_Onboarding_Home::get_checklist() ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

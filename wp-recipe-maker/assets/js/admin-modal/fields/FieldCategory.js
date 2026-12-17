@@ -5,8 +5,11 @@ import AsyncCreatableSelect from 'react-select/async-creatable';
 
 import { __wprm } from 'Shared/Translations';
 import ApiWrapper from 'Shared/ApiWrapper';
+import SelectMenuContext from './SelectMenuContext';
 
 export default class FieldCategory extends Component {
+    static contextType = SelectMenuContext;
+
     constructor(props) {
         super(props);
         
@@ -355,6 +358,7 @@ export default class FieldCategory extends Component {
                     }),
                 }}
                 { ...customProps }
+                { ...this.context }
             />
         );
 

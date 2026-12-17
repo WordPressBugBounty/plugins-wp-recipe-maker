@@ -118,6 +118,42 @@ class WPRM_SC_Jump_To_Section extends WPRM_Template_Shortcode {
 				'default' => '16px',
 				'type' => 'size',
 			),
+			'divider' => array(
+				'name' => 'Divider Between Items',
+				'default' => 'none',
+				'type' => 'dropdown',
+				'options' => array(
+					'none' => 'None',
+					'line' => 'Vertical Line',
+				),
+				'help' => 'Shown in the middle of the gap between items.',
+			),
+			'divider_color' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'divider',
+					'value' => 'line',
+				),
+			),
+			'divider_width' => array(
+				'default' => '1px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'divider',
+					'value' => 'line',
+				),
+			),
+			'divider_inset' => array(
+				'name' => 'Divider Vertical Inset',
+				'default' => '0px',
+				'type' => 'size',
+				'help' => 'Space between the top and bottom of the items and the divider.',
+				'dependency' => array(
+					'id' => 'divider',
+					'value' => 'line',
+				),
+			),
 			'smooth_scroll' => array(
 				'default' => '0',
 				'type' => 'toggle',
@@ -135,10 +171,23 @@ class WPRM_SC_Jump_To_Section extends WPRM_Template_Shortcode {
 				'default' => __( 'Items to Show', 'wp-recipe-maker' ),
 			),
 			'section_order' => array(
-				'name' => 'Order',
+				'name' => 'Sections',
 				'default' => 'ingredients, equipment, instructions, nutrition, notes, video',
 				'type' => 'text',
-				'help' => 'Comma seperated list of fields to show. For example: ingredients, equipment, instructions, nutrition, notes, video',
+				// Picked and ordered in the Template Editor (20.0.0); stored as the same comma-separated text.
+				'ordered' => array(
+					'options' => array(
+						'ingredients' => __( 'Ingredients', 'wp-recipe-maker' ),
+						'equipment' => __( 'Equipment', 'wp-recipe-maker' ),
+						'instructions' => __( 'Instructions', 'wp-recipe-maker' ),
+						'nutrition' => __( 'Nutrition', 'wp-recipe-maker' ),
+						'notes' => __( 'Notes', 'wp-recipe-maker' ),
+						'video' => __( 'Video', 'wp-recipe-maker' ),
+					),
+					// As shortcode() reads it: split on commas, trimmed, exact keys.
+					'separators' => ',',
+					'case' => 'exact',
+				),
 			),
 			'ingredients_text' => array(
 				'default' => 'Ingredients',
@@ -257,6 +306,30 @@ class WPRM_SC_Jump_To_Section extends WPRM_Template_Shortcode {
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 		$css_variables = parent::get_inline_css_variables( 'jump-to-section', $atts, array( 'gap', 'alignment', 'background', 'text_color', 'border_width', 'border', 'border_radius', 'vertical_padding', 'horizontal_padding' ) );
+
+		// Optional dividers between items.
+		if ( 'line' === $atts['divider'] ) {
+			$classes[] = 'wprm-recipe-jump-to-section-dividers';
+
+			// Space between items would move the dividers off center, so let the items share that space instead.
+			if ( in_array( $atts['alignment'], array( 'space-between', 'space-around' ), true ) ) {
+				$classes[] = 'wprm-recipe-jump-to-section-dividers-fill';
+			}
+
+			$divider_values = array(
+				'divider_color' => array( 'color', '#333333' ),
+				'divider_width' => array( 'size', '1px' ),
+				'divider_inset' => array( 'size', '0px' ),
+			);
+
+			foreach ( $divider_values as $key => $divider_value ) {
+				$value = 'color' === $divider_value[0] ? WPRM_Shortcode_Reusable_Control_Options::sanitize_color( $atts[ $key ] ) : WPRM_Shortcode_Reusable_Control_Options::sanitize_size( $atts[ $key ] );
+
+				if ( false !== $value && $divider_value[1] !== $value ) {
+					$css_variables .= WPRM_Shortcode_Helper::get_inline_css_variable_output( 'jump-to-section', $key, $value );
+				}
+			}
+		}
 		$style = WPRM_Shortcode_Helper::get_inline_style( $css_variables );
 
 		$output = '<div class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>';

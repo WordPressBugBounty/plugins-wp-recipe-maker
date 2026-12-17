@@ -9,6 +9,9 @@ import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import Tooltip from 'Shared/Tooltip';
 import { __wprm } from 'Shared/Translations';
+import { formatText } from 'Shared/placeholders';
+import { askText, deleteTerm, nameTaken, plainName, renameTerm } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 import '../../../css/admin/manage/taxonomies.scss';
 
@@ -33,46 +36,33 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    let newName = prompt( `${ __wprm( 'What do you want to be the new name for' ) } "${row.original.name}"? ${ __wprm( 'This will update the term anywhere you are using it. Take note that terms are case insensitive (t and T will be seen as the same unit and both get replaced).' ) }`, row.original.name );
-                                    if( newName && newName.trim() ) {
-                                        Api.manage.renameTerm(datatable.props.options.id, row.original.term_id, newName).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => renameTerm( {
+                                    datatable,
+                                    term: row.original,
+                                    warning: __wprm( 'This will update the term anywhere you are using it. Take note that terms are case insensitive (t and T will be seen as the same term and both get replaced).' ),
+                                } ) }
                             />
                             <Icon
                                 type="duplicate"
                                 title={ `${ __wprm( 'Clone' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    let name;
-
-                                    while ( true ) {
-                                        name = prompt( __wprm( 'What do you want to be the new term to be?' ) + ' ' + __wprm( 'Make sure the name is different.' ), row.original.name );
-
-                                        if ( name === null || name !== row.original.name ) {
-                                            break;
-                                        }
-                                    }
-
-                                    if( name && name.trim() && name !== row.original.name ) {
-                                        Api.manage.cloneTerm( 'glossary_term', row.original.term_id, name ).then((data) => {
-                                            if ( ! data ) {
-                                                alert( __wprm( 'We were not able to create this term. Make sure it does not exist yet.' ) );
-                                            } else {
-                                                datatable.refreshData();
-                                            }
-                                        });
-                                    }
-                                }}
+                                label={ actionLabel( `${ __wprm( 'Clone' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => askText( {
+                                    title: `${ __wprm( 'Clone' ) } ${ datatable.props.options.label.singular }`,
+                                    description: formatText( __wprm( 'Makes a new term with the tooltip of “%name%”. Give it a different name.' ), { name: plainName( row.original.name ) } ),
+                                    label: __wprm( 'Name of the new glossary term:' ).replace( /:$/, '' ),
+                                    value: plainName( row.original.name ),
+                                    required: true,
+                                    submitLabel: __wprm( 'Clone' ),
+                                    save: ( name, requestOptions ) => Api.manage.cloneTerm( 'glossary_term', row.original.term_id, name, nameTaken( requestOptions, name ) ),
+                                    onSaved: () => datatable.refreshData(),
+                                } ) }
                             />
                             <Icon
                                 type="trash"
                                 title={ `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${row.original.name}"?` ) ) {
-                                        Api.manage.deleteTerm(datatable.props.options.id, row.original.term_id).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => deleteTerm( { datatable, term: row.original } ) }
                             />
                         </Fragment>
                     </div>
@@ -101,12 +91,16 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Tooltip' ) }
-                                onClick={() => {
-                                    const newTooltip = prompt( `${ __wprm( 'What do you want to be the new tooltip for' ) } "${row.original.name}"?`, row.value );
-                                    if( null !== newTooltip ) {
-                                        Api.manage.changeTermDescription(datatable.props.options.id, row.original.term_id, newTooltip).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( __wprm( 'Change Tooltip' ), row.original.name ) }
+                                onClick={ () => askText( {
+                                    title: __wprm( 'Change Tooltip' ),
+                                    description: formatText( __wprm( 'What shows when a visitor points at “%name%” in a recipe.' ), { name: plainName( row.original.name ) } ),
+                                    label: __wprm( 'Tooltip' ),
+                                    type: 'textarea',
+                                    value: row.value,
+                                    save: ( tooltip, requestOptions ) => Api.manage.changeTermDescription( datatable.props.options.id, row.original.term_id, tooltip, requestOptions ),
+                                    onSaved: () => datatable.refreshData(),
+                                } ) }
                             />
                             {
                                 row.value

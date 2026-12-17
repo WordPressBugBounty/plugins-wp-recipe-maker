@@ -4,6 +4,10 @@
     .wprm-admin-table-totals-filter {
         color: darkred;
     }
+
+    .wprm-admin-table-totals-extra {
+        margin-left: 1.5em;
+    }
 }
 
 .ReactTable.wprm-admin-table {
@@ -36,6 +40,18 @@
             input[type="text"], input[type="number"], select {
                 line-height: 2;
                 min-height: 30px;
+            }
+        }
+
+        // Sortable headers take keyboard focus (SortableTh.js).
+        .rt-th[aria-sort] {
+            &:focus {
+                outline: none;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--wprm-admin-accent, #2271b1);
+                outline-offset: -2px;
             }
         }
 

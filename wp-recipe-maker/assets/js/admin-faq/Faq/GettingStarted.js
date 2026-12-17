@@ -1,15 +1,15 @@
 import React, { Fragment } from 'react';
 import { __wprm } from 'Shared/Translations';
 import Accordion from '../General/Accordion';
+import { createRecipeHere, help } from '../help/shared';
 
-const imgUrl = wprm_admin.wprm_url + 'assets/images/faq/getting-started/';
-
-const GettingStarted = (props) => {
+const GettingStarted = () => {
+    const { can } = help();
     return (
         <Accordion
             items={[
                 {
-                    header: __wprm( 'Using WPRM in a different language (or multilingual site)' ),
+                    header: __wprm( 'How do I translate recipes or use multiple languages?' ),
                     content: <Fragment>
                         <p>
                             { __wprm( 'We follow WordPress standards to make sure all text in WP Recipe Maker can be translated to fit your needs. Learn more here:' ) }
@@ -20,41 +20,27 @@ const GettingStarted = (props) => {
                         </ul>
                     </Fragment>
                 },{
-                    header: __wprm( 'Importing recipes from another plugin' ),
+                    header: __wprm( 'Can I paste a recipe from Word or Google Docs?' ),
                     content: <Fragment>
                         <p>
-                            { __wprm( 'Already have recipes on your website that were created in a different plugin? There is a good chance we can import them for you. If there are recipes we can import, you will find them on' ) } <em>{ __wprm( 'WP Recipe Maker > Import Recipes' ) }</em>.
+                            { __wprm( 'If you already have your recipes in another document, filling in all the individual fields can be a bit tedious. Paste the whole recipe instead.' ) }
                         </p>
+                        <p>
+                            { __wprm( 'In the recipe editor, choose' ) } <strong>{ __wprm( 'Paste your recipe' ) }</strong> { __wprm( 'at the top. The recipe is sorted into its name, ingredients, steps and other fields, and you check the result before it goes in.' ) }
+                        </p>
+                        { can.createRecipes && can.createPosts && <button type="button" className="button" onClick={ () => createRecipeHere( { startFrom: 'paste' } ) }>{ __wprm( 'Paste a recipe' ) }</button> }
                         <ul>
-                            <li><a href="https://help.bootstrapped.ventures/article/69-importing-recipes-from-other-plugins" target="_blank" rel="noopener noreferrer">{ __wprm( 'All the plugins we can import from' ) }</a></li>
-                            <li><a href="https://help.bootstrapped.ventures/article/86-custom-recipe-importer" target="_blank" rel="noopener noreferrer">{ __wprm( 'Develop your own recipe importer' ) }</a></li>
+                            <li><a href="https://help.bootstrapped.ventures/article/70-import-recipe-from-text" target="_blank" rel="noopener noreferrer">{ __wprm( 'Learn more about pasting a recipe' ) }</a></li>
                         </ul>
                     </Fragment>
                 },{
-                    header: __wprm( 'Adding recipes from Word, Google Docs, ...' ),
-                    content: <Fragment>
-                        <p>
-                            { __wprm( 'If you already have your recipes in another document, filling in all the individual fields can be a bit tedious. Use our' ) } <strong>{ __wprm( 'import recipe from text feature' ) }</strong> { __wprm( 'to paste in that recipe entirely and speed up the process.' ) }
-                        </p>
-                        <p>
-                            { __wprm( 'The field to paste in the recipe can be found after scrolling all the way up in the recipe modal:' ) }
-                        </p>
-                        <img src={ imgUrl + 'import-from-text.png' } alt={ __wprm( 'Import from text field in the recipe modal' ) } />
-                        <p>
-                            { __wprm( 'This will open a new modal where you can follow the steps to import.' ) }
-                        </p>
-                        <ul>
-                            <li><a href="https://help.bootstrapped.ventures/article/70-import-recipe-from-text" target="_blank" rel="noopener noreferrer">{ __wprm( 'Learn more about the import recipe from text feature' ) }</a></li>
-                        </ul>
-                    </Fragment>
-                },{
-                    header: __wprm( 'Recipe metadata and SEO' ),
+                    header: __wprm( 'What recipe metadata does Google need?' ),
                     content: <Fragment>
                         <p>
                             { __wprm( 'An important reason for using a recipe plugin is to have it' ) } <strong>{ __wprm( 'automatically add the recipe metadata that Google wants to see' ) }</strong>.
                         </p>
                         <p>
-                            { __wprm( 'WP Recipe Maker can only add that metadata if you actually fill in all the relevant fields. To verify this, check the SEO column on' ) } <em>{ __wprm( 'WP Recipe Maker > Manage' ) }</em> { __wprm( 'and make sure you' ) } <strong>{ __wprm( 'get a green light there' ) }</strong>.
+                            { __wprm( 'The recipe details for Google are added as soon as a recipe is in a post. To show as a recipe result in Google, some fields have to be filled in: the checks next to the recipe and the SEO column on' ) } <em>{ __wprm( 'WP Recipe Maker > Manage' ) }</em> { __wprm( 'say what is still missing.' ) }
                         </p>
                         <ul>
                             <li><a href="https://help.bootstrapped.ventures/article/51-recipe-metadata-for-seo" target="_blank" rel="noopener noreferrer">{ __wprm( 'Learn more about Recipe Metadata for SEO' ) }</a></li>
@@ -62,21 +48,7 @@ const GettingStarted = (props) => {
                         </ul>
                     </Fragment>
                 },{
-                    header: __wprm( 'Using the Template Editor' ),
-                    content: <Fragment>
-                        <p>
-                            { __wprm( 'Everyone is unique, so we want you to be able to' ) } <strong>{ __wprm( 'completely change the recipe template to your liking' ) }</strong>. { __wprm( 'Not everyone has the budget for a completely custom-coded template, so that is what the Template Editor is for.' ) }
-                        </p>
-                        <p>
-                            { __wprm( 'With a bit of learning, most users can add or remove parts of the recipe card, change labels and colors, and add custom text. The Template Editor can be accessed through' ) } <em>{ __wprm( 'WP Recipe Maker > Settings' ) }</em>.
-                        </p>
-                        <ul>
-                            <li><a href="https://help.bootstrapped.ventures/article/118-template-editor-101" target="_blank" rel="noopener noreferrer">{ __wprm( 'Go through the Template Editor 101 documentation first' ) }</a></li>
-                            <li><a href="https://help.bootstrapped.ventures/category/25-template-editor-faq" target="_blank" rel="noopener noreferrer">{ __wprm( 'Learn more in these Template Editor FAQs' ) }</a></li>
-                        </ul>
-                    </Fragment>
-                },{
-                    header: __wprm( 'WPRM for recipe roundup posts' ),
+                    header: __wprm( 'How do I create a recipe roundup?' ),
                     content: <Fragment>
                         <p>
                             { __wprm( 'WP Recipe Maker can also be used for recipe roundup posts (for example "Easy Valentine\'s Day Menu" or "10 Scary Halloween Recipes"),' ) } <strong>{ __wprm( 'linking to both recipes on your own website and external websites' ) }</strong>.

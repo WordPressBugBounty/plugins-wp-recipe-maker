@@ -28,7 +28,7 @@ class WPRM_Admin_Bar {
 	public static function init() {
 		add_action( 'admin_bar_menu', array( __CLASS__, 'admin_bar_menu' ), 80 );
 		add_action( 'wp_before_admin_bar_render', array( __CLASS__, 'admin_bar_debug_menu' ) );
-		add_action( 'wp', array( __CLASS__, 'load_modal' ) );
+		add_action( 'wp', array( __CLASS__, 'load_editor_frame' ) );
 	}
 
 	/**
@@ -37,7 +37,7 @@ class WPRM_Admin_Bar {
 	 * @since    8.10.0
 	 */
 	public static function should_load_admin_bar() {
-		if ( is_admin() || ! is_admin_bar_showing() ) {
+		if ( is_admin() || WPRM_Preview::is_preview() || ! is_admin_bar_showing() ) {
 			return false;
 		}
 
@@ -50,11 +50,15 @@ class WPRM_Admin_Bar {
 	}
 
 	/**
-	 * Load the recipe modal.
+	 * Load what opens the recipe editor over the page.
+	 *
+	 * The editor itself runs on its own admin page (WPRM_Recipe_Editor_Page) in an iframe,
+	 * so the theme's styles and scripts don't reach it.
 	 *
 	 * @since    8.10.0
+	 * @since    20.0.0 Loads the editor frame instead of the modal and all admin assets.
 	 */
-	public static function load_modal() {
+	public static function load_editor_frame() {
 		if ( ! self::should_load_admin_bar() ) {
 			return;
 		}
@@ -65,8 +69,29 @@ class WPRM_Admin_Bar {
 			return;
 		}
 
-		require_once( WPRM_DIR . 'includes/admin/class-wprm-modal.php' );
-		WPRM_Modal::load_public();
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_editor_frame' ) );
+	}
+
+	/**
+	 * Enqueue what opens the recipe editor over the page.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function enqueue_editor_frame() {
+		wp_enqueue_style( 'wprm-editor-frame', WPRM_URL . 'dist/editor-frame.css', array(), WPRM_VERSION, 'all' );
+		wp_enqueue_script( 'wprm-editor-frame', WPRM_URL . 'dist/editor-frame.js', array(), WPRM_VERSION, true );
+
+		wp_localize_script( 'wprm-editor-frame', 'wprm_editor_frame', array(
+			'text' => array(
+				'title' => __( 'Recipe editor', 'wp-recipe-maker' ),
+				'loading' => __( 'Opening the recipe editor…', 'wp-recipe-maker' ),
+				'slow' => __( 'The recipe editor is taking a while to open.', 'wp-recipe-maker' ),
+				'failed' => __( 'The recipe editor could not be opened over this page.', 'wp-recipe-maker' ),
+				'open_page' => __( 'Open it on its own page', 'wp-recipe-maker' ),
+				'cancel' => __( 'Cancel', 'wp-recipe-maker' ),
+				'reloading' => __( 'Showing your changes…', 'wp-recipe-maker' ),
+			),
+		) );
 	}
 
 	/**
@@ -118,9 +143,9 @@ class WPRM_Admin_Bar {
 		// If there are recipes, make the main menu open the first one for editing.
 		$recipes = self::get_editable_recipes();
 		if ( $recipes ) {
-			$main_menu['href'] = '#';
+			$main_menu['href'] = self::get_edit_recipe_url( $recipes[0]->id() );
 			$main_menu['meta'] = array(
-				'onclick' => self::get_edit_recipe( $recipes[0]->id() ),
+				'onclick' => self::get_edit_recipe(),
 			);
 		}
 
@@ -219,9 +244,9 @@ class WPRM_Admin_Bar {
 						'parent' => 'wprm-recipes',
 						'id'     => 'wprm-edit-recipe-' . $recipe->id(),
 						'title'  => '#' . $recipe->id() . ' - ' . $recipe->name(),
-						'href'   => '#',
+						'href'   => self::get_edit_recipe_url( $recipe->id() ),
 						'meta'	 => array(
-							'onclick' => self::get_edit_recipe( $recipe->id() ),
+							'onclick' => self::get_edit_recipe(),
 						)
 					)
 				);
@@ -235,12 +260,40 @@ class WPRM_Admin_Bar {
 	}
 
 	/**
-	 * Get onclick action for editing a recipe.
+	 * Get onclick action for editing a recipe: open the link's editor page over this page.
+	 * Without the script, the link opens that page like any other.
 	 *
 	 * @since    8.10.0
+	 * @since    20.0.0 Opens the editor page of the link in a frame.
 	 */
-	public static function get_edit_recipe( $recipe_id ) {
-		return 'WPRM_Modal.open( "recipe", { recipeId: ' . $recipe_id . ', saveCallback: function() { location.reload(); } } ); return false;';
+	public static function get_edit_recipe() {
+		return 'return ! ( window.WPRMEditorFrame && window.WPRMEditorFrame.open( this, event ) );';
+	}
+
+	/**
+	 * URL of the editor page for a recipe, coming back to this page when closed.
+	 *
+	 * @since    20.0.0
+	 * @param    int $recipe_id Recipe to edit.
+	 * @return   string
+	 */
+	public static function get_edit_recipe_url( $recipe_id ) {
+		$return_url = '';
+
+		if ( isset( $_SERVER['HTTP_HOST'], $_SERVER['REQUEST_URI'] ) ) {
+			$return_url = set_url_scheme( 'http://' . wp_unslash( $_SERVER['HTTP_HOST'] ) . wp_unslash( $_SERVER['REQUEST_URI'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated as a redirect by the editor page.
+		}
+
+		$args = array(
+			'page' => 'wprm_recipe_editor',
+			'recipe_id' => absint( $recipe_id ),
+		);
+
+		if ( $return_url ) {
+			$args['return'] = rawurlencode( $return_url );
+		}
+
+		return add_query_arg( $args, admin_url( 'admin.php' ) );
 	}
 
 	/**

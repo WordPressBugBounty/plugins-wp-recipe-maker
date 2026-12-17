@@ -1,4 +1,17 @@
+import { describeRequestFailure, errorDetailsFromJson, isLoginRedirect, parseJson, showRequestFailure } from './RequestFailure';
+
 export default {
+    // Aborts resolve to false, including aborts while reading the response body.
+    // For a handled HTTP error, pass suppressErrorCodes: [ 'code' ] and
+    // returnSuppressedError: true to receive { suppressedErrorCode: 'code', suppressedErrorData }.
+    // silent takes precedence and returns false for every failure without a message.
+    // onFailure( failure ) takes over showing a failure: it receives the description from
+    // describeRequestFailure() instead of the shared notice opening, for a screen that shows the
+    // failure in its own status (with failureText() and showRequestFailureDetails() from
+    // RequestFailure.js for its words and a "Details" link). The result stays false. silent,
+    // aborts and suppressed codes still come first; when onFailure throws, the notice opens.
+    // Never rejects: network failures, timeouts and unreadable bodies are reported once
+    // (see RequestFailure.js) and resolve to false. An empty 204 resolves to true.
     call( endpoint, method = 'GET', body = false, options = {} ) {
         let nonce = wprm_admin.api_nonce;
 
@@ -18,6 +31,10 @@ export default {
             },
             credentials: 'same-origin',
         };
+
+        if ( options.signal ) {
+            args.signal = options.signal;
+        }
 
         // Use POST for PUT and DELETE and emulate for better compatibility.
         if ( 'PUT' === method || 'DELETE' === method ) {
@@ -39,93 +56,158 @@ export default {
             return 2 <= occurrence ? "&" : match;
         } );
 
+        const request = { transport: 'rest', endpoint, method, url: endpoint };
+        const aborted = () => !! ( options.signal && options.signal.aborted );
+
         return fetch(endpoint, args).then(function (response) {
             if ( response.ok ) {
-                return response.json();
+                return readSuccess( response, request, options );
+            } else if ( options.silent ) {
+                // Background calls the user didn't start, like saving preferences, fail quietly.
+                return false;
             } else {
-                return shouldSuppressErrorDialog( response, options ).then((suppressErrorDialog) => {
-                    if ( ! suppressErrorDialog ) {
-                        showErrorMessage( endpoint, args, response );
-                    }
-                    return false;
-                });
+                return readError( response, request, options );
             }
+        }, (error) => {
+            if ( isAbortError( error ) || aborted() ) {
+                return false;
+            }
+
+            // Network failure or timeout: fetch rejects without a response.
+            return reportFailure( describeRequestFailure( { ...request, kind: 'network', error } ), options );
+        }).catch((error) => {
+            // Never reject to callers: about 180 of them only test the result with if ( data ).
+            if ( ! isAbortError( error ) && ! aborted() ) {
+                console.error( 'WPRM API request failed unexpectedly:', endpoint, error );
+            }
+            return false;
         });
     },
 };
 
-function shouldSuppressErrorDialog( response, options = {} ) {
+/**
+ * A 2xx response: its JSON body is the result.
+ * An empty 204 resolves to true. Any other body that is not JSON (a PHP notice before the output,
+ * a firewall or login page) is an invalid response and resolves to false.
+ */
+function readSuccess( response, request, options ) {
+    return response.text().then((text) => {
+        if ( 204 === response.status && '' === text.trim() ) {
+            return true;
+        }
+
+        const parsed = parseJson( text );
+        if ( parsed.ok ) {
+            return parsed.json;
+        }
+
+        if ( options.signal && options.signal.aborted ) {
+            return false;
+        }
+
+        const kind = isLoginRedirect( response ) ? 'logged-out' : 'invalid-response';
+        return reportFailure( describeRequestFailure( { ...request, kind, response, bodyText: text, error: parsed.error } ), options );
+    }, (error) => {
+        if ( isAbortError( error ) || ( options.signal && options.signal.aborted ) ) {
+            return false;
+        }
+        return reportFailure( describeRequestFailure( { ...request, kind: 'invalid-response', response, error } ), options );
+    });
+}
+
+/**
+ * An HTTP error response. Read its body once, for the suppressed codes and the failure description.
+ */
+function readError( response, request, options ) {
+    return response.text().then(
+        (text) => ( { text, error: null } ),
+        (error) => ( { text: '', error } )
+    ).then(({ text, error }) => {
+        if ( ( error && isAbortError( error ) ) || ( options.signal && options.signal.aborted ) ) {
+            return false;
+        }
+
+        const suppressedErrorCode = error ? false : suppressedCode( text, options );
+        if ( suppressedErrorCode ) {
+            // Let the caller show its own message for this error, with the error's data.
+            if ( ! options.returnSuppressedError ) {
+                return false;
+            }
+            const suppressed = parseJson( text );
+            // The error's data, when it has any (like the conflicts of a settings save).
+            const suppressedErrorData = suppressed.ok && suppressed.json && 'object' === typeof suppressed.json ? suppressed.json.data : undefined;
+            return undefined === suppressedErrorData ? { suppressedErrorCode } : { suppressedErrorCode, suppressedErrorData };
+        }
+
+        const parsed = parseJson( text );
+        const { code, serverMessage } = errorDetailsFromJson( parsed.json );
+        const loggedOut = -1 !== text.indexOf( 'rest_cookie_invalid_nonce' ) || isLoginRedirect( response );
+
+        return reportFailure( describeRequestFailure( {
+            ...request,
+            kind: loggedOut ? 'logged-out' : 'http',
+            response,
+            code,
+            serverMessage,
+            bodyText: text,
+            error,
+        } ), options );
+    });
+}
+
+function suppressedCode( text, options = {} ) {
     const suppressErrorCodes = Array.isArray( options.suppressErrorCodes ) ? options.suppressErrorCodes.filter((code) => !! code ) : [];
 
     if ( ! suppressErrorCodes.length ) {
-        return Promise.resolve( false );
+        return false;
     }
 
-    const codeRegexes = suppressErrorCodes.map((code) => {
+    const index = suppressErrorCodes.findIndex((code) => {
         const escapedCode = String( code ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-        return new RegExp( `"code"\\s*:\\s*"${escapedCode}"` );
+        return new RegExp( `"code"\\s*:\\s*"${escapedCode}"` ).test( text );
     });
-
-    return response.clone().text().then((text) => {
-        return codeRegexes.some((regex) => regex.test( text ) );
-    }).catch(() => false );
+    return -1 === index ? false : suppressErrorCodes[ index ];
 }
 
-async function showErrorMessage( endpoint, args, response ) {
+/**
+ * Report a failure once, unless the call is silent or was aborted, and resolve to false.
+ */
+function reportFailure( failure, options = {} ) {
+    if ( options.silent || ( options.signal && options.signal.aborted ) ) {
+        return false;
+    }
+
     // Log errors in console and try to get as much debug information as possible.
-    console.log(endpoint, args);
-    console.log(response);
+    console.log( 'WPRM API request failed:', failure );
 
-    let message = '';
-
-    // Specific text per status.
-    const status = parseInt( response.status );
-    let hint = false;
-
-    if ( 300 <= status && status <= 399 ) {
-        hint = 'A redirection is breaking the API endpoint. Are any redirections set up in the .htaccess file or using a plugin?';
-    } else if ( 401 === status || 403 === status ) {
-        hint = 'Something is blocking access. Are you or your webhost using a firewall like Cloudflare WAF or Sucuri? Try whitelisting your own IP address or this specific action.';
-    } else if ( 404 === status ) {
-        hint = 'The rest API endpoint could not be found. Are your permalinks set up correctly?';
-    } else if ( 500 <= status && status <= 599 ) {
-        hint = 'The server is throwing an error. It could be hitting a memory or execution limit. Check with your webhost what the exact error is in the logs.';
+    if ( ! handOver( failure, options.onFailure ) ) {
+        try {
+            showRequestFailure( failure );
+        } catch ( e ) {
+            console.error( e );
+        }
     }
+    return false;
+}
 
-    if ( hint ) {
-        message += `${hint}\r\n\r\n`;
+/**
+ * Give a failure to the caller's onFailure option, when it has one.
+ *
+ * @returns {boolean} Whether the caller took it. When onFailure throws, the shared notice shows it after all.
+ */
+function handOver( failure, onFailure ) {
+    if ( 'function' !== typeof onFailure ) {
+        return false;
     }
-
-    message += 'Press OK to contact support@bootstrapped.ventures for support (opens an email popup).';
-
-    // Response details.
-    const responseDetails = `${response.url} ${response.redirected ? '(redirected)' : ''}- ${response.status} - ${response.statusText}`;
-    message += `\r\n\r\n${responseDetails}`;
-
-    let showAlert = true;
-
     try {
-        await response.text().then(text => {
-            console.log(text);
-
-            if ( -1 !== text.indexOf( 'rest_cookie_invalid_nonce' ) ) {
-                // Got logged out.
-                alert( 'You got logged out or your session expired. Please try logging out of WordPress and back in again.' );
-                showAlert = false;
-            } else {
-                message += `\r\n\r\n${text}`;
-            }
-        })
-    } catch(e) {
-        console.log(e);
-        message += `\r\n\r\n${e}`;
+        onFailure( failure );
+        return true;
+    } catch ( e ) {
+        console.error( e );
+        return false;
     }
+}
 
-    if ( showAlert && confirm( message ) ) {
-        const email = 'support@bootstrapped.ventures';
-        const subject = 'WP Recipe Maker Error Message';
-        const body = `I received the error message below at ${ window.location.href }\r\n\r\n${ message }`;
-
-        window.open( `mailto:${ encodeURIComponent( email ) }?subject=${ encodeURIComponent( subject ) }&body=${ encodeURIComponent( body ) }` );
-    }
+function isAbortError( error ) {
+    return !! ( error && 'AbortError' === error.name );
 }

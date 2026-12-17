@@ -1,0 +1,35 @@
+// Custom fields: a field of one line or an image shares its row, three to a row where there
+// is room (docs/plans/20.0.0-recipe-modal.md, section 20, item 29) and fewer where there
+// isn't: beside a docked preview, on a tablet, on a phone. Longer text takes the full width.
+.wprm-admin-modal .wprm-recipe-custom-fields {
+    --wprm-custom-fields-gap: var(--wprm-modal-space-5, 24px);
+
+    display: grid;
+    // As many columns of at least 240px as fit, and never more than three.
+    grid-template-columns: repeat(auto-fill, minmax(max(240px, calc((100% - 2 * var(--wprm-custom-fields-gap)) / 3)), 1fr));
+    column-gap: var(--wprm-custom-fields-gap);
+
+    > .wprm-admin-modal-field-container-custom-textarea,
+    > .wprm-admin-modal-field-container-custom-classic {
+        grid-column: 1 / -1;
+    }
+
+    // A long text starts lower than the recipe's Notes: there can be several of them.
+    // Important for the same reason as in Notes (notes.scss).
+    .wprm-admin-modal-field-richtext.wprm-admin-modal-field-notes-editor {
+        min-height: 96px !important;
+    }
+
+    .wprm-admin-modal-field-notes-source {
+        min-height: 96px;
+    }
+
+    // Quiet links, as in the Recipe section: no underline until hovered.
+    .wprm-admin-modal-field-media-actions .button-link {
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}

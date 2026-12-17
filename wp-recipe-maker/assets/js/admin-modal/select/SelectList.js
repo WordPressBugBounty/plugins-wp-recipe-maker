@@ -3,8 +3,11 @@ import AsyncSelect from 'react-select/async';
 
 import { __wprm } from 'Shared/Translations';
 import AjaxWrapper from 'Shared/AjaxWrapper';
+import SelectMenuContext from '../fields/SelectMenuContext';
 
 export default class SelectList extends Component {
+    static contextType = SelectMenuContext;
+
     getExcludeIds() {
         const excludeIds = this.props.excludeIds ? this.props.excludeIds : [];
 
@@ -39,6 +42,7 @@ export default class SelectList extends Component {
 
         return (
             <AsyncSelect
+                aria-label={ this.props[ 'aria-label' ] }
                 placeholder={ __wprm( 'Select or start typing to search for a list' ) }
                 value={this.props.value}
                 onChange={this.props.onValueChange}
@@ -49,6 +53,7 @@ export default class SelectList extends Component {
                 noOptionsMessage={() => __wprm( 'No lists found' ) }
                 clearable={false}
                 menuPlacement={ this.props.hasOwnProperty( 'menuPlacement' ) ? this.props.menuPlacement : 'auto' }
+                { ...this.context }
             />
         );
     }

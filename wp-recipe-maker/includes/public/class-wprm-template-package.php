@@ -72,7 +72,7 @@ class WPRM_Template_Package {
 			if ( 'wprm-recipe-unit-conversion' === $tag || ( 'wprm-recipe-ingredients' === $tag && ! empty( $atts['unit_conversion'] ) && 'disabled' !== $atts['unit_conversion'] ) ) { $features[] = 'unit-conversion'; }
 			if ( 'wprm-recipe-custom-field' === $tag ) { $features[] = 'custom-fields'; }
 			if ( in_array( $tag, array( 'wprm-recipe-add-to-collection', 'wprm-recipe-add-to-shopping-list' ), true ) ) { $features[] = 'recipe-collections'; }
-			if ( ( 'wprm-recipe-nutrition' === $tag && 'calories' !== ( $atts['field'] ?? '' ) ) || 'wprm-nutrition-label' === $tag || in_array( $atts['style'] ?? '', array( 'checkbox', 'advanced' ), true ) || in_array( $atts['adjustable'] ?? '', array( 'tooltip', 'text', 'text-buttons', '1' ), true ) ) { $features[] = 'premium'; }
+			if ( ( 'wprm-recipe-nutrition' === $tag && 'calories' !== ( $atts['field'] ?? '' ) ) || 'wprm-nutrition-label' === $tag || in_array( $atts['style'] ?? '', array( 'checkbox', 'advanced' ), true ) || in_array( $atts['adjustable'] ?? '', array( 'tooltip', 'text', 'text-buttons', 'editor', '1' ), true ) ) { $features[] = 'premium'; }
 		}
 		$features = array_values( array_unique( $features ) ); sort( $features );
 		return $features;
@@ -82,8 +82,9 @@ class WPRM_Template_Package {
 		$native = array(
 			'name' => $template['name'], 'slug' => $template['slug'], 'type' => $template['type'],
 			'premium' => (bool) $template['premium'], 'html' => trim( $template['html'] ),
-			'css' => trim( WPRM_Template_Manager::get_template_css( $template, false ) ),
-			'fonts' => isset( $template['fonts'] ) ? array_values( $template['fonts'] ) : array(),
+			'css' => trim( WPRM_Template_Manager::get_template_css( $template, false, false ) ),
+			// The fonts this site loads for the template, also for built-in templates.
+			'fonts' => WPRM_Template_Fonts::get_template_fonts( $template ),
 		);
 		return array(
 			'format_version' => 1, 'algorithm' => self::ALGORITHM,

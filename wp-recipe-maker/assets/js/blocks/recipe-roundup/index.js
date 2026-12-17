@@ -1,20 +1,20 @@
+import Placeholder from '../shared/Placeholder';
+import { EditToolbar } from '../shared/EditControls';
+import Sidebar from './Sidebar';
+import '../../../css/blocks/recipe.scss';
+
 const { __ } = wp.i18n;
 const { registerBlockType } = wp.blocks;
 const {
     Button,
-    ToolbarGroup,
-    ToolbarButton,
 } = wp.components;
 const { Fragment } = wp.element;
 
 // Backwards compatibility.
-let BlockControls;
 let useBlockProps;
 if ( wp.hasOwnProperty( 'blockEditor' ) ) {
-	BlockControls = wp.blockEditor.BlockControls;
 	useBlockProps = wp.blockEditor.useBlockProps;
 } else {
-	BlockControls = wp.editor.BlockControls;
 	useBlockProps = wp.blockEditor ? wp.blockEditor.useBlockProps : ( () => ( { className: '' } ) );
 }
 
@@ -24,10 +24,6 @@ if ( wp.hasOwnProperty( 'serverSideRender' ) ) {
 } else {
     ServerSideRender = wp.components.ServerSideRender;
 }
-
-import Sidebar from './Sidebar';
-
-import '../../../css/blocks/recipe.scss';
 
 const cleanUpShortcodeAttribute = (value) => {
     value = value.replace(/"/gm, '%22');
@@ -135,7 +131,7 @@ registerBlockType( 'wp-recipe-maker/recipe-roundup-item', {
         ]
     },
     edit: (props) => {
-        const { attributes, setAttributes, isSelected } = props;
+        const { attributes, setAttributes } = props;
         const blockProps = useBlockProps();
 
         const modalCallback = ( fields ) => {
@@ -171,35 +167,24 @@ registerBlockType( 'wp-recipe-maker/recipe-roundup-item', {
                         {...props}
                         onEdit={ openRoundupEditor }
                     />
-                    <BlockControls>
-                        <ToolbarGroup>
-                            <ToolbarButton
-                                icon="edit"
-                                label={ __( 'Edit Roundup Item', 'wp-recipe-maker' ) }
-                                onClick={ openRoundupEditor }
-                            />
-                        </ToolbarGroup>
-                    </BlockControls>
+                    <EditToolbar label={ __( 'Edit roundup item', 'wp-recipe-maker' ) } onEdit={ openRoundupEditor } />
                     <ServerSideRender
                         block="wp-recipe-maker/recipe-roundup-item"
                         attributes={ attributes }
                     />
                 </Fragment>
                 :
-                <Fragment>
-                    <h2>WPRM { __( 'Recipe Roundup Item', 'wp-recipe-maker' ) }</h2>
+                <Placeholder
+                    title={ __( 'WPRM Roundup item', 'wp-recipe-maker' ) }
+                    description={ __( 'Feature one recipe from this site or another website.', 'wp-recipe-maker' ) }
+                >
                     <Button
                         variant="primary"
-                        onClick={ () => {
-                            WPRM_Modal.open( 'roundup', {
-                                insertCallback: ( fields ) => {
-                                    modalCallback( fields );
-                                },
-                            } );
-                        }}>
-                        { __( 'Select Recipe', 'wp-recipe-maker' ) }
+                        onClick={ () => WPRM_Modal.open( 'roundup', { insertCallback: modalCallback } ) }
+                    >
+                        { __( 'Select recipe', 'wp-recipe-maker' ) }
                     </Button>
-                </Fragment>
+                </Placeholder>
             }</div>
         )
     },

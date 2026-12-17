@@ -16,6 +16,7 @@ const SettingDropdownMultiselect = (props) => {
     return (
         <Select
             className="wprm-setting-input"
+            classNamePrefix="wprm-sp-rs"
             value={selectOptions.filter(({value}) => props.value.includes(value))}
             isMulti
             onChange={(options) => {

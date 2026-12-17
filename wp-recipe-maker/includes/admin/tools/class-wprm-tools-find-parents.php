@@ -80,6 +80,15 @@ class WPRM_Tools_Find_Parents {
 	public static function ajax_finding_parents() {
 		if ( check_ajax_referer( 'wprm', 'security', false ) ) {
 			if ( current_user_can( WPRM_Settings::get( 'features_tools_access' ) ) ) {
+				// Settings handles the save. Stop if the effective value changed between batches.
+				$locked = WPRM_Settings::get( 'parent_post_autolock' ) ? '1' : '0';
+				if ( isset( $_POST['parent_post_autolock'] ) && $locked !== $_POST['parent_post_autolock'] ) {
+					wp_send_json_error( array(
+						'message' => __( 'The parent locking setting has changed. Reload this page to review it before starting a new scan.', 'wp-recipe-maker' ),
+						'restart' => true,
+					) );
+				}
+
 				$posts = isset( $_POST['posts'] ) ? json_decode( wp_unslash( $_POST['posts'] ) ) : array(); // Input var okay.
 
 				$posts_left = array();
@@ -135,6 +144,12 @@ class WPRM_Tools_Find_Parents {
 			$content = WPRM_Shortcode::replace_imported_shortcodes( $post->post_content );
 
 			if ( $content !== $post->post_content ) {
+				// The post IDs come from the request, only save a post the current user may edit.
+				if ( ! current_user_can( 'edit_post', $post_id ) ) {
+					$entries[] = self::conversion_warning( $post_id, 'skipped_forbidden', __( 'The current user cannot edit this post, so its imported recipe embeds were not converted.', 'wp-recipe-maker' ) );
+					continue;
+				}
+
 				$update_content = array(
 					'ID' => $post_id,
 					'post_content' => wp_slash( $content ),
@@ -153,6 +168,7 @@ class WPRM_Tools_Find_Parents {
 				}
 			} else {
 				$recipe_ids = WPRM_Recipe_Manager::get_recipe_ids_from_post( $post_id );
+				$relinked_recipe_ids = array();
 
 				foreach ( $recipe_ids as $recipe_id ) {
 					$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
@@ -162,6 +178,7 @@ class WPRM_Tools_Find_Parents {
 						// Respect locked parents and don't let a less visible post take over.
 						if ( $current_parent_post_id !== $post_id && $post_id !== $recipe_id && WPRM_Recipe_Saver::post_can_sync_recipe( $recipe_id, $post ) ) {
 							update_post_meta( $recipe_id, 'wprm_parent_post_id', $post_id );
+							$relinked_recipe_ids[] = $recipe_id;
 						}
 					}
 				}
@@ -189,9 +206,13 @@ class WPRM_Tools_Find_Parents {
 					foreach ( $ids as $id ) {
 						if ( ! in_array( $id, $recipe_ids ) ) {
 							delete_post_meta( $id, 'wprm_parent_post_id' );
+							$relinked_recipe_ids[] = $id;
 						}
 					}
 				}
+
+				// The stored SEO result names the parent post, it changed for these recipes.
+				WPRM_Seo_Checker::update_seo_for_recipes( $relinked_recipe_ids );
 			}
 		}
 
@@ -224,9 +245,10 @@ class WPRM_Tools_Find_Parents {
 			$details .= ' ' . __( 'Tasty Pins is active. A known Tasty Pins issue may be preventing the conversion. Try temporarily deactivating Tasty Pins on staging, then rerun Find Parent Posts.', 'wp-recipe-maker' );
 		}
 
+		// The post IDs come from the request, only name a post the current user may read.
 		return array(
 			'post_id' => intval( $post_id ),
-			'post' => get_the_title( $post_id ),
+			'post' => WPRM_Recipe_Manager::current_user_can_read_post( $post_id ) ? get_the_title( $post_id ) : '',
 			'result' => $result,
 			'details' => $details,
 		);

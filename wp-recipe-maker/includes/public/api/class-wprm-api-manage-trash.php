@@ -196,7 +196,7 @@ class WPRM_Api_Manage_Trash {
 
 		$date_search = $wp_query->get( 'wprm_search_date' );
 		if ( $date_search ) {
-			$where .= ' AND DATE_FORMAT(' . $wpdb->posts . '.post_date, \'%Y-%m-%d %T\') LIKE \'%' . esc_sql( $wpdb->esc_like( $date_search ) ) . '%\'';
+			$where .= ' AND ' . WPRM_Manage_Date_Filter::where( $wpdb->posts . '.post_date', $date_search );
 		}
 
 		$title_search = $wp_query->get( 'wprm_search_title' );
@@ -229,7 +229,9 @@ class WPRM_Api_Manage_Trash {
 					case 'delete':
 						$post = get_post( $id );
 
-						if ( $post && WPRM_POST_TYPE === $post->post_type && current_user_can( 'delete_post', $id ) ) {
+						// Only what is still in the trash: a recipe that was restored in the meantime
+						// (another tab, another user) stays.
+						if ( $post && WPRM_POST_TYPE === $post->post_type && 'trash' === $post->post_status && current_user_can( 'delete_post', $id ) ) {
 							wp_delete_post( $id, true );
 						}
 						break;

@@ -267,7 +267,8 @@ class WPRM_Tools_Templates_Transfer {
 		$html = array_key_exists( 'html', $template ) ? $template['html'] : null;
 		$css  = array_key_exists( 'css', $template ) ? $template['css'] : null;
 
-		if ( ! is_string( $html ) || '' === trim( $html ) || ! is_string( $css ) ) {
+		// A blank template (no HTML yet) is a template too: Tools exports it, so Tools imports it.
+		if ( ! is_string( $html ) || ! is_string( $css ) ) {
 			return new WP_Error( 'invalid_template_content', __( 'Missing template HTML or CSS.', 'wp-recipe-maker' ) );
 		}
 

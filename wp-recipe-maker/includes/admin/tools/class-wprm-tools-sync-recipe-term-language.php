@@ -193,8 +193,8 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 		$post_id = intval( $post_id );
 		$entry = array(
 			'post_id' => $post_id,
-			'title' => get_the_title( $post_id ),
-			'recipe' => '',
+			'title' => '',
+			'recipe' => '#' . $post_id,
 			'language' => false,
 			'language_source' => 'missing',
 			'source' => __( 'Missing', 'wp-recipe-maker' ),
@@ -203,16 +203,28 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 			'changed_taxonomies' => array(),
 		);
 
-		$entry['recipe'] = $entry['title'] ? $entry['title'] . ' (#' . $post_id . ')' : '#' . $post_id;
-
-		if ( ! $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
+		// The IDs come from the request, only name a recipe the current user may read.
+		if ( 0 >= $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
 			$entry['status'] = __( 'Skipped: invalid recipe', 'wp-recipe-maker' );
 			$entry['details'] = __( 'Recipe could not be loaded.', 'wp-recipe-maker' );
 			return $entry;
 		}
 
+		if ( WPRM_Recipe_Manager::current_user_can_read_post( $post_id ) ) {
+			$entry['title'] = get_the_title( $post_id );
+			$entry['recipe'] = $entry['title'] ? $entry['title'] . ' (#' . $post_id . ')' : '#' . $post_id;
+		}
+
+		// Like Sync Parent Status, only change a recipe the current user may edit.
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			$entry['status'] = __( 'Skipped: insufficient permissions', 'wp-recipe-maker' );
+			$entry['details'] = __( 'The current user cannot edit this recipe.', 'wp-recipe-maker' );
+			return $entry;
+		}
+
 		$language = WPRM_Compatibility::get_language_for( $post_id );
 		$language_source = 'recipe';
+		$language_readable = true;
 
 		if ( ! $language ) {
 			$parent_post_id = get_post_meta( $post_id, 'wprm_parent_post_id', true );
@@ -222,10 +234,12 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 				$language = WPRM_Compatibility::get_language_for( $parent_post_id );
 				$language_source = $language ? 'parent' : 'missing';
 				$entry['parent_post_id'] = $parent_post_id;
+				// The language of the parent post is only reported to who may read that post, the terms still get synced.
+				$language_readable = WPRM_Recipe_Manager::current_user_can_read_post( $parent_post_id );
 			}
 		}
 
-		$entry['language'] = $language;
+		$entry['language'] = $language_readable ? $language : false;
 		$entry['language_source'] = $language_source;
 		$entry['source'] = self::get_language_source_label( $language_source );
 
@@ -254,7 +268,7 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 
 		$entry['changed_taxonomies'] = $changed_taxonomies;
 		$entry['status'] = count( $changed_taxonomies ) > 0 ? __( 'Updated', 'wp-recipe-maker' ) : __( 'No changes', 'wp-recipe-maker' );
-		$entry['details'] = count( $changed_taxonomies ) > 0 ? self::format_changed_taxonomies_details( $changed_taxonomies ) : self::format_no_changes_details( $before, $language );
+		$entry['details'] = count( $changed_taxonomies ) > 0 ? self::format_changed_taxonomies_details( $changed_taxonomies ) : self::format_no_changes_details( $before, $language_readable ? $language : false );
 
 		return $entry;
 	}
@@ -338,7 +352,7 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 	 *
 	 * @since	10.8.1
 	 * @param	array  $term_ids_per_taxonomy Stored term IDs per taxonomy.
-	 * @param	string $language              Recipe language.
+	 * @param	string|false $language        Recipe language, false to leave it out of the text.
 	 */
 	private static function format_no_changes_details( $term_ids_per_taxonomy, $language ) {
 		if ( ! is_array( $term_ids_per_taxonomy ) || empty( $term_ids_per_taxonomy ) ) {
@@ -356,6 +370,10 @@ class WPRM_Tools_Sync_Recipe_Term_Language {
 
 		if ( ! $has_terms ) {
 			return __( 'No synced recipe taxonomy terms assigned.', 'wp-recipe-maker' );
+		}
+
+		if ( ! $language ) {
+			return __( 'Stored recipe taxonomy relationships already matched the language.', 'wp-recipe-maker' );
 		}
 
 		return sprintf(

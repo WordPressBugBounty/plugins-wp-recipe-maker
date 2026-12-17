@@ -208,7 +208,8 @@ class Hashids implements HashGenerator {
 			$ret .= $last = $this->_hash($number, $alphabet);
 			
 			if ($i + 1 < $numbers_size) {
-				$number %= (ord($last) + $i);
+				// Customized: ord() on more than one byte is deprecated since PHP 8.5. Same result, it only ever used the first byte.
+				$number %= (ord($last[0]) + $i);
 				$seps_index = $number % strlen($this->_seps);
 				$ret .= $this->_seps[$seps_index];
 			}

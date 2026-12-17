@@ -8,17 +8,13 @@
  * @package    WP_Recipe_Maker
  * @subpackage WP_Recipe_Maker/templates/admin/menu/tools
  */
-?>
 
-<div class="wrap wprm-tools">
-	<h2><?php esc_html_e( 'Finding Ingredient Units', 'wp-recipe-maker' ); ?></h2>
-	<?php
-	// translators: %d: number of recipes left to search through.
-	printf( esc_html( _n( 'Searching %d recipe', 'Searching %d recipes', count( $posts ), 'wp-recipe-maker' ) ), count( $posts ) );
-	?>.
-	<?php
-	$progress_bar_type = 'tools';
-	include WPRM_DIR . 'templates/admin/progress-bar.php';
-	?>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wprm_manage#ingredientUnit' ) ); ?>" id="wprm-tools-finished"><?php esc_html_e( 'Finished succesfully. Click here to continue.', 'wp-recipe-maker' ); ?></a>
-</div>
+$tool_title = __( 'Find ingredient units', 'wp-recipe-maker' );
+$tool_description = __( 'Resave recipe ingredients to update the ingredient units in Manage.', 'wp-recipe-maker' );
+$total = count( $posts );
+// translators: %d: number of items in this run.
+$scope = sprintf( _n( '%d recipe', '%d recipes', $total, 'wp-recipe-maker' ), $total );
+$start_label = __( 'Find ingredient units', 'wp-recipe-maker' );
+$next_page = 'wprm_manage#ingredientUnit';
+$next_label = __( 'View ingredient units', 'wp-recipe-maker' );
+include __DIR__ . '/task.php';

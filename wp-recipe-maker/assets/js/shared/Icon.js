@@ -1,8 +1,9 @@
-import React from 'react';
-import SVG from 'react-inlinesvg';
+import React, { createContext, useContext } from 'react';
 
 import '../../css/admin/shared/icon.scss';
+import { offerToLearnMore } from './LearnMore';
 import Tooltip from './Tooltip';
+import { __wprm } from './Translations';
 
 import IconAdjustable from '../../icons/admin/adjustable.svg';
 import IconBold from '../../icons/admin/bold.svg';
@@ -16,7 +17,6 @@ import IconCheckmark from '../../icons/admin/checkmark.svg';
 import IconDuplicate from '../../icons/admin/duplicate.svg';
 import IconDrag from '../../icons/admin/drag.svg';
 import IconSplit from '../../icons/admin/split.svg';
-import IconSplitThick from '../../icons/admin/split-thick.svg';
 import IconEaflLink from '../../icons/admin/eafl-link.svg';
 import IconEaflUnlink from '../../icons/admin/eafl-unlink.svg';
 import IconEye from '../../icons/admin/eye.svg';
@@ -29,11 +29,14 @@ import IconHeading6 from '../../icons/admin/heading-6.svg';
 import IconInfo from '../../icons/admin/info.svg';
 import IconItalic from '../../icons/admin/italic.svg';
 import IconLink from '../../icons/admin/link.svg';
+import IconListBulleted from '../../icons/admin/list-bulleted.svg';
+import IconListNumbered from '../../icons/admin/list-numbered.svg';
 import IconLock from '../../icons/admin/lock.svg';
 import IconMerge from '../../icons/admin/merge.svg';
 import IconMovie from '../../icons/admin/movie.svg';
 import IconPencil from '../../icons/admin/pencil.svg';
 import IconPhoto from '../../icons/admin/photo.svg';
+import IconPinterest from '../../icons/admin/pinterest.svg';
 import IconPanSize from '../../icons/admin/pan-size.svg';
 import IconPlus from '../../icons/admin/plus.svg';
 import IconPlusText from '../../icons/admin/plus-text.svg';
@@ -69,7 +72,6 @@ const icons = {
     duplicate: IconDuplicate,
     drag: IconDrag,
     split: IconSplit,
-    'split-thick': IconSplitThick,
     'eafl-link': IconEaflLink,
     'eafl-unlink': IconEaflUnlink,
     eye: IconEye,
@@ -82,11 +84,14 @@ const icons = {
     info: IconInfo,
     italic: IconItalic,
     link: IconLink,
+    'list-bulleted': IconListBulleted,
+    'list-numbered': IconListNumbered,
     lock: IconLock,
     merge: IconMerge,
     movie: IconMovie,
     pencil: IconPencil,
     photo: IconPhoto,
+    pinterest: IconPinterest,
     'pan-size': IconPanSize,
     plus: IconPlus,
     'plus-text': IconPlusText,
@@ -110,15 +115,83 @@ const icons = {
     warning: IconWarning,
 };
 
+// The icons are bundled as inline data URIs (webpack's asset/inline), so their markup is known
+// when the icon first renders. Rendering it straight away, instead of through react-inlinesvg,
+// which fills the SVG in over a few renders after mounting, keeps an icon from showing up empty
+// for a frame: a toolbar that appears would otherwise flicker as its buttons grow to their size.
+const markup = {};
+const getMarkup = ( type, color ) => {
+    const key = `${ type }|${ color || '' }`;
+
+    if ( ! markup.hasOwnProperty( key ) ) {
+        const dataUri = /^data:image\/svg[^,]*?(;base64)?,(.*)/.exec( icons[ type ] );
+        let svg = '';
+
+        if ( dataUri ) {
+            svg = dataUri[1] ? window.atob( dataUri[2] ) : decodeURIComponent( dataUri[2] );
+        }
+
+        if ( color ) {
+            svg = svg.replaceAll( '#111111', color );
+        }
+
+        markup[ key ] = svg;
+    }
+
+    return markup[ key ];
+};
+
+// Tooltips may hold markup, an accessible name is plain text. DOMParser's document is inert,
+// so nothing in the text loads or runs.
+const stripTags = ( text ) => {
+    if ( ! text || 'string' !== typeof text ) {
+        return '';
+    }
+    const doc = new DOMParser().parseFromString( text.replace( /<br\s*\/?>/gi, ' ' ), 'text/html' );
+    return ( doc.body.textContent || '' ).replace( /\s+/g, ' ' ).trim();
+};
+
+// A span in a line of text ignored its vertical margins, a button doesn't: an icon button that
+// lays out inline drops them, so rows keep their height. In a flex row both took the margins.
+const markInline = ( node ) => {
+    if ( node ) {
+        node.classList.toggle( 'wprm-admin-icon-button-inline', 'inline' === window.getComputedStyle( node ).display );
+    }
+};
+
+/**
+ * Other drawings for some icons within part of the page: { type: { render: () => element,
+ * className } }. The Manage page draws the pencil of its tables' cells with its own edit icon this
+ * way (admin-manage/table/IconStyle.js), so the cells of every table, also those of the Premium
+ * plugin, match its other controls. What the icon does, its label and tooltip stay the same.
+ *
+ * Each plugin compiles this file into its own scripts, while React is shared: one context for
+ * both, kept on the window, so the Premium plugin's cells see what the Free plugin's table says.
+ */
+export const IconOverrides = ( () => {
+    if ( 'undefined' === typeof window ) {
+        return createContext( null );
+    }
+    if ( ! window.WPRMAdminIconOverrides ) {
+        window.WPRMAdminIconOverrides = createContext( null );
+    }
+    return window.WPRMAdminIconOverrides;
+} )();
+
 const Icon = (props) => {
+    const overrides = useContext( IconOverrides );
     let icon = icons.hasOwnProperty(props.type) ? icons[props.type] : false;
 
     if ( !icon ) {
         return null;
     }
 
+    const override = overrides && overrides.hasOwnProperty( props.type ) ? overrides[ props.type ] : null;
     let tooltip = props.title;
     let className = props.className ? `wprm-admin-icon ${props.className}` : 'wprm-admin-icon';
+    if ( override && override.className ) {
+        className += ` ${ override.className }`;
+    }
 
     const hidden = props.hasOwnProperty( 'hidden' ) ? props.hidden : false;
     let iconDisabled = false;
@@ -148,31 +221,53 @@ const Icon = (props) => {
 
     // Optional custom color.
     let customColor = false;
-    if ( props.hasOwnProperty( 'color' ) && '#111111' !== props.color ) {
-        customColor = props.color;  
+    if ( props.hasOwnProperty( 'color' ) && '#111111' !== props.color && /^(#[0-9a-f]{3,8}|currentColor)$/i.test( props.color ) ) {
+        customColor = props.color;
+    }
+
+    // Focusable help icons show their tooltip on keyboard focus and tap, not only on hover.
+    const focusableProps = props.focusable && tooltip ? {
+        tabIndex: 0,
+        role: 'img',
+        'aria-label': props.focusableLabel || __wprm( 'Help' ),
+    } : {};
+
+    // The icon's markup, or the drawing that replaces it here.
+    const drawing = override ? { children: override.render() } : { dangerouslySetInnerHTML: { __html: getMarkup( props.type, customColor ) } };
+
+    const onClick = hidden ? false : iconDisabled ? () => offerToLearnMore() : props.onClick;
+
+    // An icon that does something is a real button, so keyboards reach it and screen readers name it.
+    // Its name is the label, which should say what it acts on ("Change Product: flour"), or else the tooltip.
+    if ( 'function' === typeof onClick ) {
+        let label = props.label || stripTags( props.title ) || props.type;
+        if ( iconDisabled ) {
+            label = `${ label } (${ stripTags( tooltip.split( '<br/>' ).pop() ) })`;
+        }
+
+        return (
+            <Tooltip content={ tooltip }>
+                <button
+                    type="button"
+                    // A new function each render, so the mark is set again after React rewrites the class.
+                    ref={ ( node ) => markInline( node ) }
+                    className={ `${ className } wprm-admin-icon-button` }
+                    aria-label={ label }
+                    aria-pressed={ props.hasOwnProperty( 'pressed' ) ? !! props.pressed : undefined }
+                    onClick={ onClick }
+                    { ...drawing }
+                />
+            </Tooltip>
+        );
     }
 
     return (
         <Tooltip content={ tooltip }>
             <span
                 className={ className }
-                onClick={ hidden ? () => {} : iconDisabled ? () => {
-                    if ( confirm( 'Want to learn more about the version required for this feature?' ) ) {
-                        window.open( 'https://bootstrapped.ventures/wp-recipe-maker/get-the-plugin/', '_blank' );
-                    }
-                } : props.onClick }
-            >
-                <SVG
-                    src={ icon }
-                    preProcessor={(code) => {
-                        if ( customColor && ( '#' === customColor.charAt(0) || 'currentColor' === customColor ) ) {
-                            code = code.replaceAll('#111111', customColor );
-                        }
-
-                        return code;
-                    }}
-                />
-            </span>
+                { ...focusableProps }
+                { ...drawing }
+            />
         </Tooltip>
     );
 }

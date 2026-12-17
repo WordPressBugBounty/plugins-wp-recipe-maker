@@ -26,8 +26,11 @@ class WPRM_Comment_Moderation {
 	 */
 	public static function init() {
 		add_filter( 'admin_comment_types_dropdown', array( __CLASS__, 'comment_types_dropdown' ) );
-		add_filter( 'pre_get_comments', array( __CLASS__, 'comments_query' ) );
-		add_filter( 'manage_comments_custom_column', array( __CLASS__, 'comments_list_column' ), 5, 2 );
+		add_action( 'pre_get_comments', array( __CLASS__, 'comments_query' ) );
+		add_filter( 'comments_clauses', array( __CLASS__, 'filter_comment_text' ), 10, 2 );
+		add_action( 'manage_comments_custom_column', array( __CLASS__, 'comments_list_column' ), 15, 2 );
+		add_filter( 'comment_status_links', array( __CLASS__, 'flagged_view' ) );
+		add_action( 'wp_ajax_wprm_moderate_comment', array( __CLASS__, 'ajax_moderate_comment' ) );
 
 		add_action( 'add_meta_boxes_comment', array( __CLASS__, 'add_meta_box' ) );
 
@@ -40,7 +43,7 @@ class WPRM_Comment_Moderation {
 	 * @since	9.6.0
 	 */
 	public static function add_meta_box() {
-		add_meta_box( 'wprm-comment-moderation', __( 'WP Recipe Maker Moderation Tools', 'wp-recipe-maker' ), array( __CLASS__, 'meta_box' ), 'comment', 'normal', 'core' );
+		add_meta_box( 'wprm-comment-moderation', __( 'WP Recipe Maker moderation', 'wp-recipe-maker' ), array( __CLASS__, 'meta_box' ), 'comment', 'normal', 'core' );
 	}
 
 	/**
@@ -61,10 +64,27 @@ class WPRM_Comment_Moderation {
 	 * @param	array $types Current comment types.
 	 */
 	public static function comment_types_dropdown( $types ) {
-		$types['wprm_flagged'] = __( 'Flagged Comments', 'wp-recipe-maker' );
-		$types['wprm_with_comment_text'] = __( 'Comments with Text', 'wp-recipe-maker' );
-		$types['wprm_rating_with_comment_text'] = __( 'Comment Ratings with Text', 'wp-recipe-maker' );
-		$types['wprm_rating_no_comment_text'] = __( 'Comment Ratings without Text', 'wp-recipe-maker' );
+		global $comment_status;
+
+		// Core checks each option with a count that omits the current status. Limit
+		// this adjustment to those checks, before our type filters run at priority 10.
+		if ( in_array( $comment_status, array( 'spam', 'trash' ), true ) ) {
+			$use_status = static function( $query ) use ( $comment_status ) {
+				$vars = $query->query_vars;
+				if ( $vars['count'] && 'all' === $vars['status'] && is_string( $vars['type'] ) && 0 === strpos( $vars['type'], 'wprm_' ) ) {
+					$query->query_vars['status'] = $comment_status;
+				}
+			};
+			add_action( 'pre_get_comments', $use_status, 9 );
+			add_action( 'restrict_manage_comments', static function() use ( $use_status ) {
+				remove_action( 'pre_get_comments', $use_status, 9 );
+			}, 0 );
+		}
+
+		$types['wprm_flagged'] = __( 'Flagged comments', 'wp-recipe-maker' );
+		$types['wprm_with_comment_text'] = __( 'Comments with text', 'wp-recipe-maker' );
+		$types['wprm_rating_with_comment_text'] = __( 'Comment ratings with text', 'wp-recipe-maker' );
+		$types['wprm_rating_no_comment_text'] = __( 'Comment ratings without text', 'wp-recipe-maker' );
 
 		return $types;
 	}
@@ -75,107 +95,181 @@ class WPRM_Comment_Moderation {
 	 * @since	9.5.0
 	 */
 	public static function comments_query( $wp_comment_query ) {
-		if ( isset( $wp_comment_query->query_vars['type'] ) && 'wprm_flagged' === $wp_comment_query->query_vars['type'] ) {
-			$wp_comment_query->query_vars['type'] = 'comment';
-
-			// When looking for a count, don't add the meta query. This makes sure the "Flagged Comments" option shows up in the dropdown.
-			if ( ! isset( $wp_comment_query->query_vars['count'] ) || false === $wp_comment_query->query_vars['count'] ) {
-				$wp_comment_query->query_vars['meta_query'] = array(
-					array(
-						'key' => 'wprm_comment_moderation_flag',
-						'value' => '1',
-					),
-				);
-			}
+		$type = $wp_comment_query->query_vars['type'] ?? '';
+		if ( ! in_array( $type, array( 'wprm_flagged', 'wprm_with_comment_text', 'wprm_rating_with_comment_text', 'wprm_rating_no_comment_text' ), true ) ) {
+			return $wp_comment_query;
 		}
 
-		if ( isset( $wp_comment_query->query_vars['type'] ) && 'wprm_rating_with_comment_text' === $wp_comment_query->query_vars['type'] ) {
-			$wp_comment_query->query_vars['type'] = 'comment';
-
-			// When looking for a count, don't add the query conditions. This makes sure the option shows up in the dropdown.
-			if ( ! isset( $wp_comment_query->query_vars['count'] ) || false === $wp_comment_query->query_vars['count'] ) {
-				// Find comments with empty content but with a WPRM rating
-				add_filter( 'comments_clauses', function( $clauses ) {
-					global $wpdb;
-					
-					// Join with comment meta table to find comments with ratings
-					$clauses['join'] .= " INNER JOIN $wpdb->commentmeta AS cm ON $wpdb->comments.comment_ID = cm.comment_id AND cm.meta_key = 'wprm-comment-rating'";
-					
-					// Only get comments with empty content
-					$clauses['where'] .= " AND $wpdb->comments.comment_content != '' AND $wpdb->comments.comment_content != ' ' AND $wpdb->comments.comment_content IS NOT NULL";
-
-					// Only get comments with ratings not equal to 0
-					$clauses['where'] .= " AND cm.meta_value != '0'";
-					
-					return $clauses;
-				} );
-			}
+		$wp_comment_query->query_vars['type'] = 'comment';
+		if ( 'wprm_flagged' !== $type ) {
+			// WordPress uses standard query variables for the cache key, before comments_clauses runs.
+			$wp_comment_query->query_vars['cache_domain'] .= '_' . $type;
+			$wp_comment_query->query_vars['wprm_comment_filter'] = $type;
 		}
 
-		if ( isset( $wp_comment_query->query_vars['type'] ) && 'wprm_rating_no_comment_text' === $wp_comment_query->query_vars['type'] ) {
-			$wp_comment_query->query_vars['type'] = 'comment';
-
-			// When looking for a count, don't add the query conditions. This makes sure the option shows up in the dropdown.
-			if ( ! isset( $wp_comment_query->query_vars['count'] ) || false === $wp_comment_query->query_vars['count'] ) {
-				// Find comments with empty content but with a WPRM rating
-				add_filter( 'comments_clauses', function( $clauses ) {
-					global $wpdb;
-					
-					// Join with comment meta table to find comments with ratings
-					$clauses['join'] .= " INNER JOIN $wpdb->commentmeta AS cm ON $wpdb->comments.comment_ID = cm.comment_id AND cm.meta_key = 'wprm-comment-rating'";
-					
-					// Only get comments with empty content
-					$clauses['where'] .= " AND ($wpdb->comments.comment_content = '' OR $wpdb->comments.comment_content = ' ' OR $wpdb->comments.comment_content IS NULL)";
-
-					// Only get comments with ratings not equal to 0
-					$clauses['where'] .= " AND cm.meta_value != '0'";
-					
-					return $clauses;
-				} );
-			}
-		}
-		
-		if ( isset( $wp_comment_query->query_vars['type'] ) && 'wprm_with_comment_text' === $wp_comment_query->query_vars['type'] ) {
-			$wp_comment_query->query_vars['type'] = 'comment';
-
-			// When looking for a count, don't add the query conditions. This makes sure the option shows up in the dropdown.
-			if ( ! isset( $wp_comment_query->query_vars['count'] ) || false === $wp_comment_query->query_vars['count'] ) {
-				// Find comments that have text content
-				add_filter( 'comments_clauses', function( $clauses ) {
-					global $wpdb;
-					
-					// Only get comments with non-empty content (more than whitespace)
-					$clauses['where'] .= " AND $wpdb->comments.comment_content != '' AND $wpdb->comments.comment_content != ' ' AND $wpdb->comments.comment_content IS NOT NULL";
-					
-					return $clauses;
-				} );
-			}
+		// Apply the same constraints to rows and counts, preserving any other metadata filters.
+		if ( 'wprm_with_comment_text' !== $type ) {
+			$condition = 'wprm_flagged' === $type
+				? array( 'key' => 'wprm_comment_moderation_flag', 'value' => '1' )
+				: array( 'key' => 'wprm-comment-rating', 'value' => '0', 'compare' => '!=' );
+			$existing = $wp_comment_query->query_vars['meta_query'];
+			$wp_comment_query->query_vars['meta_query'] = $existing ? array( $existing, $condition ) : array( $condition );
 		}
 
 		return $wp_comment_query;
 	}
 
 	/**
-	 * Add a rating column to the admin comments list.
+	 * Limit text filters to the requested query, leaving the Flagged count and other views alone.
 	 *
-	 * @since	9.6.0
-	 * @param	array $column Current column.
-	 * @param	array $comment_id Current comment ID.
+	 * @since 20.0.0
+	 * @param array            $clauses Comment query clauses.
+	 * @param WP_Comment_Query $query   Current comment query.
 	 */
-	public static function comments_list_column( $column, $comment_id ) {
-		if ( 'wprm_rating' === $column ) {
-			$flag = get_comment_meta( $comment_id, 'wprm_comment_moderation_flag', true );
-			
-			$class = $flag ? 'wprm-comment-moderation-flagged' : 'wprm-comment-moderation-unflagged';
-			$icon = $flag ? 'flag' : 'unflag';
-			$alt = $flag ? __( 'Comment Flagged', 'wp-recipe-maker' ) : __( 'Comment Not Flagged', 'wp-recipe-maker' );
-
-			echo '<span class="wprm-comment-moderation-flag ' . esc_attr( $class ) .'">';
-			echo '<img src="' . WPRM_URL . 'assets/icons/comment-moderation/' . esc_attr( $icon ) . '.svg" alt="' . esc_attr( $alt ).  '" title="' . esc_attr( $alt ) . '" />';
-			echo '</span>';
+	public static function filter_comment_text( $clauses, $query ) {
+		if ( ! empty( $query->query_vars['wprm_comment_filter'] ) ) {
+			global $wpdb;
+			$content = "$wpdb->comments.comment_content";
+			if ( 'wprm_rating_no_comment_text' === $query->query_vars['wprm_comment_filter'] ) {
+				$clauses['where'] .= " AND ($content = '' OR $content = ' ' OR $content IS NULL)";
+			} else {
+				$clauses['where'] .= " AND $content != '' AND $content != ' ' AND $content IS NOT NULL";
+			}
 		}
 
-		return $column;
+		return $clauses;
+	}
+
+	/**
+	 * Count flagged comments in the same post context as the native views.
+	 *
+	 * @since 20.0.0
+	 * @param int $post_id Post filter, or zero for all posts.
+	 */
+	private static function flagged_count( $post_id ) {
+		return number_format_i18n( get_comments( array(
+			'type' => 'wprm_flagged',
+			'post_id' => absint( $post_id ),
+			'count' => true,
+			'orderby' => 'none',
+		) ) );
+	}
+
+	/**
+	 * Link directly to the existing flagged comment filter.
+	 *
+	 * @since 20.0.0
+	 * @param array $links WordPress comment views.
+	 */
+	public static function flagged_view( $links ) {
+		global $comment_type, $comment_status, $post_id;
+
+		$current = 'wprm_flagged' === $comment_type && 'all' === $comment_status;
+		if ( $current ) {
+			// WordPress carries the type filter into every view, even All.
+			foreach ( $links as $key => $html ) {
+				$link = new WP_HTML_Tag_Processor( $html );
+				if ( $link->next_tag( 'a' ) && false !== strpos( (string) $link->get_attribute( 'href' ), 'comment_type=wprm_flagged' ) ) {
+					$link->set_attribute( 'href', remove_query_arg( 'comment_type', $link->get_attribute( 'href' ) ) );
+					$link->remove_class( 'current' );
+					$link->remove_attribute( 'aria-current' );
+					$links[ $key ] = $link->get_updated_html();
+				}
+			}
+		}
+
+		$url = admin_url( 'edit-comments.php?comment_type=wprm_flagged' );
+		if ( $post_id ) {
+			$url = add_query_arg( 'p', absint( $post_id ), $url );
+		}
+
+		$links['wprm_flagged'] = sprintf(
+			'<a href="%s" data-post-id="%d"%s>%s <span class="count">(<span class="wprm-flagged-count">%s</span>)</span></a>',
+			esc_url( $url ),
+			absint( $post_id ),
+			$current ? ' class="current" aria-current="page"' : '',
+			esc_html__( 'Flagged', 'wp-recipe-maker' ),
+			esc_html( self::flagged_count( $post_id ) )
+		);
+		return $links;
+	}
+
+	/**
+	 * Show moderation controls below the rating in the comments list.
+	 *
+	 * @since 9.6.0
+	 * @param string $column Column key.
+	 * @param int    $comment_id Comment ID.
+	 */
+	public static function comments_list_column( $column, $comment_id ) {
+		if ( 'wprm_rating' !== $column ) {
+			return;
+		}
+
+		$flagged = get_comment_meta( $comment_id, 'wprm_comment_moderation_flag', true );
+		if ( ! current_user_can( 'edit_comment', $comment_id ) ) {
+			// Keep the existing read-only indicator, without disclosing any notes.
+			$alt = $flagged ? __( 'Comment flagged', 'wp-recipe-maker' ) : __( 'Comment not flagged', 'wp-recipe-maker' );
+			$icon = $flagged ? 'flag' : 'unflag';
+			echo '<img class="wprm-comment-flag" src="' . esc_url( WPRM_URL . 'assets/icons/comment-moderation/' . $icon . '.svg' ) . '" alt="' . esc_attr( $alt ) . '" />';
+			return;
+		}
+
+		$notes = self::get_notes( $comment_id );
+		require WPRM_DIR . 'templates/admin/comment-actions.php';
+	}
+
+	/**
+	 * Only notes belong in the quick panel. Keep other events in the full history.
+	 *
+	 * @since 20.0.0
+	 * @param int $comment_id Comment ID.
+	 */
+	private static function get_notes( $comment_id ) {
+		$log = get_comment_meta( $comment_id, 'wprm_comment_moderation_log', true );
+		return is_array( $log ) ? wp_list_filter( $log, array( 'type' => 'note' ) ) : array();
+	}
+
+	/**
+	 * Apply a single list action, independently of the edit screen's email option.
+	 *
+	 * @since 20.0.0
+	 */
+	public static function ajax_moderate_comment() {
+		check_ajax_referer( 'wprm', 'security' );
+		$comment_id = isset( $_POST['comment_id'] ) ? absint( $_POST['comment_id'] ) : 0;
+		if ( ! $comment_id || ! get_comment( $comment_id ) || ! current_user_can( 'edit_comment', $comment_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot edit this comment.', 'wp-recipe-maker' ) ), 403 );
+		}
+
+		$operation = isset( $_POST['operation'] ) ? sanitize_key( wp_unslash( $_POST['operation'] ) ) : '';
+		$post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+		if ( 'count' === $operation ) {
+			wp_send_json_success( array( 'count' => self::flagged_count( $post_id ) ) );
+		}
+
+		if ( 'flag' === $operation || 'unflag' === $operation ) {
+			$flagged = 'flag' === $operation;
+			self::maybe_flag( $comment_id, $flagged );
+			if ( $flagged !== (bool) get_comment_meta( $comment_id, 'wprm_comment_moderation_flag', true ) ) {
+				wp_send_json_error( array( 'message' => __( 'Could not update the flag.', 'wp-recipe-maker' ) ) );
+			}
+			wp_send_json_success( array( 'flagged' => $flagged, 'count' => self::flagged_count( $post_id ) ) );
+		}
+
+		if ( 'add_note' === $operation ) {
+			$note = isset( $_POST['note'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) ) : '';
+			if ( '' === $note || ! self::log_change( $comment_id, 'note', $note ) ) {
+				wp_send_json_error( array( 'message' => __( 'Could not save the private note.', 'wp-recipe-maker' ) ) );
+			}
+		} elseif ( 'notes' !== $operation ) {
+			wp_send_json_error( null, 400 );
+		}
+
+		$notes = self::get_notes( $comment_id );
+		ob_start();
+		require WPRM_DIR . 'templates/admin/comment-notes.php';
+		wp_send_json_success( array( 'html' => ob_get_clean(), 'count' => count( $notes ) ) );
 	}
 
 	/**
@@ -203,7 +297,8 @@ class WPRM_Comment_Moderation {
 					// translators: %s: title of the post the comment was given to.
 					$subject = sprintf( __( 'WPRM Comment Moderation: %s', 'wp-recipe-maker' ), $comment_post->post_title );
 					$message = __( 'Comment', 'wp-recipe-maker' );
-					$message .= ': ' . get_edit_comment_link( $comment_id );
+					// Before WordPress 6.7 the link is always escaped for HTML.
+					$message .= ': ' . wp_specialchars_decode( get_edit_comment_link( $comment_id, 'url' ) );
 					$message .= "\n";
 					$message .= "\n";
 
@@ -247,15 +342,16 @@ class WPRM_Comment_Moderation {
 		$current_flag = $current_flag ? 1 : 0;
 
 		if ( $flag !== $current_flag ) {
-			self::log_change( $comment_id, $flag ? 'flag' : 'unflag' );
-
 			if ( $flag ) {
-				update_comment_meta( $comment_id, 'wprm_comment_moderation_flag', '1' );
+				$changed = update_comment_meta( $comment_id, 'wprm_comment_moderation_flag', '1' );
 			} else {
-				delete_comment_meta( $comment_id, 'wprm_comment_moderation_flag' );
+				$changed = delete_comment_meta( $comment_id, 'wprm_comment_moderation_flag' );
 			}
 
-			return true;
+			if ( $changed ) {
+				self::log_change( $comment_id, $flag ? 'flag' : 'unflag' );
+			}
+			return (bool) $changed;
 		}
 
 		return false;
@@ -268,6 +364,7 @@ class WPRM_Comment_Moderation {
 	 * @param	int $comment_id ID of the comment to log the change for.
 	 * @param	string $type Type of change.
 	 * @param	string $text Text for the change.
+	 * @return int|bool|null Result of saving the log, or null when nothing changed.
 	 */
 	public static function log_change( $comment_id, $type, $text = '' ) {
 		if ( ! $comment_id ) {
@@ -322,7 +419,7 @@ class WPRM_Comment_Moderation {
 			'text' => $text,
 		);
 
-		update_comment_meta( $comment_id, 'wprm_comment_moderation_log', $log );
+		return update_comment_meta( $comment_id, 'wprm_comment_moderation_log', wp_slash( $log ) );
 	}
 
 	/**

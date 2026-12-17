@@ -16,6 +16,7 @@ $recipe_print = array(
 	'subGroups' => array(
 		array(
 			'name' => __( 'Printing', 'wp-recipe-maker' ),
+			'description' => __( 'To invite readers to sign up for your newsletter before printing, see the Email Collection settings.', 'wp-recipe-maker' ),
 			'settings' => array(
 				array(
 					'id' => 'print_access',
@@ -214,6 +215,14 @@ $recipe_print = array(
 					'default' => false,
 				),
 				array(
+					'id' => 'print_email_me_button',
+					'required' => 'premium',
+					'name' => __( 'Email Me Button', 'wp-recipe-maker' ),
+					'description' => __( 'Show a button that opens the "Email me this recipe" form. Only shown while "Email me this recipe" is switched on under Email Collection.', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => false,
+				),
+				array(
 					'id' => 'print_download_pdf_button',
 					'required' => 'premium',
 					'name' => __( 'Download PDF Button', 'wp-recipe-maker' ),
@@ -262,6 +271,7 @@ $recipe_print = array(
 				),
 				array(
 					'id' => 'print_show_nutrition',
+					'required' => 'premium',
 					'name' => __( 'Default Show Nutrition', 'wp-recipe-maker' ),
 					'description' => __( 'Default value for the checkbox that allows visitors to toggle the nutrition facts.', 'wp-recipe-maker' ),
 					'type' => 'toggle',

@@ -117,7 +117,7 @@ class WPRM_Shortcode {
 		}
 
 		if ( ! shortcode_exists( 'recipe-timer' ) ) {
-			add_shortcode( 'recipe-timer', array( __CLASS__, 'timer_shortcode' ) );
+			add_shortcode( 'recipe-timer', array( 'WPRM_Shortcode_Other', 'timer_shortcode' ) );
 		}
 	}
 
@@ -681,6 +681,7 @@ class WPRM_Shortcode {
 		$recipe_template = trim( $atts['template'] );
 		$recipe = false;
 		$public_post_id = 0;
+		$render_context = array( 'host' => 0, 'lookup' => 0, 'checked' => 0 );
 
 		// Check if we're previewing a recipe.
 		if ( $atts['preview'] ) {
@@ -710,17 +711,20 @@ class WPRM_Shortcode {
 			}
 
 			$public_post_id = get_the_ID();
-			$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id, $public_post_id );
+			// Which of the posts around this render the recipe may rely on, see get_card_render_context().
+			$render_context = WPRM_Recipe_Manager::get_card_render_context( $recipe_id, $public_post_id );
+			$recipe = WPRM_Recipe_Manager::get_recipe_for_card( $recipe_id, $render_context );
+		}
+		$render_post_id = $render_context['lookup'];
+
+		// Check membership restrictions before anything of the recipe is output.
+		// Previews and demo recipes are shells, not stored recipes.
+		if ( $recipe instanceof WPRM_Recipe && ! $atts['preview'] && ! WPRM_Recipe_Manager::recipe_allows_frontend_render( $recipe, $render_context ) ) {
+			$recipe = false;
 		}
 
-		if ( $recipe ) {			
+		if ( $recipe ) {
 			WPRM_Assets::load();
-
-			// Output recipe data on page.
-			add_filter( 'wprm_recipes_on_page', function( $recipes ) use ( $recipe_id ) {
-				$recipes[] = $recipe_id;
-				return $recipes;
-			} );
 
 			// Check type of recipe we need to output.
 			if ( 0 < count( self::$shortcode_type ) ) {
@@ -747,6 +751,15 @@ class WPRM_Shortcode {
 				return $recipe->summary();
 			}
 
+			// A full card: output recipe data on page, authorized again for this context when serialized.
+			if ( $recipe instanceof WPRM_Recipe && ! $atts['preview'] ) {
+				WPRM_Recipe_Manager::remember_rendered_recipe( $recipe->id(), $render_context );
+			}
+			add_filter( 'wprm_recipes_on_page', function( $recipes ) use ( $recipe_id ) {
+				$recipes[] = $recipe_id;
+				return $recipes;
+			} );
+
 			// Output full snippet or recipe template.
 			$align_class = '';
 			if ( isset( $atts['align'] ) && $atts['align'] ) {
@@ -755,7 +768,7 @@ class WPRM_Shortcode {
 
 			// Lets frontend data load through the API when footer data is missing, validated again there.
 			$public_post_attribute = '';
-			$public_post_candidate = $atts['preview'] ? 0 : WPRM_Recipe_Manager::public_render_post_candidate( $recipe->id(), $public_post_id );
+			$public_post_candidate = $atts['preview'] ? 0 : WPRM_Recipe_Manager::public_render_post_candidate( $recipe->id(), $render_post_id );
 			if ( $public_post_candidate ) {
 				$public_post_attribute = ' data-wprm-public-post="' . esc_attr( $public_post_candidate ) . '"';
 			}
@@ -767,8 +780,8 @@ class WPRM_Shortcode {
 			}
 
 			if ( 'amp' === $type || 'single' === $type ) {
-				$recipe_allows_metadata = $atts['preview'] || current_user_can( 'edit_post', $recipe->id() ) || WPRM_Access::can_access( $recipe->id(), $recipe, $public_post_id );
-				if ( 'recipe' === WPRM_Settings::get( 'metadata_location' ) && ! WPRM_Metadata::use_yoast_seo_integration() && WPRM_Metadata::should_output_metadata_for( $recipe->id() ) && WPRM_Metadata::page_allows_metadata( $public_post_id ) && $recipe_allows_metadata ) {
+				// Membership was checked for the card above.
+				if ( 'recipe' === WPRM_Settings::get( 'metadata_location' ) && ! WPRM_Metadata::use_yoast_seo_integration() && WPRM_Metadata::should_output_metadata_for( $recipe->id() ) && WPRM_Metadata::page_allows_metadata( $public_post_id ) ) {
 					$metadata = WPRM_Metadata::get_sanitized_metadata( $recipe );
 					$metadata_output = WPRM_Metadata::get_metadata_output( $recipe, $metadata );
 
@@ -792,8 +805,8 @@ class WPRM_Shortcode {
 				WPRMPUC_Manager::prime_ingredient_name_forms( $recipe->ingredients_flat() );
 			}
 
-			WPRM_Recipe_Manager::remember_public_render_context( $recipe->id(), $public_post_id );
-			$output .= WPRM_Template_Manager::get_template( $recipe, $type, $recipe_template, $public_post_id );
+			WPRM_Recipe_Manager::remember_public_render_context( $recipe->id(), $render_context['host'] );
+			$output .= WPRM_Template_Manager::get_template( $recipe, $type, $recipe_template, $render_post_id );
 			$output .= '</div>';
 			
 			return apply_filters( 'wprm_recipe_shortcode_output', $output, $recipe, $type, $recipe_template );

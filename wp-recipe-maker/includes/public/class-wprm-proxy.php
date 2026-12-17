@@ -51,7 +51,7 @@ class WPRM_Proxy {
 		// Call proxy server.
 		$response = wp_remote_post( 'https://proxy.bootstrapped.ventures/' . $endpoint['url'], array(
 			'timeout' => 60,
-			'sslverify' => false,
+			'sslverify' => true,
 			'headers' => $headers,
 			'body' => json_encode( $data ),
 		) );

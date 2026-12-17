@@ -76,6 +76,19 @@ class WPRM_Api_Equipment {
 		return $data;
 	}
 	
+	/** Respect the site's equipment capabilities, including per-term restrictions. */
+	public static function can_edit_affiliate_html( $term_id ) {
+		return method_exists( 'WPRMP_Api_Equipment_Affiliate', 'can_edit_fields' )
+			? WPRMP_Api_Equipment_Affiliate::can_edit_fields( $term_id )
+			: current_user_can( 'edit_term', $term_id );
+	}
+
+	/** Apply the same formatting policy in Manage and the recipe editor. */
+	public static function allowed_affiliate_html( $html ) {
+		$html = is_scalar( $html ) ? (string) $html : '';
+		return current_user_can( 'unfiltered_html' ) ? $html : wp_kses_post( $html );
+	}
+
 	/**
 	 * Handle equipment calls to the REST API.
 	 *
@@ -84,6 +97,10 @@ class WPRM_Api_Equipment {
 	 * @param WP_Term	$term 	Term to update.
 	 */
 	public static function api_update_equipment_meta( $meta, $term ) {
+		if ( isset( $meta['affiliate_html'] ) && ! self::can_edit_affiliate_html( $term->term_id ) ) {
+			return new WP_Error( 'wprm_equipment_forbidden', __( 'You cannot edit this equipment.', 'wp-recipe-maker' ), array( 'status' => 403 ) );
+		}
+
 		$previous_amazon_status = get_term_meta( $term->term_id, 'wprmp_amazon_status', true );
 		$amazon_asin_updated = false;
 		$amazon_status_updated = false;
@@ -116,7 +133,7 @@ class WPRM_Api_Equipment {
 			}
 		}
 		if ( isset( $meta['affiliate_html'] ) ) {
-			$affiliate_html = $meta['affiliate_html'];
+			$affiliate_html = wp_slash( self::allowed_affiliate_html( $meta['affiliate_html'] ) );
 			update_term_meta( $term->term_id, 'wprmp_equipment_affiliate_html', $affiliate_html );
 		}
 		if ( isset( $meta['amazon_asin'] ) ) {
@@ -223,7 +240,12 @@ class WPRM_Api_Equipment {
 				if ( ! $recipe ) {
 					continue;
 				}
-	
+
+				// Rewriting a list that can't be read would replace it.
+				if ( $recipe->has_unrecoverable_meta( 'equipment' ) ) {
+					continue;
+				}
+
 				$new_equipment = array();
 				foreach ( $recipe->equipment() as $equipment ) {
 					if ( intval( $equipment['id'] ) === $term->term_id ) {
@@ -233,7 +255,8 @@ class WPRM_Api_Equipment {
 					$new_equipment[] = $equipment;
 				}
 	
-				update_post_meta( $recipe->id(), 'wprm_equipment', $new_equipment );
+				// update_post_meta() unslashes, so slash first to keep literal backslashes.
+				WPRM_Meta_Storage::update( $recipe->id(), 'wprm_equipment', wp_slash( $new_equipment ) );
 			}
 		}
 	}

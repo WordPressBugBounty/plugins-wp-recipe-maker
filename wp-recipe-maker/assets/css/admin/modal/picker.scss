@@ -1,0 +1,195 @@
+// The picker (select/Picker.js): a search field over a list of recipes or lists, one of which
+// is picked. The picked row is tinted like Bulk Edit's chosen action (bulk-edit.scss) and has a
+// check at its end. Built on the editor's tokens (recipe/shell.scss), which are set in the editor
+// and in windows with the dialog frame (general/frame.scss), so every rule here works in both.
+// The host lays out the dialog body as a column; the picker fills it and only its list scrolls.
+
+.wprm-picker {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > * {
+        flex: none;
+    }
+}
+
+.wprm-picker .wprm-picker-label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--wprm-modal-color-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.wprm-admin-modal .wprm-picker input.wprm-picker-search {
+    display: block;
+    width: 100%;
+    margin: 0;
+}
+
+.wprm-picker .wprm-picker-caption {
+    margin: var(--wprm-modal-space-3) 0 var(--wprm-modal-space-1);
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+// The list scrolls under the search field.
+.wprm-picker .wprm-picker-results {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0 -10px;
+    padding: 0 10px 2px;
+}
+
+.wprm-picker .wprm-picker-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.wprm-picker .wprm-picker-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0 -10px;
+    // Room at the end for the picked row's check, on every row so the text stays put.
+    padding: 6px 38px 6px 10px;
+    padding-inline: 10px 38px;
+    border-radius: var(--wprm-modal-radius);
+    cursor: pointer;
+    line-height: 1.4;
+
+    &:hover {
+        background: var(--wprm-modal-color-subtle);
+    }
+}
+
+// The picked row: tinted, with a check at its end, which also shows in forced colors.
+.wprm-picker .wprm-picker-option-picked,
+.wprm-picker .wprm-picker-option-picked:hover {
+    background: var(--wprm-modal-color-accent-light);
+}
+
+// Picking several (the Manage page's merge window): every row that is in has the check, and the
+// row the arrow keys are on has a ring, so the two can be told apart.
+.wprm-picker .wprm-picker-option-checked,
+.wprm-picker .wprm-picker-option-checked:hover {
+    background: var(--wprm-modal-color-accent-light);
+}
+
+.wprm-picker .wprm-picker-option-active {
+    box-shadow: inset 0 0 0 2px var(--wprm-modal-color-accent);
+}
+
+.wprm-picker .wprm-picker-check {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    inset-inline: auto 10px;
+    margin-top: -9px;
+    color: var(--wprm-modal-color-accent);
+    pointer-events: none;
+
+    // The tint is gone there and an SVG keeps its own color, so take the text color.
+    @media (forced-colors: active) {
+        color: CanvasText;
+    }
+}
+
+.wprm-picker .wprm-picker-name {
+    overflow: hidden;
+    color: var(--wprm-modal-color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wprm-picker .wprm-picker-meta {
+    overflow: hidden;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Searching, nothing found and a failed search are said in the list's place, under a fixed row.
+.wprm-picker .wprm-picker-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wprm-modal-space-2);
+    min-height: 96px;
+    margin: 0;
+    padding: var(--wprm-modal-space-3);
+    border: 1px dashed var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    color: var(--wprm-modal-color-muted);
+    text-align: center;
+
+    .wprm-admin-loader {
+        margin: 0;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.wprm-picker .wprm-picker-list:not([hidden]) ~ .wprm-picker-state,
+.wprm-picker .wprm-picker-list:not([hidden]) ~ .wprm-picker-failed {
+    margin-top: var(--wprm-modal-space-2);
+}
+
+// A failed search is the shared inline failure (RequestFailureInline), without a box around it.
+.wprm-picker .wprm-picker-failed p {
+    margin: 0;
+    color: #b32d2e;
+}
+
+// Phones, in the editor (its phone layout) and in a window (general/frame.scss fills the screen there).
+@mixin wprm-picker-phone {
+    // 16px so iOS doesn't zoom in on focus (recipe/layouts.scss).
+    input.wprm-picker-search {
+        font-size: 16px;
+    }
+
+    // 44px touch targets (plan section 11).
+    .wprm-picker-option {
+        justify-content: center;
+        min-height: 44px;
+    }
+}
+
+.wprm-admin-modal .wprm-recipe-editor-phone .wprm-picker {
+    @include wprm-picker-phone;
+}
+
+@media (max-width: 781px) {
+    .wprm-admin-modal.wprm-admin-modal-frame .wprm-picker {
+        @include wprm-picker-phone;
+    }
+}
+
+// The `select` window (select/index.js), in the dialog frame (general/frame.scss): one height
+// from the start, like Duplicate a recipe, so it stays put while results come and go. Phones
+// keep the frame's full screen.
+@media (min-width: 782px) {
+    .wprm-admin-modal.wprm-admin-modal-frame.wprm-admin-modal-select {
+        width: min(600px, 94%);
+        height: 640px;
+    }
+}
+
+.wprm-admin-modal-frame.wprm-admin-modal-select .wprm-recipe-editor-dialog-body {
+    display: flex;
+    flex-direction: column;
+}

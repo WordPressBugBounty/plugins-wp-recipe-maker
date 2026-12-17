@@ -2,10 +2,14 @@ import React from 'react';
 import he from 'he';
 
 import TextFilter from '../general/TextFilter';
+import DetailsList from '../general/DetailsList';
 import bulkEditCheckbox from '../general/bulkEditCheckbox';
 import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
+import { detailsToText, idWithName } from '../table/exportValues';
 import { __wprm } from 'Shared/Translations';
+import { confirmDelete } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 export default {
     getColumns( datatable ) {
@@ -27,17 +31,19 @@ export default {
                         <Icon
                             type="trash"
                             title={ __wprm( 'Delete Action' ) }
-                            onClick={() => {
-                                if( confirm( __wprm( 'Are you sure you want to delete this action?' ) ) ) {
+                            label={ actionLabel( __wprm( 'Delete Action' ), [ row.original.recipe, row.original.created_at ].filter( Boolean ).join( ', ' ) ) }
+                            onClick={ async () => {
+                                if ( await confirmDelete( { title: __wprm( 'Delete Action' ), message: __wprm( 'Are you sure you want to delete this action?' ) } ) ) {
                                     Api.analytics.delete(row.original.id).then(() => datatable.refreshData());
                                 }
-                            }}
+                            } }
                         />
                     </div>
                 ),
             },{
                 Header: __wprm( 'Date' ),
                 id: 'created_at',
+                dateFormat: 'datetime',
                 accessor: 'created_at',
                 width: 150,
                 Filter: (props) => (<TextFilter {...props}/>),
@@ -48,30 +54,24 @@ export default {
                 width: 175,
                 sortable: false,
                 Filter: (props) => (<TextFilter {...props}/>),
+                // Every share button and the Pin button together.
+                filterChoices: [ { value: 'is:share', label: __wprm( 'is a share or a pin' ) } ],
             },{
                 Header: __wprm( 'Action Details' ),
                 id: 'meta',
                 accessor: 'meta',
+                exportValue: detailsToText,
                 width: 200,
                 sortable: false,
                 filterable: false,
-                Cell: row => (
-                    <div>
-                        {
-                            typeof row.value === 'object'
-                            ?
-                            Object.keys( row.value ).map( ( field, index ) => (
-                                <div key={ index }><strong>{ field }:</strong> { row.value[ field ].toString() }</div>
-                            ))
-                            :
-                            null
-                        }
-                    </div>
-                ),
+                Cell: row => <DetailsList value={ row.value } />,
             },{
                 Header: __wprm( 'Recipe ID' ),
                 id: 'recipe_id',
+                // The server filters an ID on digits only.
+                filterNumeric: true,
                 accessor: 'recipe_id',
+                exportValue: idWithName( 'recipe' ),
                 width: 350,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -104,7 +104,10 @@ export default {
             },{
                 Header: __wprm( 'Parent Post ID' ),
                 id: 'post_id',
+                // The server filters an ID on digits only.
+                filterNumeric: true,
                 accessor: 'post_id',
+                exportValue: idWithName( 'post' ),
                 width: 350,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -128,7 +131,10 @@ export default {
             },{
                 Header: __wprm( 'User ID' ),
                 id: 'user_id',
+                // The server filters an ID on digits only.
+                filterNumeric: true,
                 accessor: 'user_id',
+                exportValue: idWithName( 'user' ),
                 width: 150,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -159,22 +165,11 @@ export default {
                 Header: __wprm( 'Visitor Details' ),
                 id: 'visitor',
                 accessor: 'visitor',
+                exportValue: detailsToText,
                 width: 200,
                 sortable: false,
                 filterable: false,
-                Cell: row => (
-                    <div>
-                        {
-                            typeof row.value === 'object'
-                            ?
-                            Object.keys( row.value ).map( ( field, index ) => (
-                                <div key={ index }><strong>{ field }:</strong> { row.value[ field ].toString() }</div>
-                            ))
-                            :
-                            null
-                        }
-                    </div>
-                ),
+                Cell: row => <DetailsList value={ row.value } />,
             },
         ];
 

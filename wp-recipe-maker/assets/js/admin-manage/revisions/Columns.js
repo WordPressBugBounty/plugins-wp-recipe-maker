@@ -5,6 +5,9 @@ import TextFilter from '../general/TextFilter';
 import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import { __wprm } from 'Shared/Translations';
+import { formatText } from 'Shared/placeholders';
+import { confirmDelete, plainName } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 export default {
     getColumns( recipes ) {
@@ -26,10 +29,11 @@ export default {
                     <Icon
                         type="eye"
                         title={ __wprm( 'View Revision' ) }
+                        label={ actionLabel( __wprm( 'View Revision' ), [ row.original.post_title, row.original.post_date ].filter( Boolean ).join( ', ' ) ) }
                         onClick={() => {
                             WPRM_Modal.open( 'recipe', {
-                                recipe: row.original.recipe_data,
-                                restoreRevision: true,
+                                recipeId: row.original.post_parent,
+                                revisionId: row.original.id,
                                 saveCallback: () => recipes.refreshData(),
                             } );
                         }}
@@ -37,11 +41,12 @@ export default {
                     <Icon
                         type="trash"
                         title={ __wprm( 'Delete Revision' ) }
-                        onClick={() => {
-                            if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${row.original.post_title}"?` ) ) {
+                        label={ actionLabel( __wprm( 'Delete Revision' ), [ row.original.post_title, row.original.post_date ].filter( Boolean ).join( ', ' ) ) }
+                        onClick={ async () => {
+                            if ( await confirmDelete( { title: __wprm( 'Delete Revision' ), message: formatText( __wprm( 'Are you sure you want to delete this revision of “%name%”?' ), { name: plainName( row.original.post_title ) } ), note: __wprm( 'The recipe itself stays as it is.' ) } ) ) {
                                 Api.recipe.deleteRevision(row.original.id).then(() => recipes.refreshData());
                             }
-                        }}
+                        } }
                     />
                 </div>
             ),
@@ -60,6 +65,7 @@ export default {
         },{
             Header: __wprm( 'Date' ),
             id: 'date',
+            dateFormat: 'datetime',
             accessor: 'post_date',
             width: 150,
             Filter: (props) => (<TextFilter {...props}/>),
@@ -72,6 +78,8 @@ export default {
             Header: __wprm( 'Recipe Data Size' ),
             id: 'recipe_data',
             accessor: 'recipe_data',
+            // The size the cell shows, not a field of the recipe.
+            exportValue: ( data ) => Math.max( JSON.stringify( data ).length - JSON.stringify( wprm_admin_modal.recipe ).length, 0 ),
             sortable: false,
             filterable: false,
             width: 150,

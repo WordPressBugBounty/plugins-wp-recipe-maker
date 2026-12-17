@@ -1,3 +1,5 @@
+@use 'tip-styles';
+
 .wprm-recipe-instructions-container {
     .wprm-recipe-instruction-group-name {
         margin-top: 0.8em !important;
@@ -8,6 +10,11 @@
     .wprm-recipe-instruction-media {
         max-width: 100%;
         margin: 5px 0 15px;
+    }
+    .wprm-recipe-instruction-image img {
+        // Fit the available width on narrow cards, keeping the aspect ratio. Smaller images keep their size.
+        max-width: 100%;
+        height: auto;
     }
     .wprm-recipe-instruction-video {
         iframe {
@@ -69,36 +76,142 @@
 .wprm-recipe-tip-style-left-border-straight,
 .wprm-recipe-instruction-tip-style-left-border,
 .wprm-recipe-instruction-tip-style-left-border-straight {
-    border-left: 5px solid var(--wprm-tip-accent, #2b6cb0);
-    background: color-mix(in srgb, var(--wprm-tip-accent, #2b6cb0) 9%, transparent);
-    border-radius: 0;
+    @include tip-styles.shape( left-border-straight, var(--wprm-tip-accent, #2b6cb0) );
 }
 
 .wprm-recipe-tip-style-left-border-rounded,
 .wprm-recipe-instruction-tip-style-left-border-rounded {
-    border-left: 5px solid var(--wprm-tip-accent, #2b6cb0);
-    background: color-mix(in srgb, var(--wprm-tip-accent, #2b6cb0) 9%, transparent);
-    border-radius: 4px;
+    @include tip-styles.shape( left-border-rounded, var(--wprm-tip-accent, #2b6cb0) );
 }
 
 .wprm-recipe-tip-style-filled,
 .wprm-recipe-instruction-tip-style-filled {
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--wprm-tip-accent, #2b6cb0) 16%, transparent);
+    @include tip-styles.shape( filled, var(--wprm-tip-accent, #2b6cb0) );
 }
 
 .wprm-recipe-tip-style-outline,
 .wprm-recipe-instruction-tip-style-outline {
-    border: 1px solid var(--wprm-tip-accent, #2b6cb0);
-    border-radius: 4px;
+    @include tip-styles.shape( outline, var(--wprm-tip-accent, #2b6cb0) );
 }
 
 .wprm-recipe-tip-style-banner,
 .wprm-recipe-instruction-tip-style-banner {
-    border-top: 2px solid var(--wprm-tip-accent, #2b6cb0);
-    border-bottom: 2px solid var(--wprm-tip-accent, #2b6cb0);
-    padding-top: 12px;
-    padding-bottom: 12px;
+    @include tip-styles.shape( banner, var(--wprm-tip-accent, #2b6cb0) );
+    @include tip-styles.spacing( banner );
+}
+
+// The newer styles. Two classes, to win over the room every tip has (padding: 10px 12px).
+@each $style in plain, solid, dashed, top-bar, icon-badge {
+    .wprm-recipe-tip.wprm-recipe-tip-style-#{$style},
+    .wprm-recipe-instructions .wprm-recipe-instruction-tip.wprm-recipe-instruction-tip-style-#{$style} {
+        @include tip-styles.shape( $style, var(--wprm-tip-accent, #2b6cb0) );
+        @include tip-styles.spacing( $style );
+    }
+}
+
+// Solid: the text color (WPRM_Tip::render() sets one that reads on the accent) for links too,
+// and a light circle behind an icon that keeps its own colors.
+.wprm-recipe-tip.wprm-recipe-tip-style-solid {
+    .wprm-recipe-tip-text a {
+        color: inherit;
+        text-decoration: underline;
+    }
+
+    .wprm-recipe-tip-icon.wprm-recipe-tip-icon-keep-colors svg,
+    .wprm-recipe-tip-icon.wprm-recipe-tip-icon-keep-colors img {
+        box-sizing: border-box;
+        padding: 0.12em;
+        border-radius: 50%;
+        background: #ffffff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+// Icon badge: the icon in a circle of the accent, centered on the tip.
+.wprm-recipe-tip.wprm-recipe-tip-style-icon-badge {
+    align-items: center;
+
+    .wprm-recipe-tip-icon {
+        @include tip-styles.badge( var(--wprm-tip-accent, #2b6cb0) );
+        box-sizing: border-box;
+        width: 1.8em;
+        height: 1.8em;
+        min-height: 0;
+
+        svg,
+        img {
+            display: block;
+            width: 1em;
+            height: 1em;
+            margin: 0;
+            object-fit: contain;
+        }
+
+        &.wprm-recipe-tip-icon-keep-colors {
+            @include tip-styles.badge( var(--wprm-tip-accent, #2b6cb0), true );
+        }
+    }
+}
+
+// A label: on a line of its own above the text, the middle of its line level with the middle
+// of the icon. The icon and the label share the first row of a grid, both centered in it; the
+// text is in the row under the label. An icon badge is centered on the whole tip instead.
+.wprm-recipe-tip.wprm-recipe-tip-has-label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.15em 0;
+
+    > .wprm-recipe-tip-icon {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+        // The gap of a tip without a label, here so a tip without an icon has none.
+        margin-inline-end: 10px;
+        min-height: 0;
+
+        svg {
+            margin-top: 0;
+        }
+    }
+
+    > .wprm-recipe-tip-label {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+    }
+
+    > .wprm-recipe-tip-text {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    &.wprm-recipe-tip-style-icon-badge > .wprm-recipe-tip-icon {
+        grid-row: 1 / span 2;
+    }
+}
+
+.wprm-recipe-tip .wprm-recipe-tip-label {
+    @include tip-styles.label( var(--wprm-tip-accent, #2b6cb0) );
+}
+
+.wprm-recipe-tip.wprm-recipe-tip-style-solid .wprm-recipe-tip-label {
+    color: var(--wprm-tip-text-color, #ffffff);
+}
+
+// The contrast color of an accent PHP can't know, a variable of the theme (WPRM_Tip::
+// CONTRAST_AUTO): white or black by the accent's lightness, in browsers with relative colors.
+// CIE lightness 49.9 is the relative luminance 0.183 up to which white has a contrast of
+// 4.5:1, the same line WPRM_Tip::get_contrast_color() draws.
+.wprm-recipe-tip {
+    --wprm-tip-contrast-auto: #ffffff;
+}
+
+@supports (color: lch(from red l c h)) {
+    .wprm-recipe-tip {
+        --wprm-tip-contrast-auto: lch(from var(--wprm-tip-accent, #2b6cb0) calc((49.9 - l) * 1000) 0 0);
+    }
 }
 
 .rtl {
@@ -118,7 +231,6 @@
     .wprm-recipe-instruction-tip-style-left-border,
     .wprm-recipe-instruction-tip-style-left-border-straight,
     .wprm-recipe-instruction-tip-style-left-border-rounded {
-        border-left: 0;
-        border-right: 5px solid var(--wprm-tip-accent, #2b6cb0);
+        @include tip-styles.shape-rtl( var(--wprm-tip-accent, #2b6cb0) );
     }
 }

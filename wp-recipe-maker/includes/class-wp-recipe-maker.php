@@ -31,9 +31,9 @@ class WP_Recipe_Maker {
 	 * @since    1.0.0
 	 */
 	private function define_constants() {
-		define( 'WPRM_VERSION', '10.9.3' );
-		define( 'WPRM_PREMIUM_VERSION_RECOMMENDED', '10.9.3' );
-		define( 'WPRM_PREMIUM_VERSION_REQUIRED', '10.8.0' );
+		define( 'WPRM_VERSION', '20.0.0' );
+		define( 'WPRM_PREMIUM_VERSION_RECOMMENDED', '20.0.0' );
+		define( 'WPRM_PREMIUM_VERSION_REQUIRED', '20.0.0' );
 		define( 'WPRM_POST_TYPE', 'wprm_recipe' );
 		define( 'WPRM_IDEA_POST_TYPE', 'wprm_idea' );
 		define( 'WPRM_LIST_POST_TYPE', 'wprm_list' );
@@ -68,25 +68,42 @@ class WP_Recipe_Maker {
 	 * @since    1.0.0
 	 */
 	private function load_dependencies() {
+		// Classes without side effects load when first used.
+		require_once( WPRM_DIR . 'includes/class-wprm-autoloader.php' );
+		WPRM_Autoloader::register();
+
 		// General.
 		require_once( WPRM_DIR . 'includes/class-wprm-i18n.php' );
 
 		// Priority.
 		require_once( WPRM_DIR . 'includes/public/class-wprm-settings.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-history.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-pickers.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-author-check.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-page.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-follow-up.php' );
+		require_once( WPRM_DIR . 'includes/public/settings/class-wprm-settings-checks.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-debug.php' );
 		require_once( WPRM_DIR . 'includes/public/shortcodes/class-wprm-shortcode-helper.php' );
 
+		// Abilities API.
+		require_once( WPRM_DIR . 'includes/public/abilities/class-wprm-ability-recipe-revisions.php' );
+		require_once( WPRM_DIR . 'includes/public/abilities/class-wprm-abilities.php' );
+
 		// API.
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-analytics.php' );
-		require_once( WPRM_DIR . 'includes/public/api/class-wprm-app-token-store.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-kitchen.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-analytics-export.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-analytics.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-recipes.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-recipe-checks.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-comments.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-custom-taxonomies.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-dashboard.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-onboarding.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-rollout.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-email-collection.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-equipment.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-ingredient-units.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-ingredients.php' );
@@ -95,102 +112,113 @@ class WP_Recipe_Maker {
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-list.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-analytics.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-changelog.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-email-collection.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-ideas.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-lists.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-plurals.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-ratings.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-recipes.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-preferences.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-manage-sort.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-revisions.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-taxonomies.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-manage-trash.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-modal.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-modal-site-defaults.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-notices.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-rating.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-recipe.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-settings.php' );
+		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-settings-page.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-taxonomies.php' );
-		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-templates.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-utilities.php' );
 
 		// Public.
-		require_once( WPRM_DIR . 'includes/public/class-wprm-access.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-addons.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-admin-bar.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-analytics.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-analytics-database.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-analytics-csv.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-export-download.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-changelog-database.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-changelog-track.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-changelog.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-js-runtime.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-assets.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-blocks.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-cache.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-comment-moderation.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-comment-rating.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-comment-review.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-compatibility-divi.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-compatibility-elementor.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-compatibility.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-context.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-cron.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-unique-ids.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-custom-hash.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-email-collection-database.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-email-collection.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-email-collection-export.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-email-collection-privacy.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-email-collection-blocks.php' );
 			require_once( WPRM_DIR . 'includes/public/class-wprm-fallback-recipe.php' );
-			require_once( WPRM_DIR . 'includes/public/class-wprm-icon.php' );
 			require_once( WPRM_DIR . 'includes/public/class-wprm-ingredient-display.php' );
-			require_once( WPRM_DIR . 'includes/public/class-wprm-idea-manager.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-idea-post-type.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-idea-saver.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-idea.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-instacart.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-manager.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-list-missing-items.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-post-type.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-saver.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-list-shell.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-shortcode.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-list.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata-rank-math.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata-video.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-migrations.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-notices.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-nutrition.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-placeholder.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-popup.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-post-type.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-preview.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-print.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-proxy.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-rating-database.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-rating.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-manager.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-parser.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-revisions.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-roundup.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-sanitizer.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-saver.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-shell.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-seo-checker.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-recipe-checks.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-shortcode-other.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-shortcode-snippets.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-shortcode.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-taxonomies.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-term-charset.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-template-conditions.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-template-editor.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-template-fonts.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-template-store.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-template-package.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-template-manager.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-templates.php' );
 		require_once( WPRM_DIR . 'includes/public/api/class-wprm-api-app-template-preview.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-template-shortcode.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-template-shortcodes.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-tooltip.php' );
-		require_once( WPRM_DIR . 'includes/public/class-wprm-tip.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-blocks.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-css-properties.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-site-styles.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-places.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-drafts.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-publisher.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-template-canvas.php' );
+		require_once( WPRM_DIR . 'includes/public/template-editor/class-wprm-api-template-editor.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-features.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-look.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-example.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-home.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-import.php' );
+		require_once( WPRM_DIR . 'includes/public/onboarding/class-wprm-onboarding-help.php' );
+		require_once( WPRM_DIR . 'includes/public/rollout/class-wprm-rollout.php' );
+		require_once( WPRM_DIR . 'includes/public/rollout/class-wprm-whats-new.php' );
+		require_once( WPRM_DIR . 'includes/public/rollout/class-wprm-go-back.php' );
+		require_once( WPRM_DIR . 'includes/public/rollout/class-wprm-go-back-installer.php' );
+		require_once( WPRM_DIR . 'includes/public/rollout/class-wprm-rollout-auto-update.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-version.php' );
 
 		// Deprecated.
-		require_once( WPRM_DIR . 'includes/public/deprecated/class-wprm-template-helper.php' );
 
 		// Admin.
 		if ( is_admin() ) {
@@ -199,7 +227,6 @@ class WP_Recipe_Maker {
 			require_once( WPRM_DIR . 'includes/admin/classic-editor/class-wprm-shortcode-preview.php' );
 
 			// Import.
-			require_once( WPRM_DIR . 'includes/admin/import/class-wprm-import.php' );
 
 			// Menu.
 			require_once( WPRM_DIR . 'includes/admin/menu/class-wprm-admin-menu-addons.php' );
@@ -230,16 +257,16 @@ class WP_Recipe_Maker {
 			require_once( WPRM_DIR . 'includes/admin/tools/class-wprm-tools-wpurp-nutrition.php' );
 
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-dashboard.php' );
-			require_once( WPRM_DIR . 'includes/admin/class-wprm-feedback.php' );
-			require_once( WPRM_DIR . 'includes/admin/class-wprm-health-check.php' );
+			require_once( WPRM_DIR . 'includes/admin/class-wprm-email-collection-editor.php' );
+			require_once( WPRM_DIR . 'includes/admin/class-wprm-kitchen-designs.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-ai-assistant.php' );
-			require_once( WPRM_DIR . 'includes/admin/class-wprm-import-helper.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-import-manager.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-marketing.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-manage-posts.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-manage.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-modal.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-privacy.php' );
+			require_once( WPRM_DIR . 'includes/admin/class-wprm-recipe-editor-page.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-reports-manager.php' );
 			require_once( WPRM_DIR . 'includes/admin/class-wprm-tools-manager.php' );
 		}
@@ -252,28 +279,8 @@ class WP_Recipe_Maker {
 	 */
 	public function admin_notices( $notices ) {
 		if ( defined( 'WPRMP_VERSION' ) ) {
-			if ( version_compare( WPRMP_VERSION, WPRM_PREMIUM_VERSION_REQUIRED ) < 0 ) {
-				// Require version.
-				$text = '<p>' . esc_html__( 'Premium features are currently disabled because your installed version of WP Recipe Maker Premium is not compatible with this version of the free plugin.', 'wp-recipe-maker' ) . '</p>';
-				$text .= '<p>' . sprintf(
-					/* translators: %s: minimum required WP Recipe Maker Premium version. */
-					esc_html__( 'To restore Premium features, update WP Recipe Maker Premium to version %s or newer, or downgrade the free WP Recipe Maker plugin to an older compatible version.', 'wp-recipe-maker' ),
-					esc_html( WPRM_PREMIUM_VERSION_REQUIRED )
-				) . '</p>';
-				$text .= '<p>';
-				$text .= '<a href="https://help.bootstrapped.ventures/docs/wp-recipe-maker/updating-wp-recipe-maker/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'How to update Premium', 'wp-recipe-maker' ) . '</a>';
-				$text .= '<br/><a href="https://wordpress.org/plugins/wp-recipe-maker/advanced/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Download older versions of the free plugin', 'wp-recipe-maker' ) . '</a>';
-				$text .= '</p>';
-
-				$notices[] = array(
-					'id' => 'update_required_' . WPRM_PREMIUM_VERSION_REQUIRED,
-					'title' => 'WP Recipe Maker Premium - ' . __( 'Update Required', 'wp-recipe-maker' ),
-					'text' => $text,
-					'dismissable' => false,
-					'capability' => 'update_plugins',
-					'location' => array( 'wprm_manage', 'plugins' ),
-				);
-			} else if ( version_compare( WPRMP_VERSION, WPRM_PREMIUM_VERSION_RECOMMENDED ) < 0 ) {
+			// Below the required version: WPRM_Rollout shows its notice on every admin page.
+			if ( version_compare( WPRMP_VERSION, WPRM_PREMIUM_VERSION_REQUIRED ) >= 0 && version_compare( WPRMP_VERSION, WPRM_PREMIUM_VERSION_RECOMMENDED ) < 0 ) {
 				// Recommended version.
 				$text = '<p>' . __( 'Please update to at least the following plugin versions:', 'wp-recipe-maker' );
 				$text .= '<br/>WP Recipe Maker Premium ' . WPRM_PREMIUM_VERSION_RECOMMENDED . '</p>';

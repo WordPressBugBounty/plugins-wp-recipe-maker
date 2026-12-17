@@ -208,3 +208,37 @@
         }
     }
 }
+
+// The WPRM Kitchen page in the connect window's small window (KitchenWindowReturn.js): a short
+// message over the whole admin screen while the connection finishes.
+.wprm-kitchen-window-cover {
+    align-items: center;
+    background: #f6f7f7;
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 24px;
+    position: fixed;
+    z-index: 100000;
+
+    .wprm-kitchen-window-message {
+        background: #fff;
+        border: 1px solid #dcdcde;
+        border-radius: 8px;
+        max-width: 380px;
+        padding: 24px 28px;
+        text-align: center;
+
+        strong {
+            display: block;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            color: #50575e;
+            font-size: 14px;
+            margin: 0;
+        }
+    }
+}

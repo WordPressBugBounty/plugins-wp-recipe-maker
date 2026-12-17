@@ -1,0 +1,2604 @@
+// The Manage page shell (docs/plans/20.0.0-manage-page.md, mockups in
+// docs/plans/20.0.0-manage-page-mockups/). Same tokens as the 20.0.0 recipe editor
+// (modal/recipe/shell.scss), so the two look like one product.
+
+.wprm-manage,
+#wprm-admin-manage {
+    --wprm-manage-text: #1e1e1e;
+    --wprm-manage-muted: #646970;
+    --wprm-manage-faint: #8c8f94;
+    --wprm-manage-border: #dcdcde;
+    --wprm-manage-border-strong: #c3c4c7;
+    --wprm-manage-line: #f0f0f1;
+    --wprm-manage-surface: #fff;
+    --wprm-manage-subtle: #f6f7f7;
+    --wprm-manage-page: #f0f0f1;
+    --wprm-manage-accent: var(--wprm-admin-accent, #2271b1);
+    --wprm-manage-accent-dark: var(--wprm-admin-accent-dark, #135e96);
+    --wprm-manage-accent-light: color-mix(in srgb, var(--wprm-manage-accent) 10%, #fff);
+    --wprm-manage-selected: color-mix(in srgb, var(--wprm-manage-accent) 6%, #fff);
+    --wprm-manage-danger: #b32d2e;
+    --wprm-manage-warning-bg: #f0e2c4;
+    --wprm-manage-warning-text: #6e4e00;
+    --wprm-manage-good: #00a32a;
+    --wprm-manage-star: #dba617;
+    --wprm-manage-radius: 4px;
+    --wprm-manage-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --wprm-manage-row-height: 46px;
+    // Hover and keyboard highlight of list items: neutral, so it never reads as "chosen".
+    --wprm-manage-hover: #f0f0f1;
+}
+
+// The page fills the admin area: no notices of other plugins in between, the navigation
+// bar from edge to edge under the admin bar.
+.wp-recipe-maker_page_wprm_manage {
+    #wpbody-content > .notice,
+    #wpbody-content > .updated,
+    #wpbody-content > .error,
+    #wpbody-content > .update-nag {
+        display: none;
+    }
+
+    #wpbody-content {
+        padding-bottom: 0;
+    }
+
+    #wpfooter {
+        display: none;
+    }
+
+    #wpcontent .wrap {
+        margin: 0 0 0 -20px;
+    }
+}
+
+#wprm-admin-manage {
+    color: var(--wprm-manage-text);
+    font-family: var(--wprm-manage-font);
+    font-size: 13px;
+    line-height: 1.4;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+}
+
+#wprm-admin-manage-content {
+    padding: 0 20px;
+}
+
+// One look for every text link of the page, whether it is a link or a button that looks like
+// one (.button-link below): the page's blue, underlined on hover. WordPress underlines links
+// and, from 7.1, gives them another blue, which put two kinds of links next to each other.
+// No weight of its own (:where), so the links with a look of their own keep it.
+:where(#wprm-admin-manage-content) a {
+    color: var(--wprm-manage-accent);
+    text-decoration: none;
+}
+
+:where(#wprm-admin-manage-content) a:hover,
+:where(#wprm-admin-manage-content) a:active {
+    color: var(--wprm-manage-accent-dark);
+    text-decoration: underline;
+}
+
+// Shared bits.
+.wprm-manage {
+    .wprm-manage-grow {
+        flex: 1;
+    }
+
+    .wprm-manage-muted {
+        color: var(--wprm-manage-muted);
+    }
+
+    .wprm-manage-form-error {
+        margin: 8px 0 0;
+        color: var(--wprm-manage-danger);
+    }
+
+    .wprm-manage-load-error {
+        color: var(--wprm-manage-danger);
+
+        .button-link {
+            margin-left: 4px;
+        }
+    }
+
+    // The stars of a rating: buttons that change it, on one line.
+    .wprm-admin-manage-ratings-rating {
+        display: inline-flex;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    .wprm-admin-manage-ratings-star {
+        display: inline-flex;
+        padding: 2px;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-manage-accent);
+            outline-offset: 0;
+        }
+    }
+
+    .wprm-manage-icon {
+        flex: none;
+    }
+
+    .button-link {
+        color: var(--wprm-manage-accent);
+        text-decoration: none;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--wprm-manage-accent-dark);
+            text-decoration: underline;
+        }
+
+        &:disabled {
+            color: var(--wprm-manage-faint);
+            cursor: default;
+            text-decoration: none;
+        }
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--wprm-manage-accent);
+        outline-offset: 1px;
+    }
+}
+
+.wprm-manage-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    border: 1px solid var(--wprm-manage-border-strong);
+    border-radius: 9px;
+    background: var(--wprm-manage-surface);
+    color: #50575e;
+    font-size: 11px;
+    font-weight: 400;
+    font-style: normal;
+    line-height: 16px;
+    text-align: center;
+}
+
+// Buttons: own sizes, so WordPress 7.1's 40px .button doesn't change the toolbar.
+.wprm-manage-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--wprm-manage-border-strong);
+    border-radius: 3px;
+    background: var(--wprm-manage-surface);
+    color: var(--wprm-manage-text);
+    font: 500 13px/1 var(--wprm-manage-font);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        border-color: #8c8f94;
+    }
+
+    &:disabled {
+        color: var(--wprm-manage-faint);
+        cursor: default;
+    }
+
+    &.wprm-manage-button-open,
+    &[aria-expanded="true"] {
+        border-color: var(--wprm-manage-accent);
+        box-shadow: 0 0 0 1px var(--wprm-manage-accent);
+        color: var(--wprm-manage-accent);
+    }
+
+    &.wprm-manage-button-primary {
+        border-color: var(--wprm-manage-accent);
+        background: var(--wprm-manage-accent);
+        color: #fff;
+
+        &:hover:not(:disabled) {
+            border-color: var(--wprm-manage-accent-dark);
+            background: var(--wprm-manage-accent-dark);
+        }
+
+        // Nothing to do yet, like "Download CSV" before the first signup.
+        &:disabled {
+            border-color: var(--wprm-manage-border);
+            background: var(--wprm-manage-line);
+            color: var(--wprm-manage-faint);
+        }
+    }
+
+    &.wprm-manage-button-accent {
+        border-color: var(--wprm-manage-accent);
+        color: var(--wprm-manage-accent);
+    }
+
+    &.wprm-manage-button-small {
+        height: 28px;
+        padding: 0 10px;
+        font-size: 12.5px;
+    }
+
+    .wprm-manage-button-count {
+        color: var(--wprm-manage-faint);
+        font-weight: 400;
+    }
+}
+
+.wprm-manage-icon-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: #50575e;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: var(--wprm-manage-subtle);
+        color: var(--wprm-manage-text);
+    }
+}
+
+// A few row actions as icon buttons, where the "⋯" menu would be.
+// The span around a control that can be disabled: it carries the tooltip, because a disabled
+// button gets no pointer events.
+.wprm-manage-tip-wrap {
+    display: inline-flex;
+    flex: none;
+}
+
+.wprm-manage-row-actions {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+
+    .wprm-manage-row-action {
+        &:disabled {
+            color: #a7aaad;
+            cursor: default;
+            background: none;
+        }
+
+        &.wprm-manage-row-action-danger:hover:not(:disabled) {
+            color: var(--wprm-manage-danger);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-manage-accent);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.wprm-manage-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+    background: var(--wprm-manage-surface);
+    color: #787c82;
+
+    &:focus-within {
+        border-color: var(--wprm-manage-accent);
+        box-shadow: 0 0 0 1px var(--wprm-manage-accent);
+    }
+
+    input[type="search"] {
+        flex: 1;
+        min-width: 0;
+        height: 30px;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--wprm-manage-text);
+        font-size: 13px;
+        outline: none;
+
+        &:focus {
+            box-shadow: none;
+            outline: none;
+        }
+    }
+
+    &.wprm-manage-search-small {
+        height: 30px;
+    }
+}
+
+.wprm-manage-input {
+    height: 30px;
+    min-height: 0;
+    padding: 0 8px;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+    font-size: 13px;
+
+    &.wprm-manage-input-wide {
+        width: 100%;
+    }
+}
+
+// Higher than core's select rules, which are 40px from WordPress 7.1.
+.wprm-manage .wprm-manage-select,
+.wprm-manage-popover .wprm-manage-select {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 24px 0 8px;
+    border-color: var(--wprm-manage-border-strong);
+    font-size: 12.5px;
+    line-height: 26px;
+}
+
+.wprm-manage .wprm-manage-input,
+.wprm-manage-popover .wprm-manage-input {
+    height: 30px;
+    min-height: 30px;
+}
+
+// Navigation A.
+.wprm-manage-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 22px;
+    height: 48px;
+    margin-bottom: 0;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--wprm-manage-border);
+    background: var(--wprm-manage-surface);
+
+    .wprm-manage-nav-tabs {
+        display: flex;
+        align-items: stretch;
+        gap: 22px;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .wprm-manage-nav-tab {
+        display: flex;
+        align-items: center;
+        // Between the name and a count, like the recipe submissions that wait.
+        gap: 6px;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        color: #50575e;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:hover {
+            color: var(--wprm-manage-text);
+        }
+
+        &:focus {
+            box-shadow: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-manage-accent);
+            outline-offset: -2px;
+        }
+
+        &.wprm-manage-nav-tab-current {
+            border-color: var(--wprm-manage-accent);
+            color: var(--wprm-manage-text);
+        }
+    }
+
+    .wprm-manage-nav-all {
+        align-self: center;
+        height: 30px;
+        padding: 0 10px;
+    }
+}
+
+// Server-rendered placeholder until the app has loaded (WPRM_Manage::page_template()).
+.wprm-admin-manage-loading {
+    .wprm-admin-manage-loading-nav {
+        height: 48px;
+        border-bottom: 1px solid var(--wprm-manage-border);
+        background: var(--wprm-manage-surface);
+    }
+
+    .wprm-admin-manage-loading-content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 80px 20px;
+        color: var(--wprm-manage-muted);
+        font-size: 14px;
+
+        .spinner {
+            float: none;
+            margin: 0;
+        }
+    }
+}
+
+#wprm-admin-manage-header {
+    margin-bottom: 14px;
+
+    .wprm-admin-manage-notices,
+    > div:not(.wprm-manage-nav) {
+        margin: 0 20px;
+    }
+
+    // Room between the navigation and the notices (feedback round, item 8). As specific as
+    // the rule above, which also matches them through "> div:not(…)".
+    > div.wprm-admin-manage-notices {
+        margin-top: 14px;
+    }
+}
+
+// Popovers and menus.
+.wprm-manage-popover {
+    z-index: 100050;
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid var(--wprm-manage-border-strong);
+    border-radius: var(--wprm-manage-radius);
+    background: var(--wprm-manage-surface);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    color: var(--wprm-manage-text);
+    font-family: var(--wprm-manage-font);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    > .wprm-manage-search {
+        flex: none;
+        margin: 2px 2px 6px;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--wprm-manage-accent);
+        outline-offset: -2px;
+    }
+
+    .button {
+        min-height: 0;
+    }
+}
+
+.wprm-manage-menu-items {
+    display: flex;
+    flex-direction: column;
+}
+
+.wprm-manage-menu-item {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--wprm-manage-text);
+    font: 13px/1.3 var(--wprm-manage-font);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+
+    .wprm-manage-icon {
+        color: #646970;
+    }
+
+    .wprm-manage-icon-space {
+        display: inline-block;
+        width: 16px;
+    }
+
+    .wprm-manage-menu-item-label {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wprm-manage-menu-item-detail {
+        display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-weight: normal;
+    }
+
+    .wprm-manage-menu-item-hint {
+        padding-left: 18px;
+        color: var(--wprm-manage-faint);
+        font-size: 12px;
+    }
+
+    // Pointing at an item, or reaching it with the keyboard, greys it. It never looks like the
+    // chosen one: that one carries a check mark. Focus a menu gives its first item when it
+    // opens from a click doesn't show at all.
+    &:focus {
+        outline: none;
+    }
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+        background: var(--wprm-manage-hover);
+        outline: none;
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 1px #c3c4c7;
+    }
+
+    .wprm-manage-menu-item-check {
+        flex: none;
+        margin-left: 6px;
+        color: var(--wprm-manage-accent);
+    }
+
+    &:disabled {
+        color: var(--wprm-manage-faint);
+        cursor: default;
+    }
+
+    &.wprm-manage-menu-item-danger {
+        color: var(--wprm-manage-danger);
+
+        .wprm-manage-icon {
+            color: var(--wprm-manage-danger);
+        }
+    }
+
+    // The chosen item: its text and icon in the accent colour and a check mark at the end.
+    &.wprm-manage-menu-item-checked {
+        color: var(--wprm-manage-accent-dark);
+        font-weight: 600;
+
+        .wprm-manage-icon:not(.wprm-manage-menu-item-check) {
+            color: inherit;
+        }
+    }
+}
+
+.wprm-manage-menu-separator {
+    margin: 5px -6px;
+    border: 0;
+    border-top: 1px solid #ebebec;
+}
+
+.wprm-manage-menu-heading {
+    margin: 8px 8px 3px;
+    color: var(--wprm-manage-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.wprm-manage-menu-empty {
+    margin: 6px 8px;
+}
+
+.wprm-manage-popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 4px 2px;
+
+    > :first-child {
+        margin-right: auto;
+    }
+}
+
+// Cancel and Save together on the right.
+.wprm-manage-save-view .wprm-manage-popover-footer > :first-child {
+    margin-right: 0;
+}
+
+// "All tables".
+.wprm-manage-directory {
+    // At most the width the popover leaves it, which keeps clear of the admin menu.
+    width: 880px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px 16px;
+
+    .wprm-manage-directory-search {
+        width: 360px;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .wprm-manage-directory-groups {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px 22px;
+        margin-top: 14px;
+
+        @media screen and (max-width: 900px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    h3 {
+        margin: 0 0 4px;
+        color: var(--wprm-manage-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .wprm-manage-directory-empty {
+        grid-column: 1 / -1;
+        margin: 4px 0;
+    }
+
+    .wprm-manage-directory-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        margin: 0 -6px;
+        padding: 0 2px 0 6px;
+        border-radius: 3px;
+
+        a {
+            display: flex;
+            flex: 1;
+            align-items: center;
+            gap: 6px;
+            min-height: 28px;
+            color: var(--wprm-manage-text);
+            text-decoration: none;
+
+            &:focus {
+                box-shadow: none;
+            }
+        }
+
+        &:hover {
+            background: var(--wprm-manage-subtle);
+        }
+
+        // The open table carries a check mark, like the current choice of a menu.
+        &.wprm-manage-directory-item-current a {
+            color: var(--wprm-manage-accent);
+            font-weight: 600;
+        }
+
+        .wprm-manage-directory-check {
+            flex: none;
+            margin-left: auto;
+            color: var(--wprm-manage-accent);
+        }
+    }
+
+    .wprm-manage-pin {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        color: #c3c4c7;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            color: #50575e;
+        }
+
+        &.wprm-manage-pin-set {
+            color: var(--wprm-manage-accent);
+        }
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+
+    .wprm-manage-directory-paid {
+        margin: 12px 0 0;
+        padding-top: 10px;
+        border-top: 1px solid #ebebec;
+        color: #787c82;
+        font-size: 12px;
+
+        .wprm-manage-directory-paid-label {
+            color: #50575e;
+            font-weight: 500;
+        }
+
+        a {
+            color: #646970;
+        }
+    }
+}
+
+// The page: table on the left, the Columns panel docked on the right.
+.wprm-manage-page {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    min-width: 0;
+
+    .wprm-manage-main {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+    }
+}
+
+// Views.
+.wprm-manage-views {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--wprm-manage-border);
+
+    .wprm-manage-views-tabs {
+        display: flex;
+        gap: 4px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        // Tabs that go on past the edge fade out there, instead of being cut mid-word.
+        &.wprm-manage-views-fade-end {
+            mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+        }
+
+        &.wprm-manage-views-fade-start {
+            mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+        }
+
+        &.wprm-manage-views-fade-start.wprm-manage-views-fade-end {
+            mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+        }
+    }
+
+    // No view left to show: the way back sits where the tabs would be.
+    &.wprm-manage-views-empty {
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0 10px;
+        color: #50575e;
+        font: 13px/1.4 var(--wprm-manage-font);
+    }
+
+    .wprm-manage-view-with-menu {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+    }
+
+    .wprm-manage-view {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: -1px;
+        padding: 7px 12px 8px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: #50575e;
+        font: 13px/1.4 var(--wprm-manage-font);
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--wprm-manage-text);
+        }
+
+        &.wprm-manage-view-on {
+            border-color: var(--wprm-manage-accent);
+            color: var(--wprm-manage-text);
+            font-weight: 600;
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+
+    .wprm-manage-view-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: #d9480f;
+    }
+
+    .wprm-manage-view-menu {
+        width: 26px;
+        height: 26px;
+        margin: 0 2px 4px -6px;
+        color: #787c82;
+    }
+
+    .wprm-manage-save-view-button {
+        flex: none;
+        margin: 0 0 5px 8px;
+    }
+}
+
+.wprm-manage-save-view {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 4px;
+
+    h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .wprm-manage-check-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+    }
+
+    p {
+        margin: 4px 0 0;
+        font-size: 12px;
+    }
+}
+
+// A search that only looked at the newest matching parent posts says so under the search box.
+.wprm-manage-search-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+}
+
+// Toolbar.
+.wprm-manage-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .wprm-manage-toolbar-search {
+        flex: 0 1 340px;
+        min-width: 180px;
+        max-width: 100%;
+    }
+
+    // A table's own links (headerLinks). They often come in one element of their own, like the
+    // navigation of Collected Emails: that element spaces and wraps them in the same way.
+    .wprm-manage-toolbar-links,
+    .wprm-manage-toolbar-links > nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+    }
+}
+
+.wprm-manage-chipline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-height: 26px;
+    margin: 10px 0;
+
+    .wprm-manage-countline {
+        margin-left: 4px;
+        color: #50575e;
+        font-size: 12.5px;
+    }
+
+    // "Back to Recipes" before the fixed filter of a link followed from another table.
+    .wprm-manage-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin-right: 4px;
+        font-size: 12.5px;
+        text-decoration: none;
+
+        .wprm-manage-icon {
+            width: 14px;
+            height: 14px;
+        }
+    }
+
+    .wprm-manage-totals-extra {
+        margin-left: 10px;
+        color: var(--wprm-manage-muted);
+    }
+
+    .button-link {
+        font-size: 12.5px;
+    }
+}
+
+.wprm-manage-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 3px 0 0;
+    border: 1px solid var(--wprm-manage-border-strong);
+    border-radius: 13px;
+    background: var(--wprm-manage-surface);
+    font-size: 12.5px;
+    white-space: nowrap;
+
+    .wprm-manage-chip-button {
+        height: 24px;
+        padding: 0 4px 0 9px;
+        border: 0;
+        border-radius: 13px 0 0 13px;
+        background: none;
+        color: var(--wprm-manage-text);
+        font: 12.5px/24px var(--wprm-manage-font);
+        cursor: pointer;
+
+        &:disabled {
+            cursor: default;
+        }
+
+        b {
+            font-weight: 600;
+        }
+    }
+
+    .wprm-manage-chip-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: #787c82;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--wprm-manage-subtle);
+            color: var(--wprm-manage-text);
+        }
+    }
+
+    &.wprm-manage-chip-open {
+        border-color: var(--wprm-manage-accent);
+        box-shadow: 0 0 0 1px var(--wprm-manage-accent);
+    }
+
+    &.wprm-manage-chip-fixed {
+        border-color: #e7b08f;
+        background: #fcf0e9;
+    }
+}
+
+// Filter editors.
+.wprm-manage-filter-popover {
+    padding: 8px;
+}
+
+.wprm-manage-filter-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px 6px 2px;
+
+    .wprm-manage-filter-editor-title {
+        font-size: 14px;
+    }
+
+    .wprm-manage-range {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .wprm-manage-input {
+            width: 90px;
+        }
+    }
+
+    .wprm-manage-custom-filter {
+        select,
+        input {
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+
+    // The two days of a date filter's own range, under its choice.
+    .wprm-manage-date-range {
+        margin: 4px 0 0 34px;
+
+        .wprm-manage-date-range-fields {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wprm-manage-input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        p {
+            margin: 6px 0 0;
+        }
+    }
+}
+
+.wprm-manage-segments {
+    display: inline-flex;
+    align-self: flex-start;
+    overflow: hidden;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+
+    button {
+        height: 28px;
+        padding: 0 10px;
+        border: 0;
+        border-right: 1px solid #a7aaad;
+        background: #fff;
+        color: var(--wprm-manage-text);
+        font: 12.5px/1 var(--wprm-manage-font);
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:last-child {
+            border-right: 0;
+        }
+
+        &.wprm-manage-segment-on {
+            background: var(--wprm-manage-accent);
+            color: #fff;
+        }
+
+        &:focus-visible {
+            outline-offset: -3px;
+            outline-color: #fff;
+            box-shadow: inset 0 0 0 2px var(--wprm-manage-accent);
+        }
+    }
+}
+
+.wprm-manage-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+
+    // A long list shows that it scrolls: a line at the cut and a fade over the last row.
+    &.wprm-manage-choices-scroll {
+        max-height: 340px;
+        overflow-y: auto;
+        border-bottom: 1px solid var(--wprm-manage-line);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), rgba(0, 0, 0, 0.35));
+    }
+
+    p {
+        margin: 6px 4px;
+    }
+}
+
+.wprm-manage-choice {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 30px;
+    padding: 0 8px;
+    border-radius: 3px;
+    cursor: pointer;
+
+    input {
+        margin: 0;
+    }
+
+    .wprm-manage-choice-label {
+        flex: 1;
+    }
+
+    .wprm-manage-choice-count {
+        color: var(--wprm-manage-faint);
+        font-size: 12px;
+    }
+
+    &:hover {
+        background: var(--wprm-manage-hover);
+    }
+
+    &.wprm-manage-choice-on {
+        background: var(--wprm-manage-accent-light);
+    }
+}
+
+// The table.
+.wprm-manage-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--wprm-manage-border);
+    border-radius: var(--wprm-manage-radius);
+    background: var(--wprm-manage-surface);
+}
+
+.wprm-manage-table-scroll {
+    position: relative;
+    height: 480px;
+    overflow: auto;
+}
+
+.wprm-manage-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+
+    th,
+    td {
+        border-bottom: 1px solid var(--wprm-manage-line);
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    // Rows align at the top: the first line of every cell sits on the line of the row's name,
+    // so a row with one tall cell still reads left to right. A row of single-line cells looks
+    // as before: every cell is at least as high as the name with its thumbnail (34px), and
+    // its first line sits in the middle of that.
+    tbody td {
+        vertical-align: top;
+    }
+
+    .wprm-manage-sticky {
+        position: sticky;
+        z-index: 1;
+        background: var(--wprm-manage-surface);
+    }
+
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        height: 38px;
+        padding: 0;
+        border-bottom-color: var(--wprm-manage-border);
+        background: var(--wprm-manage-subtle);
+        color: #50575e;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+
+        &.wprm-manage-sticky {
+            z-index: 3;
+            background: var(--wprm-manage-subtle);
+        }
+    }
+
+    // The first column ends with a line, so it reads as staying in place.
+    th.wprm-manage-sticky:not(.wprm-manage-th-check),
+    td.wprm-manage-td-primary {
+        border-right: 1px solid #ebebec;
+    }
+
+    .wprm-manage-th-check,
+    .wprm-manage-td-check {
+        width: 44px;
+        padding-right: 0;
+        padding-left: 16px;
+    }
+
+    .wprm-manage-checkbox {
+        margin: 0;
+    }
+
+    .wprm-manage-th {
+        position: sticky;
+
+        .wprm-manage-th-button {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+
+            &:focus-visible {
+                outline-offset: -2px;
+            }
+        }
+
+        .wprm-manage-th-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wprm-manage-th-sort,
+        .wprm-manage-th-filter {
+            color: var(--wprm-manage-accent);
+        }
+
+        .wprm-manage-th-chevron {
+            visibility: hidden;
+            color: var(--wprm-manage-muted);
+        }
+
+        &:hover .wprm-manage-th-chevron,
+        .wprm-manage-th-button:focus-visible .wprm-manage-th-chevron,
+        &.wprm-manage-th-open .wprm-manage-th-chevron {
+            visibility: visible;
+        }
+
+        &.wprm-manage-th-sorted {
+            color: var(--wprm-manage-text);
+        }
+
+        &.wprm-manage-th-open {
+            background: var(--wprm-manage-accent-light);
+            color: var(--wprm-manage-accent-dark);
+        }
+    }
+
+    // Inside the right edge of its own header, so the next header can't cover part of it.
+    .wprm-manage-resize {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 4;
+        width: 8px;
+        cursor: col-resize;
+        touch-action: none;
+
+        &:hover,
+        &:focus-visible {
+            outline: none;
+            background: linear-gradient(90deg, transparent 4px, var(--wprm-manage-accent) 4px, var(--wprm-manage-accent) 7px, transparent 7px);
+        }
+    }
+
+    // The "+" sits right after the last column; the rest of this last cell is the room the
+    // columns leave, where the row lines simply run on.
+    .wprm-manage-th-add {
+        padding: 0 8px;
+        text-align: left;
+    }
+
+    tbody tr {
+        height: var(--wprm-manage-row-height);
+
+        &:hover td {
+            background: #fafafa;
+        }
+
+        &.wprm-manage-row-selected td {
+            background: var(--wprm-manage-selected);
+        }
+    }
+
+    td {
+        padding: 6px 12px;
+        overflow: hidden;
+        background: var(--wprm-manage-surface);
+        line-height: 18px;
+
+        &.wprm-manage-td-add {
+            padding: 0;
+        }
+    }
+
+    // Keep both sizes of WordPress checkbox on the first line, even in a tall row.
+    .wprm-manage-row-check {
+        display: flex;
+        align-items: center;
+        height: 34px;
+    }
+
+    // A date stays on one line, also in the first column (Analytics, Changelog).
+    .wprm-manage-td-date .wprm-manage-cell,
+    .wprm-manage-td-date .wprm-manage-primary-content {
+        white-space: nowrap;
+    }
+
+    // A cell whose content could not be shown.
+    .wprm-manage-cell-error {
+        color: var(--wprm-manage-muted);
+        font-style: italic;
+    }
+
+    // A key or code that must not break: one line, cut with an ellipsis when narrow.
+    .wprm-manage-td-nowrap .wprm-manage-cell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // A cell shows all of its content: no maximum height. Its first line of text sits in the
+    // middle of the 34px of a one-line row; controls (28px) are centred on that line.
+    .wprm-manage-cell {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 34px;
+        padding: 8px 0;
+        overflow-wrap: break-word;
+
+        // Selects of a table's own cells (Ideas, Equipment, Ingredients) at the compact height,
+        // never wider than their column.
+        select {
+            box-sizing: border-box;
+            width: auto;
+            max-width: 100%;
+            min-width: 0;
+            min-height: 28px;
+            height: 28px;
+            margin-top: -5px;
+            margin-bottom: -5px;
+            padding: 0 24px 0 8px;
+            font-size: 13px;
+            line-height: 26px;
+            text-overflow: ellipsis;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        .button {
+            max-width: 100%;
+            margin-top: -5px;
+            margin-bottom: -5px;
+        }
+
+        img {
+            max-width: 100%;
+        }
+
+        // Rich text (Notes, Summary, Instructions): its first block starts on the first line of
+        // the row like the other cells, and its last one adds no room below (review 7).
+        // Only text blocks: controls keep their own margins.
+        $blocks: ':is(p, ul, ol, dl, div, blockquote, pre, h1, h2, h3, h4, h5, h6)';
+        > #{$blocks}:first-child,
+        > #{$blocks}:first-child > #{$blocks}:first-child,
+        > #{$blocks}:first-child > #{$blocks}:first-child > #{$blocks}:first-child {
+            margin-top: 0;
+        }
+
+        > #{$blocks}:last-child,
+        > #{$blocks}:last-child > #{$blocks}:last-child,
+        > #{$blocks}:last-child > #{$blocks}:last-child > #{$blocks}:last-child {
+            margin-bottom: 0;
+        }
+
+        // Icons next to text (a pencil, an eye, a link): on the line of the text, not above it.
+        .wprm-admin-icon {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            height: 18px;
+            margin-top: 0;
+            vertical-align: top;
+
+            svg {
+                display: block;
+            }
+        }
+    }
+
+    .wprm-manage-primary {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        min-width: 0;
+        min-height: 34px;
+
+        .wprm-manage-primary-content {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 0;
+            font-weight: 600;
+            line-height: 18px;
+        }
+
+        // A name with its thumbnail (Recipes) is 34px high itself.
+        .wprm-manage-primary-content:has(> .wprm-manage-recipe) {
+            padding: 0;
+        }
+
+        .wprm-manage-row-menu,
+        .wprm-manage-row-actions {
+            flex: none;
+            margin-top: 3px;
+        }
+
+        // The "Quick look" button with the row's own actions after it.
+        .wprm-manage-row-buttons {
+            position: relative;
+            display: inline-flex;
+            flex: none;
+            align-items: flex-start;
+            gap: 2px;
+        }
+
+        // A row that came in since this user last opened the table: a dot on its first line.
+        .wprm-manage-new {
+            flex: none;
+            width: 8px;
+            height: 8px;
+            margin-top: 13px;
+            border-radius: 50%;
+            background: var(--wprm-manage-accent);
+        }
+    }
+
+    .wprm-manage-primary-open {
+        max-width: 100%;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        background: none;
+        color: var(--wprm-manage-text);
+        font: 600 13px/1.4 var(--wprm-manage-font);
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--wprm-manage-accent);
+        }
+    }
+
+    // The message of a table without rows: in the middle of its own space, without the line
+    // and hover colour of a row.
+    .wprm-manage-row-empty td,
+    .wprm-manage-row-empty:hover td {
+        height: 120px;
+        padding: 0;
+        border-bottom: 0;
+        background: var(--wprm-manage-surface);
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    // In the middle of the part of the table that shows (its width is set to that part).
+    .wprm-manage-empty {
+        position: sticky;
+        left: 0;
+        box-sizing: border-box;
+        padding: 0 16px;
+        color: var(--wprm-manage-muted);
+        white-space: normal;
+
+        // Links in a sentence ("Clear search", "Try again") are underlined.
+        a,
+        .button-link {
+            text-decoration: underline;
+        }
+    }
+}
+
+// Fit to content: measure cells and the header on one line, at their own width.
+.wprm-manage-measuring .wprm-manage-th-button,
+.wprm-manage-measuring .wprm-manage-cell,
+.wprm-manage-measuring .wprm-manage-primary-content,
+.wprm-manage-measuring .wprm-manage-primary {
+    width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+}
+
+body.wprm-manage-resizing,
+body.wprm-manage-resizing * {
+    cursor: col-resize !important;
+    user-select: none;
+}
+
+.wprm-manage-loading {
+    position: absolute;
+    top: 38px;
+    right: 0;
+    left: 0;
+    height: 3px;
+    overflow: hidden;
+    background: var(--wprm-manage-accent-light);
+
+    span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -30%;
+        width: 30%;
+        height: 100%;
+        background: var(--wprm-manage-accent);
+        animation: wprm-manage-loading 1s linear infinite;
+    }
+}
+
+// Rows of an earlier search, filter, sort or page while the new ones load: greyed out, and
+// nothing in them can be used (the body is inert, see Grid.js).
+.wprm-manage-table-stale tbody {
+    opacity: 0.4;
+    transition: opacity 0.15s;
+}
+
+.wprm-manage-stale-notice {
+    position: sticky;
+    top: 52px;
+    left: 0;
+    z-index: 6;
+    display: flex;
+    justify-content: center;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 14px;
+        border: 1px solid var(--wprm-manage-border);
+        border-radius: 16px;
+        background: var(--wprm-manage-surface);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        color: #1d2327;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+}
+
+.wprm-manage-stale-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--wprm-manage-accent-light);
+    border-top-color: var(--wprm-manage-accent);
+    border-radius: 50%;
+    animation: wprm-manage-spin 0.8s linear infinite;
+}
+
+@keyframes wprm-manage-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes wprm-manage-loading {
+    to {
+        left: 100%;
+    }
+}
+
+.wprm-manage-footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 46px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    border-top: 1px solid var(--wprm-manage-border);
+    color: #50575e;
+    font-size: 12.5px;
+    // Measured against its own width, which the Columns panel can take half of.
+    container-type: inline-size;
+
+    .wprm-manage-footer-size {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+}
+
+// A narrow footer keeps the pages on one line: "Rows per page" is only read out.
+@container (max-width: 560px) {
+    .wprm-manage-footer .wprm-manage-footer-size-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+.wprm-manage-pages {
+    display: inline-flex;
+    gap: 4px;
+
+    .wprm-manage-page {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        padding: 0 6px;
+        border: 1px solid var(--wprm-manage-border);
+        border-radius: 3px;
+        background: #fff;
+        color: var(--wprm-manage-text);
+        font: 12.5px/1 var(--wprm-manage-font);
+        cursor: pointer;
+
+        &:disabled {
+            color: #c3c4c7;
+            cursor: default;
+        }
+
+        &.wprm-manage-page-on {
+            border-color: var(--wprm-manage-accent);
+            color: var(--wprm-manage-accent);
+            font-weight: 600;
+        }
+
+        &.wprm-manage-page-gap {
+            border-color: transparent;
+            cursor: default;
+        }
+    }
+}
+
+.wprm-manage-selection-note {
+    color: #c3c4c7;
+}
+
+.wprm-manage-checks-failed {
+    color: #b32d2e;
+}
+
+.wprm-manage-selection .button-link:disabled {
+    color: #a7aaad;
+    text-decoration: none;
+    cursor: default;
+}
+
+.wprm-manage-selection {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    min-height: 50px;
+    padding: 8px 12px 8px 14px;
+    background: #1e1e1e;
+    color: #fff;
+    font-size: 13px;
+
+    .button-link,
+    .button-link:hover {
+        color: #72aee6;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .wprm-manage-button-dark {
+        border-color: #646970;
+        background: #1e1e1e;
+        color: #fff;
+
+        &:hover:not(:disabled) {
+            border-color: #a7aaad;
+        }
+
+        &.wprm-manage-button-light {
+            border-color: #fff;
+            background: #fff;
+            color: #1e1e1e;
+        }
+    }
+
+    :focus-visible {
+        outline-color: #fff;
+    }
+}
+
+// What was just moved to the trash, with "Undo": a slimmer bar of the same kind. With rows
+// ticked as well, a line keeps the two bars apart.
+.wprm-manage-trashed {
+    min-height: 40px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+
+    + .wprm-manage-selection {
+        border-top: 1px solid #3c434a;
+    }
+
+    .wprm-manage-trashed-dismiss {
+        color: #c3c4c7;
+
+        &:hover {
+            background: #2c3338;
+            color: #fff;
+        }
+    }
+}
+
+// The last recipe went to the trash: the bar stands on its own above the first-recipe screen.
+.wprm-manage-card-trashed {
+    margin-bottom: 16px;
+}
+
+// The Columns panel.
+.wprm-manage-panel {
+    position: sticky;
+    top: 32px;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 340px;
+    max-height: calc(100vh - 48px);
+    overflow: hidden;
+    border: 1px solid var(--wprm-manage-border);
+    border-radius: var(--wprm-manage-radius);
+    background: var(--wprm-manage-surface);
+
+    @media screen and (max-width: 1000px) {
+        width: 280px;
+    }
+
+    .wprm-manage-panel-header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        height: 44px;
+        padding: 0 8px 0 14px;
+
+        h2 {
+            flex: 1;
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+    }
+
+    .wprm-manage-panel-body {
+        flex: 1;
+        padding: 0 14px 16px;
+        overflow-y: auto;
+    }
+
+    .wprm-manage-panel-heading {
+        display: flex;
+        align-items: baseline;
+        margin: 14px 0 4px;
+
+        h3 {
+            flex: 1;
+        }
+    }
+
+    h3 {
+        margin: 0;
+        color: var(--wprm-manage-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+
+        span {
+            color: var(--wprm-manage-faint);
+            font-weight: 400;
+            letter-spacing: 0;
+        }
+    }
+
+    .button-link {
+        font-size: 12px;
+    }
+
+    .wprm-manage-shown {
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--wprm-manage-border);
+        border-radius: 3px;
+        list-style: none;
+    }
+
+    .wprm-manage-shown-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        margin: 0;
+        padding: 0 4px;
+        border-bottom: 1px solid var(--wprm-manage-line);
+        background: var(--wprm-manage-surface);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &.wprm-manage-shown-row-dragging {
+            position: relative;
+            z-index: 2;
+            border-radius: 3px;
+            background: var(--wprm-manage-accent-light);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        }
+
+        .wprm-manage-shown-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .wprm-manage-shown-lock {
+            padding-right: 4px;
+            color: var(--wprm-manage-faint);
+            font-size: 11px;
+        }
+    }
+
+    .wprm-manage-grip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        color: #a7aaad;
+        cursor: grab;
+        touch-action: none;
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        &:focus-visible {
+            color: var(--wprm-manage-accent);
+        }
+    }
+
+    .wprm-manage-column-group {
+        margin-top: 16px;
+
+        h3 {
+            margin-bottom: 4px;
+        }
+    }
+
+    .wprm-manage-column-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0 10px;
+
+        // Too narrow for two columns of long labels.
+        @media screen and (max-width: 1000px) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .wprm-manage-column-option {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 26px;
+        font-size: 12.5px;
+        cursor: pointer;
+
+        input {
+            margin: 0;
+        }
+
+        .wprm-manage-column-option-label {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .wprm-manage-column-option-group {
+            color: var(--wprm-manage-faint);
+            font-size: 11.5px;
+        }
+
+        mark {
+            background: #fff2c4;
+            color: inherit;
+        }
+    }
+}
+
+.wprm-manage-requirement {
+    padding: 40px 0;
+    text-align: center;
+}
+
+// Narrow screens: no layout of its own, it just must not break.
+@media screen and (max-width: 782px) {
+    .wprm-manage-page {
+        flex-direction: column;
+    }
+
+    .wprm-manage-panel {
+        position: static;
+        width: auto;
+    }
+
+    .wprm-manage-toolbar .wprm-manage-toolbar-search {
+        width: 100%;
+    }
+
+    .wprm-manage-nav {
+        gap: 12px;
+        height: auto;
+        min-height: 48px;
+    }
+}
+
+// The recipe table: first column and Checks.
+.wprm-manage-recipe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+
+    .wprm-manage-recipe-thumb {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: var(--wprm-manage-line);
+        color: #a7aaad;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .wprm-manage-recipe-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .wprm-manage-recipe-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // In a narrow column the name is what gives way, down to a few letters; the thumbnail and
+    // the status stay whole (the column keeps room for them, PRIMARY_TEXT_MIN in table/Grid.js).
+    .wprm-manage-recipe-name,
+    .wprm-manage-primary-open {
+        flex: 0 1 auto;
+        min-width: 28px;
+    }
+
+    .wprm-manage-recipe-sub {
+        overflow: hidden;
+        color: var(--wprm-manage-faint);
+        font-size: 12px;
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.wprm-manage-checks {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--wprm-manage-text);
+    font: 12.5px/1.4 var(--wprm-manage-font);
+    text-align: left;
+    cursor: pointer;
+
+    // Not a button when the recipe can't be opened: it only takes focus to reach its popover.
+    &:disabled,
+    &:not(button) {
+        cursor: default;
+    }
+
+    .wprm-manage-checks-list {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        // The 20px count sits on the 18px line of the row.
+        margin: -1px 0;
+
+        b {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+    }
+
+    .wprm-manage-checks-labels {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .wprm-manage-checks-more {
+        flex: none;
+        margin-left: -3px;
+    }
+
+    .wprm-manage-checks-required b {
+        background: #fcf0f1;
+        color: var(--wprm-manage-danger);
+    }
+
+    .wprm-manage-checks-suggested b {
+        background: #fcf9e8;
+        color: #8a6d00;
+    }
+
+    .wprm-manage-checks-good {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #007017;
+    }
+
+    .wprm-manage-checks-none {
+        color: var(--wprm-manage-faint);
+    }
+
+    &:hover:not(:disabled) .wprm-manage-checks-labels {
+        text-decoration: underline;
+    }
+}
+
+.wprm-manage-badge {
+    display: inline-block;
+    flex: none;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--wprm-manage-border-strong);
+    border-radius: 3px;
+    color: var(--wprm-manage-muted);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+// A link in a table's cell (a parent post, the recipes that use a term): the accent, underlined
+// on hover, with the page's focus ring. Cells style their links with this class, not WordPress's
+// own link colours, which differ per version (WP 7.1+ has a brighter blue and underlines).
+.wprm-manage .wprm-manage-link,
+#wprm-admin-manage .wprm-manage-link {
+    color: var(--wprm-manage-accent);
+    text-decoration: none;
+
+    &:hover {
+        color: var(--wprm-manage-accent-dark);
+        text-decoration: underline;
+    }
+
+    &:focus {
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-manage-accent);
+        outline-offset: 1px;
+        border-radius: 2px;
+    }
+}
+
+// The pencil that edits something in a cell: the Manage page's own edit icon, muted, in the
+// accent on hover. Also the shared pencil icon of the older cells, which the table draws with
+// this icon (table/IconStyle.js).
+.wprm-manage .wprm-manage-edit-button,
+#wprm-admin-manage .wprm-manage-edit-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--wprm-manage-muted);
+    opacity: 1;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--wprm-manage-accent);
+        opacity: 1;
+    }
+
+    &:focus {
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-manage-accent);
+        outline-offset: 1px;
+        border-radius: 2px;
+        opacity: 1;
+    }
+
+    svg {
+        display: block;
+    }
+}
+
+// The Parent Post column: the post's name on a line of its own, using the column's width, its
+// ID and language smaller under it, with the pencil to edit the post after them (on hover or
+// keyboard focus, so it never takes room from the name).
+.wprm-manage-parent-post {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.wprm-manage-parent-post-line {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+
+    .wprm-manage-parent-post-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.wprm-manage-parent-post-details {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    color: var(--wprm-manage-muted);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+
+    .wprm-manage-parent-post-id,
+    .wprm-manage-parent-post-language {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .wprm-manage-parent-post-language {
+        min-width: 0;
+    }
+
+    .wprm-manage-parent-post-language::before {
+        content: "·";
+        margin-right: 6px;
+    }
+
+}
+
+// The pencil shows on the row's hover and on keyboard focus (as specific as the edit button's
+// own rule above, which it overrides).
+#wprm-admin-manage,
+.wprm-manage {
+    .wprm-manage-parent-post-details .wprm-manage-parent-post-edit {
+        opacity: 0;
+    }
+
+    tr:hover .wprm-manage-parent-post-details .wprm-manage-parent-post-edit,
+    .wprm-manage-parent-post-details .wprm-manage-parent-post-edit:focus,
+    .wprm-manage-parent-post-details .wprm-manage-parent-post-edit:focus-visible {
+        opacity: 1;
+    }
+}
+
+.wprm-manage-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    .wprm-manage-icon {
+        color: var(--wprm-manage-star);
+    }
+}
+
+// Some rows ticked: core's checkbox style shows nothing for indeterminate, so draw the dash.
+.wprm-manage-table input.wprm-manage-checkbox:indeterminate {
+    position: relative;
+    border-color: var(--wprm-manage-accent);
+    background: var(--wprm-manage-accent);
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8px;
+        height: 2px;
+        margin: -1px 0 0 -4px;
+        background: #fff;
+    }
+}
+
+// Quick look: a recipe of the list as a read-only panel over the right side of the page.
+// Its button lies over the end of the name, in the colour of the row, and only shows on the
+// row the pointer or the keyboard is on: it takes no room from the name.
+.wprm-manage-table tbody tr {
+    .wprm-manage-peek-button {
+        position: absolute;
+        top: 3px;
+        right: 100%;
+        margin-right: 2px;
+        background: var(--wprm-manage-surface);
+        box-shadow: -6px 0 4px -2px var(--wprm-manage-surface);
+        opacity: 0;
+    }
+
+    &:hover .wprm-manage-peek-button {
+        background: #fafafa;
+        box-shadow: -6px 0 4px -2px #fafafa;
+        opacity: 1;
+    }
+
+    &.wprm-manage-row-selected .wprm-manage-peek-button,
+    &.wprm-manage-row-peek .wprm-manage-peek-button {
+        background: var(--wprm-manage-selected);
+        box-shadow: -6px 0 4px -2px var(--wprm-manage-selected);
+    }
+
+    .wprm-manage-peek-button:focus-visible,
+    .wprm-manage-peek-button.wprm-manage-peek-button-on {
+        opacity: 1;
+    }
+
+    .wprm-manage-peek-button:hover {
+        background: var(--wprm-manage-subtle);
+    }
+
+    .wprm-manage-peek-button.wprm-manage-peek-button-on {
+        background: var(--wprm-manage-accent-light);
+        color: var(--wprm-manage-accent);
+    }
+
+    // Without a pointer that hovers the button is always there, next to the row's menu.
+    @media (hover: none) {
+        .wprm-manage-peek-button {
+            position: static;
+            margin: 3px 0 0;
+            box-shadow: none;
+            opacity: 1;
+        }
+
+        .wprm-manage-peek-button:not(.wprm-manage-peek-button-on) {
+            background: none;
+        }
+    }
+}
+
+.wprm-manage-table tbody tr.wprm-manage-row-peek {
+    td {
+        background: var(--wprm-manage-selected);
+    }
+
+    td:first-child {
+        box-shadow: inset 3px 0 0 var(--wprm-manage-accent);
+    }
+}
+
+.wprm-manage-peek {
+    position: fixed;
+    top: 32px;
+    right: 0;
+    bottom: 0;
+    z-index: 9980;
+    display: flex;
+    flex-direction: column;
+    width: 520px;
+    max-width: 100vw;
+    border-left: 1px solid var(--wprm-manage-border);
+    background: var(--wprm-manage-surface);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+    color: var(--wprm-manage-text);
+    font-size: 13px;
+    line-height: 1.5;
+
+    &:focus {
+        outline: none;
+    }
+
+    @media screen and (max-width: 782px) {
+        top: 46px;
+    }
+
+    .wprm-manage-peek-header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        min-height: 52px;
+        padding: 0 10px 0 14px;
+        border-bottom: 1px solid var(--wprm-manage-border);
+
+        .wprm-manage-peek-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            padding: 0;
+        }
+
+        .wprm-manage-peek-previous svg {
+            transform: rotate(180deg);
+        }
+
+        .wprm-manage-peek-position {
+            flex: 1;
+            min-width: 0;
+            margin-left: 6px;
+            overflow: hidden;
+            color: var(--wprm-manage-muted);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .button {
+            flex: none;
+            margin: 0;
+        }
+    }
+
+    .wprm-manage-peek-body {
+        flex: 1;
+        min-height: 0;
+        padding-bottom: 24px;
+        overflow-y: auto;
+    }
+
+    .wprm-manage-peek-image img {
+        display: block;
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+
+    .wprm-manage-peek-intro {
+        padding: 16px 20px 14px;
+        border-bottom: 1px solid var(--wprm-manage-line);
+
+        h2 {
+            margin: 0 0 6px;
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .wprm-manage-peek-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--wprm-manage-muted);
+    }
+
+    .wprm-manage-peek-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 26px;
+        margin: 14px 0 0;
+
+        dt {
+            color: var(--wprm-manage-muted);
+            font-size: 12px;
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .wprm-manage-peek-status {
+        margin: 16px 20px 0;
+    }
+
+    .wprm-manage-peek-section {
+        margin-top: 18px;
+        padding: 0 20px;
+
+        h3 {
+            margin: 0 0 6px;
+            color: var(--wprm-manage-muted);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+
+            span {
+                font-weight: 400;
+            }
+        }
+
+        h4 {
+            margin: 10px 0 4px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        p {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        ul,
+        ol {
+            margin: 0;
+        }
+
+        li {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .wprm-manage-peek-checks {
+        border: 1px solid var(--wprm-manage-border);
+        border-radius: var(--wprm-manage-radius);
+        list-style: none;
+
+        .wprm-manage-peek-check {
+            display: flex;
+            align-items: baseline;
+            gap: 9px;
+            margin: 0;
+            padding: 8px 12px;
+
+            & + .wprm-manage-peek-check {
+                border-top: 1px solid var(--wprm-manage-line);
+            }
+        }
+
+        .wprm-manage-peek-check-dot {
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--wprm-manage-star);
+        }
+
+        .wprm-manage-peek-check-required .wprm-manage-peek-check-dot {
+            background: var(--wprm-manage-danger);
+        }
+
+        .wprm-manage-peek-check-title {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .button-link {
+            flex: none;
+        }
+    }
+
+    .wprm-manage-peek-ingredients {
+        columns: 2;
+        column-gap: 24px;
+        list-style: none;
+
+        li {
+            margin: 0 0 4px;
+            break-inside: avoid;
+        }
+    }
+
+    .wprm-manage-peek-instructions {
+        padding-left: 18px;
+
+        li {
+            margin: 0 0 6px;
+        }
+    }
+
+    .wprm-manage-peek-categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        list-style: none;
+
+        li {
+            margin: 0;
+        }
+    }
+
+    .wprm-manage-peek-footer {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-top: 1px solid var(--wprm-manage-border);
+        background: var(--wprm-manage-subtle);
+        color: var(--wprm-manage-muted);
+        font-size: 12px;
+
+        kbd {
+            padding: 1px 6px;
+            border: 1px solid var(--wprm-manage-border-strong);
+            border-radius: 3px;
+            background: var(--wprm-manage-surface);
+            font-family: Menlo, Consolas, monospace;
+            font-size: 11px;
+        }
+
+        span {
+            margin-right: 10px;
+        }
+    }
+}

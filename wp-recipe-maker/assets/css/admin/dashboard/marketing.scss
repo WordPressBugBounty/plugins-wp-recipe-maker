@@ -1,37 +1,91 @@
+// Home and the seasonal submenu share the same offer. Both load the admin bundle.
+.wprm-offer-page {
+    max-width: 1240px;
+    padding-top: 8px;
+
+    h1 {
+        padding: 0;
+        margin-bottom: 16px;
+        font-size: 23px;
+        font-weight: 400;
+    }
+
+    .wprm-admin-dashboard-marketing {
+        max-width: 680px;
+        padding: 24px;
+        gap: 16px;
+    }
+}
+
 .wprm-admin-dashboard-marketing {
-    .wprm-admin-dashboard-block-container {
-        margin-bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    background: #fff;
+    color: #1e1e1e;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    p {
+        margin: 4px 0 0;
+        font-size: 14px;
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    .wprm-admin-dashboard-marketing-countdown {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
+        color: #50575e;
+
+        .wprm-offer-time {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 8px;
+        }
+
+        .dashicons {
+            font-size: 16px;
+            width: 16px;
+            height: 16px;
+            color: var(--wprm-admin-accent, #2271b1);
+        }
     }
 
     .wprm-admin-dashboard-marketing-actions {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
 
-        a.wprm-admin-dashboard-marketing-actions-remove {
-            font-size: 12px;
-            margin: 0 10px;
+        .button {
+            white-space: normal;
+            height: auto;
         }
-    }
-}
 
-.wprm-admin-dashboard-marketing-countdown {
-    display: flex;
-    align-items: center;
-    margin-bottom: 20px;
-
-    .wprm-admin-dashboard-marketing-countdown-unit {
-        display: flex;
-        align-items: center;
-
-        margin-right: 10px;
-
-        .tick {
-            margin-right: 5px;
+        .wprm-admin-dashboard-marketing-actions-remove {
+            padding: 4px 0;
+            color: var(--wprm-admin-accent, #2271b1);
+            text-decoration: underline;
+            font-size: 14px;
         }
     }
 
-    .wprm-admin-dashboard-marketing-countdown-label {
-        margin-left: -5px;
+    :focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 2px;
     }
 }

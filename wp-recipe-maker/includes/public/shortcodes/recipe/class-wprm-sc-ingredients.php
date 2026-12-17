@@ -9,6 +9,8 @@
  * @subpackage WP_Recipe_Maker/includes/public/shortcodes/recipe
  */
 
+require_once( dirname( __DIR__ ) . '/reusable/class-wprm-shortcode-reusable-control-options.php' );
+
 /**
  * Handle the recipe ingredients shortcode.
  *
@@ -61,6 +63,12 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 				'name' => 'Bottom Margin',
 				'default' => '0px',
 				'type' => 'size',
+			),
+			'group_horizontal_padding' => array(
+				'name' => 'Horizontal Padding',
+				'default' => '',
+				'type' => 'size',
+				'help' => 'Space on both sides of the group name, for example to line up with list rows. Leave empty for none.',
 			),
 			'container_header' => array(
 				'type' => 'header',
@@ -360,10 +368,10 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 				'type' => 'dropdown',
 				'options' => array(
 					'' => "Don't show",
-					'header' => 'Show selector in the header',
-					'before' => 'Show selector before the ingredients',
-					'after' => 'Show selector after the ingredients',
-					'both' => 'Show both systems at once',
+					'header' => 'In the header',
+					'before' => 'Before the ingredients',
+					'after' => 'After the ingredients',
+					'both' => 'Both systems at once',
 				),
 			),
 			'unit_conversion_style' => array(
@@ -416,6 +424,52 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 				'name' => 'Separator',
 				'default' => ' - ',
 				'type' => 'text',
+				'dependency' => array(
+					array(
+						'id' => 'unit_conversion',
+						'value' => '',
+						'type' => 'inverse',
+					),
+					array(
+						'id' => 'unit_conversion',
+						'value' => 'both',
+						'type' => 'inverse'
+					),
+					array(
+						'id' => 'unit_conversion_style',
+						'value' => 'links',
+					),
+				),
+			),
+			'unit_conversion_links_style' => array(
+				'name' => 'Links Style',
+				'default' => 'bold',
+				'type' => 'dropdown',
+				'options' => array(
+					'bold' => 'Active Link in Bold',
+					'underline' => 'Only Active Link Underlined',
+				),
+				'dependency' => array(
+					array(
+						'id' => 'unit_conversion',
+						'value' => '',
+						'type' => 'inverse',
+					),
+					array(
+						'id' => 'unit_conversion',
+						'value' => 'both',
+						'type' => 'inverse'
+					),
+					array(
+						'id' => 'unit_conversion_style',
+						'value' => 'links',
+					),
+				),
+			),
+			'unit_conversion_links_gap' => array(
+				'name' => 'Links Gap',
+				'default' => '',
+				'type' => 'size',
 				'dependency' => array(
 					array(
 						'id' => 'unit_conversion',
@@ -925,8 +979,8 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 				'type' => 'dropdown',
 				'options' => array(
 					'' => "Don't show",
-					'before' => 'Show selector before the ingredients',
-					'after' => 'Show selector after the ingredients',
+					'before' => 'Before the ingredients',
+					'after' => 'After the ingredients',
 				),
 			),
 			'advanced_servings_before' => array(
@@ -1157,9 +1211,11 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 		);
 
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'section_header', WPRM_Shortcode_Helper::get_section_atts() );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'header_collapsible_icon_color', WPRM_Shortcode_Reusable_Control_Options::get_header_actions_atts( array( 'unit_conversion', 'adjustable_servings' ) ) );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'container_header', WPRM_Shortcode_Helper::get_internal_container_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', WPRM_Shortcode_Helper::get_checkbox_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', WPRM_Shortcode_Helper::get_advanced_list_atts() );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'bottom_border_color', WPRM_Shortcode_Reusable_List_Rows::get_atts() );
 
 		// Interactivity container.
 		$interactivity_atts = WPRM_Shortcode_Helper::get_interactivity_container_atts();
@@ -1215,6 +1271,12 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 			$classes[] = 'wprm-recipe-images-' . esc_attr( $atts['image_position'] );
 		}
 
+		// Optional full width rows.
+		$list_rows = WPRM_Shortcode_Reusable_List_Rows::is_enabled( $atts );
+		if ( $list_rows ) {
+			$classes[] = WPRM_Shortcode_Reusable_List_Rows::get_container_class( $atts );
+		}
+
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
@@ -1224,6 +1286,8 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 			'style' => $atts['unit_conversion_style'],
 			'text_style' => $atts['unit_conversion_text_style'],
 			'separator' => $atts['unit_conversion_separator'],
+			'links_style' => $atts['unit_conversion_links_style'],
+			'links_gap' => $atts['unit_conversion_links_gap'],
 			'button_background' => $atts['unit_conversion_button_background'],
 			'button_accent' => $atts['unit_conversion_button_accent'],
 			'button_radius' => $atts['unit_conversion_button_radius'],
@@ -1278,6 +1342,7 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 
 		// Custom style.
 		$css_variables = 'checkbox' === $atts['list_style'] ? parent::get_inline_css_variables( 'list', $atts, array( 'checkbox_size', 'checkbox_left_position', 'checkbox_top_position', 'checkbox_background', 'checkbox_border_width', 'checkbox_border_style', 'checkbox_border_color', 'checkbox_border_radius', 'checkbox_check_width', 'checkbox_check_color' ) ) : '';
+		$css_variables .= WPRM_Shortcode_Reusable_List_Rows::get_css_variables( $atts );
 		$style = WPRM_Shortcode_Helper::get_inline_style( $css_variables );
 
 		$output = '<div id="recipe-' . esc_attr( $recipe->id() ) . '-ingredients" class="' . esc_attr( implode( ' ', $classes ) ) . '" data-recipe="' . esc_attr( $recipe->id() ) . '" data-servings="' . esc_attr( $recipe->servings() ) . '"' . $style .'>';
@@ -1320,9 +1385,14 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 		$ingredients = $recipe->ingredients();
 		$recipe_unit_system = intval( $recipe->unit_system() );
 		$replace_fraction_symbols = WPRM_Settings::get( 'automatic_amount_fraction_symbols' );
+		$row_index = 0;
 
 		foreach ( $ingredients as $ingredient_group ) {
 			$output .= '<div class="wprm-recipe-ingredient-group">';
+
+			if ( WPRM_Shortcode_Reusable_List_Rows::stripes_restart( $atts ) ) {
+				$row_index = 0;
+			}
 
 			if ( $ingredient_group['name'] ) {
 				$classes = array(
@@ -1333,8 +1403,15 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 
 				$style = '';
 				if ( (bool) $atts['group_custom_color'] ) {
-					$style = ' style="color: ' . esc_attr( $atts['group_color'] ) . ';"';
+					$style .= 'color: ' . $atts['group_color'] . ';';
 				}
+
+				$group_padding = WPRM_Shortcode_Helper::sanitize_css_size( $atts['group_horizontal_padding'] );
+				if ( '' !== $group_padding ) {
+					$style .= 'padding-inline: ' . $group_padding . ';';
+				}
+
+				$style = $style ? ' style="' . esc_attr( $style ) . '"' : '';
 
 				$tag = WPRM_Shortcode_Helper::sanitize_html_element( $atts['group_tag'] );
 				$output .= '<' . $tag . ' class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>' . $ingredient_group['name'] . '</' . $tag . '>';
@@ -1374,12 +1451,17 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 						// Only if this is not the last item.
 						if ( $index !== count( $ingredient_group['ingredients'] ) - 1 ) {
 							$style .= 'border-bottom: ' . esc_attr( $atts['bottom_border_width'] ) . ' ' . esc_attr( $atts['bottom_border_style'] ) . ' ' . esc_attr( $atts['bottom_border_color'] ) . ';';
-							$style .= 'padding-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
-							$style .= 'margin-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+
+							// Full width rows use their own vertical padding instead of the gap.
+							if ( ! $list_rows ) {
+								$style .= 'padding-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+								$style .= 'margin-bottom: ' . esc_attr( $atts['bottom_border_gap'] ) . ';';
+							}
 						}
 					}
 
-					if ( (bool) $atts['force_item_position'] ) {
+					// Full width rows handle the item position through a CSS variable.
+					if ( (bool) $atts['force_item_position'] && ! $list_rows ) {
 						$style .= 'margin-left: ' . esc_attr( $atts['list_item_position'] ) . ';';	
 					}
 
@@ -1418,7 +1500,7 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 
 					if ( $ingredient['name'] ) {
 						$separator = '';
-						if ( $ingredient['notes'] ) {
+						if ( ! empty( $ingredient['notes'] ) ) {
 							switch ( $atts['ingredient_notes_separator'] ) {
 								case 'comma':
 									$separator = ',&#32;';
@@ -1456,7 +1538,7 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 					// Ingredient Notes.
 					$notes_output = '';
 
-					if ( $ingredient['notes'] ) {
+					if ( ! empty( $ingredient['notes'] ) ) {
 						if ( 'parentheses' === $atts['ingredient_notes_separator'] ) {
 							$notes_output .= '<span class="wprm-recipe-ingredient-notes wprm-recipe-ingredient-notes-' . esc_attr( $atts['notes_style'] ) . '">(' . $ingredient['notes'] . ')</span>';
 						} else {
@@ -1519,7 +1601,13 @@ class WPRM_SC_Ingredients extends WPRM_Template_Shortcode {
 					}
 
 					// Build the complete <li>...</li> structure
-					$li_attributes = 'class="wprm-recipe-ingredient" style="' . esc_attr( $style ) . '"' . $uid;
+					$li_classes = 'wprm-recipe-ingredient';
+					if ( $list_rows ) {
+						$li_classes .= ' ' . WPRM_Shortcode_Reusable_List_Rows::get_row_class( $atts, $row_index );
+						$row_index++;
+					}
+
+					$li_attributes = 'class="' . esc_attr( $li_classes ) . '" style="' . esc_attr( $style ) . '"' . $uid;
 					$ingredient_line = '<li ' . $li_attributes . '>' . $ingredient_output . '</li>';
 					
 					// Apply filter to the complete ingredient line

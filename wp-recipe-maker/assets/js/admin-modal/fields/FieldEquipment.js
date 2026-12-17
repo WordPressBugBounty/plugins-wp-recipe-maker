@@ -8,6 +8,8 @@ import Icon from 'Shared/Icon';
 import { __wprm } from 'Shared/Translations';
 
 import FieldRichText from './FieldRichText';
+import RowMenu from '../general/RowMenu';
+import RowMarks, { markMenuItems } from '../general/RowMarks';
 
 const handle = (provided) => (
     <div
@@ -28,7 +30,7 @@ export default class FieldEquipment extends Component {
 
         return (
             <Draggable
-                draggableId={ `equipment-${this.props.uid}` }
+                draggableId={ this.props.draggableId || `equipment-${ this.props.uid }` }
                 index={ this.props.index }
             >
                 {(provided, snapshot) => {
@@ -44,6 +46,7 @@ export default class FieldEquipment extends Component {
                                     singleLine
                                     toolbar={ wprm_admin.addons.premium ? 'all' : 'no-link' }
                                     className="wprm-admin-modal-field-equipment-amount"
+                                    aria-label={ __wprm( 'Equipment amount' ) }
                                     value={ amount }
                                     placeholder="1"
                                     onChange={ (amount, changeOptions = {}) => this.props.onChangeEquipment( { amount }, changeOptions ) }
@@ -51,14 +54,18 @@ export default class FieldEquipment extends Component {
                                 <FieldRichText
                                     singleLine
                                     toolbar="equipment"
+                                    aria-label={ __wprm( 'Equipment name' ) }
                                     value={ this.props.name }
                                     placeholder={ 'howto' === this.props.recipeType ? __wprm( 'Pair of scissors' ) : __wprm( 'Pressure cooker' ) }
-                                    onChange={ (name, changeOptions = {}) => this.props.onChangeEquipment( { name }, changeOptions ) }
+                                    // Another name has other affiliate fields and another product: looked up again (editing/row-lookups.js).
+                                    onChange={ (name, changeOptions = {}) => this.props.onChangeEquipment( { name, affiliate: false, product: false }, changeOptions ) }
                                 />
                                 <FieldRichText
                                     singleLine
                                     toolbar={ wprm_admin.addons.premium ? 'all' : 'no-link' }
                                     value={ notes }
+                                    commandField="equipment-notes"
+                                    aria-label={ __wprm( 'Equipment notes' ) }
                                     placeholder={ __wprm( 'optional' ) }
                                     onChange={ (notes, changeOptions = {}) => this.props.onChangeEquipment( { notes }, changeOptions ) }
                                     onKeyDown={(event) => {
@@ -70,15 +77,22 @@ export default class FieldEquipment extends Component {
                             </div>
                             <div className="wprm-admin-modal-field-equipment-after-container">
                                 <div className="wprm-admin-modal-field-equipment-after-container-icons">
-                                    <Icon
-                                        type="trash"
-                                        onClick={ this.props.onDelete }
+                                    <RowMarks marks={ this.props.marks } columns={ this.props.markColumns } />
+                                {
+                                    this.props.onMove
+                                    &&
+                                    <RowMenu
+                                        label={ __wprm( 'Equipment actions' ) }
+                                        items={ [
+                                            { id: 'up', label: __wprm( 'Move up' ), disabled: 0 === this.props.index, onSelect: () => this.props.onMove( -1 ) },
+                                            { id: 'down', label: __wprm( 'Move down' ), disabled: !! this.props.isLast, onSelect: () => this.props.onMove( 1 ) },
+                                            { id: 'above', label: __wprm( 'Insert above' ), keepFocus: false, onSelect: this.props.onInsertAbove },
+                                            { id: 'below', label: __wprm( 'Insert below' ), keepFocus: false, onSelect: this.props.onAdd },
+                                            ...markMenuItems( this.props.marks ),
+                                            { id: 'delete', label: __wprm( 'Delete' ), keepFocus: false, onSelect: this.props.onDelete },
+                                        ] }
                                     />
-                                    <Icon
-                                        type="plus"
-                                        title={ __wprm( 'Insert After' ) }
-                                        onClick={ this.props.onAdd }
-                                    />
+                                }
                                 </div>
                             </div>
                         </div>

@@ -72,6 +72,11 @@ class WPRM_Api_Manage_Ideas {
 	public static function api_manage_ideas( $request ) {
 		$params = $request->get_params();
 
+		// The counts next to the table's views.
+		if ( WPRM_Manage_Counts::wanted( $params ) ) {
+			return WPRM_Manage_Counts::respond( $params, array( __CLASS__, __FUNCTION__ ) );
+		}
+
 		$page = isset( $params['page'] ) ? intval( $params['page'] ) : 0;
 		$page_size = isset( $params['pageSize'] ) ? intval( $params['pageSize'] ) : 25;
 		$sorted = isset( $params['sorted'] ) ? $params['sorted'] : array( array( 'id' => 'last_updated', 'desc' => true ) );
@@ -102,8 +107,7 @@ class WPRM_Api_Manage_Ideas {
 			case 'type':
 			case 'status':
 			case 'source':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprm_' . $sorted[0]['id'];
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_' . $sorted[0]['id'], false );
 				break;
 			default:
 				$args['orderby'] = 'modified';
@@ -231,12 +235,12 @@ class WPRM_Api_Manage_Ideas {
 
 		$date_search = $wp_query->get( 'wprm_search_date' );
 		if ( $date_search ) {
-			$where .= ' AND DATE_FORMAT(' . $wpdb->posts . '.post_date, \'%Y-%m-%d %T\') LIKE \'%' . esc_sql( $wpdb->esc_like( $date_search ) ) . '%\'';
+			$where .= ' AND ' . WPRM_Manage_Date_Filter::where( $wpdb->posts . '.post_date', $date_search );
 		}
 
 		$last_updated_search = $wp_query->get( 'wprm_search_last_updated' );
 		if ( $last_updated_search ) {
-			$where .= ' AND DATE_FORMAT(' . $wpdb->posts . '.post_modified, \'%Y-%m-%d %T\') LIKE \'%' . esc_sql( $wpdb->esc_like( $last_updated_search ) ) . '%\'';
+			$where .= ' AND ' . WPRM_Manage_Date_Filter::where( $wpdb->posts . '.post_modified', $last_updated_search );
 		}
 
 		$title_search = $wp_query->get( 'wprm_search_title' );

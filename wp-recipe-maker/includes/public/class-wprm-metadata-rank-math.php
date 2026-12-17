@@ -171,7 +171,7 @@ class WPRM_Metadata_Rank_Math {
 		$content = str_ireplace( '<!-- /wp:wp-recipe-maker/recipe -->', '', $content );
 
 		// Make sure fallback is shown, if not already there.
-		$content = WPRM_Fallback_Recipe::replace_shortcode_with_fallback( $content );
+		$content = WPRM_Fallback_Recipe::replace_shortcode_with_fallback( $content, false );
 
 		return $content;
 	}

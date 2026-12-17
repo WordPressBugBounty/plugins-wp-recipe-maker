@@ -3,8 +3,9 @@ import React, { useState } from 'react';
 import { __wprm } from 'Shared/Translations';
 
 import KitchenConnection from './settings/special/KitchenConnection';
+import KitchenWindowReturn from './KitchenWindowReturn';
 
-const KitchenPage = () => {
+const KitchenFullPage = () => {
     const [status, setStatus] = useState(false);
     const connected = status && status.connected;
     const premiumActive = status && status.premium_active;
@@ -26,7 +27,7 @@ const KitchenPage = () => {
                     {
                         connected && status.kitchen_origin
                         ?
-                        <a className="button button-primary" href={status.kitchen_origin} target="_blank" rel="noopener noreferrer">{ __wprm( 'Open WPRM Kitchen' ) }</a>
+                        <a className="button button-primary button-compact" href={status.kitchen_origin} target="_blank" rel="noopener noreferrer">{ __wprm( 'Open WPRM Kitchen' ) }</a>
                         : null
                     }
                 </div>
@@ -96,6 +97,21 @@ const KitchenPage = () => {
             </section>
         </div>
     );
+};
+
+// Back in the small window of the connect window (wprm_kitchen_window): finish there and close it.
+// With the flag but nothing to finish and no connection, the page as it always is.
+const KitchenPage = () => {
+    const [ windowReturn, setWindowReturn ] = useState( () => !! new URLSearchParams( window.location.search ).get( 'wprm_kitchen_window' ) );
+    if ( windowReturn ) {
+        return <KitchenWindowReturn onNothingToFinish={ () => {
+            const address = new URL( window.location.href );
+            address.searchParams.delete( 'wprm_kitchen_window' );
+            window.history.replaceState( window.history.state, '', address.toString() );
+            setWindowReturn( false );
+        } } />;
+    }
+    return <KitchenFullPage />;
 };
 
 export default KitchenPage;

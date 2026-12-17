@@ -22,6 +22,31 @@
         font-size: 16px;
     }
 
+    // Controls in their own wrapper, optionally between the header text and decoration.
+    .wprm-recipe-header-actions {
+        --wprm-header-actions-gap: 10px;
+
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        text-transform: none;
+        font-style: normal;
+        font-weight: normal;
+        letter-spacing: normal;
+        font-size: 16px;
+
+        // Spacing on the controls themselves, so hidden controls don't leave a gap.
+        > * {
+            margin-inline-start: var(--wprm-header-actions-gap);
+        }
+    }
+
+    // Right aligned: the controls are between the decoration and the header text.
+    &.wprm-align-right.wprm-header-actions-before-line .wprm-recipe-header-actions > * {
+        margin-inline-start: 0;
+        margin-inline-end: var(--wprm-header-actions-gap);
+    }
+
     .wprm-header-toggle {
         float: right;
 
@@ -29,6 +54,27 @@
             color: #333333;
             text-decoration: none;
             cursor: pointer;
+        }
+    }
+}
+
+// Move the same header controls to their own line below the header text on narrow recipe cards.
+@each $breakpoint in 900, 800, 700, 600, 500, 400 {
+    .wprm-recipe.wprm-max-#{$breakpoint} .wprm-recipe-header.wprm-header-actions-reflow-#{$breakpoint} {
+        .wprm-recipe-header-actions {
+            order: 1;
+            flex-basis: 100%;
+            display: flex;
+            column-gap: var(--wprm-header-actions-gap);
+            justify-content: flex-start;
+
+            > * {
+                margin: 10px 0 0 0;
+            }
+
+            &.wprm-recipe-header-actions-reflow-center { justify-content: center; }
+            &.wprm-recipe-header-actions-reflow-flex-end { justify-content: flex-end; }
+            &.wprm-recipe-header-actions-reflow-space-between { justify-content: space-between; }
         }
     }
 }

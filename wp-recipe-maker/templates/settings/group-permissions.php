@@ -120,7 +120,8 @@ $permissions = array(
 			'settings' => array(
 				array(
 					'id' => 'features_dashboard_access',
-					'name' => __( 'Access to Dashboard Page', 'wp-recipe-maker' ),
+					'name' => __( 'Access to Home Page', 'wp-recipe-maker' ),
+					'description' => __( 'Who gets all of Home. On a site that started with version 20.0.0 or later, others who can create recipes and publish posts get a short Home with their own recipes and the guide for authors.', 'wp-recipe-maker' ),
 					'type' => 'text',
 					'default' => 'manage_options',
 					'sanitize' => function( $value ) {
@@ -174,7 +175,8 @@ $permissions = array(
 				),
 				array(
 					'id' => 'features_faq_access',
-					'name' => __( 'Access to FAQ & Support Page', 'wp-recipe-maker' ),
+					'name' => __( 'Access to Help Page', 'wp-recipe-maker' ),
+					'description' => __( 'Who gets all of Help, with the site check and support. On a site that started with version 20.0.0 or later, others who can create recipes and publish posts get the answers, the guide for authors and the documentation.', 'wp-recipe-maker' ),
 					'type' => 'text',
 					'default' => 'manage_options',
 					'sanitize' => function( $value ) {
@@ -194,6 +196,51 @@ $permissions = array(
 					'description' => __( 'Show WP Recipe Maker in Admin Bar on frontend for easy editing and shortcuts.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => true,
+				),
+			),
+		),
+		array(
+			'name' => __( 'AI Agents & MCP', 'wp-recipe-maker' ),
+			'description' => __( 'WP Recipe Maker registers abilities with the WordPress Abilities API (WordPress 6.9 or later). With the MCP Adapter plugin, AI agents like Claude or ChatGPT can use them to find and read your recipes, and optionally create and edit drafts, acting as the WordPress user they log in as. Agents only ever see recipes that user can edit.', 'wp-recipe-maker' ),
+			'documentation' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/ai-agents-mcp/',
+			'settings' => array(
+				array(
+					'id' => 'abilities_exposure',
+					'name' => __( 'Abilities for AI Agents', 'wp-recipe-maker' ),
+					'description' => __( 'By default, agents can only read recipes. You can also allow them to create and edit drafts. Check where you use shared drafts first. If you reuse a draft in a published post, edits may appear there even with live editing off.', 'wp-recipe-maker' ),
+					'type' => 'dropdown',
+					'default' => 'read',
+					'options' => array(
+						'none' => __( 'None', 'wp-recipe-maker' ),
+						'read' => __( 'Read recipes', 'wp-recipe-maker' ),
+						'read_write' => __( 'Read recipes and create or edit drafts', 'wp-recipe-maker' ),
+					),
+				),
+				array(
+					'id' => 'abilities_edit_live',
+					'name' => __( 'Let Agents Edit Published Recipes', 'wp-recipe-maker' ),
+					'description' => __( 'Also let agents change recipes that are published, scheduled or private, and drafts used in a published post. Changes show on your site right away. Every change first stores the recipe as it was in a revision, so it can be undone, and this only works when WordPress keeps at least 2 revisions. Agents can restore an earlier revision, including its images. They can\'t directly set the status or author of a recipe, or delete it.', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => false,
+					'dependency' => array(
+						'id' => 'abilities_exposure',
+						'value' => 'read_write',
+					),
+				),
+				array(
+					'id' => 'features_abilities_access',
+					'name' => __( 'Access to Abilities', 'wp-recipe-maker' ),
+					'description' => __( 'Minimum capability a user needs to use any WP Recipe Maker ability, independent of the Manage page access. Users still only get the recipes they can edit. The default, edit_others_posts, gives access to editors and administrators. Use publish_posts to include authors.', 'wp-recipe-maker' ),
+					'type' => 'text',
+					'default' => 'edit_others_posts',
+					'sanitize' => function( $value ) {
+						return preg_replace( '/[,\s]/', '', $value );
+					},
+					'dependency' => array(
+						'id' => 'abilities_exposure',
+						'value' => 'none',
+						'type' => 'inverse',
+					),
 				),
 			),
 		),

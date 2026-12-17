@@ -1,0 +1,1688 @@
+// Home and the guided start (docs/plans/20.0.0-onboarding.md). In the look of the 20.0.0 recipe
+// editor: its tokens (css/admin/modal/recipe/shell.scss) are repeated here, as Home is not inside it.
+
+@import '../onboarding/tick-row';
+
+.wprm-home,
+.wprm-home-screen {
+    --wprm-home-text: #1e1e1e;
+    --wprm-home-muted: #646970;
+    --wprm-home-border: #dcdcde;
+    --wprm-home-border-light: #f0f0f1;
+    --wprm-home-surface: #fff;
+    --wprm-home-subtle: #f6f7f7;
+    // The accent follows WordPress's admin colour (css/admin/shared/accent.scss).
+    --wprm-home-accent: var(--wprm-admin-accent, #2271b1);
+    --wprm-home-accent-light: color-mix(in srgb, var(--wprm-home-accent) 10%, #fff);
+    --wprm-home-good: #00a32a;
+    --wprm-home-good-light: #edfaef;
+    --wprm-home-warning: #996800;
+    --wprm-home-warning-light: #fcf9e8;
+    --wprm-home-error: #b32d2e;
+    --wprm-home-radius: 4px;
+
+    color: var(--wprm-home-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+
+    h1 {
+        margin: 0;
+        padding: 0;
+        color: var(--wprm-home-text);
+        font-size: 23px;
+        font-weight: 400;
+        line-height: 1.3;
+    }
+
+    h2 {
+        margin: 0;
+        color: var(--wprm-home-text);
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    h1:focus,
+    h2:focus {
+        outline: none;
+    }
+}
+
+.wprm-home {
+    max-width: 1240px;
+    padding-top: 8px;
+}
+
+.wprm-home-muted {
+    color: var(--wprm-home-muted);
+}
+
+.wprm-home-error {
+    color: var(--wprm-home-error);
+}
+
+.wprm-home-eyebrow {
+    margin-bottom: 8px;
+    color: var(--wprm-home-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.wprm-home-eyebrow-good {
+    color: var(--wprm-home-good);
+}
+
+.wprm-home-lead {
+    margin: 8px 0 20px;
+    color: #3c434a;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+// Header and tabs.
+.wprm-home-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.wprm-home-tabs {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--wprm-home-border);
+
+    a {
+        padding: 10px 0;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        color: var(--wprm-home-muted);
+        text-decoration: none;
+
+        &[aria-current="page"] {
+            border-bottom-color: var(--wprm-home-accent);
+            color: var(--wprm-home-text);
+            font-weight: 600;
+        }
+
+        // WordPress draws a focus box on every focused link; only for the keyboard here.
+        &:focus {
+            box-shadow: none;
+            outline: none;
+        }
+
+        &:focus-visible {
+            border-radius: 2px;
+            box-shadow: 0 0 0 2px var(--wprm-home-accent);
+        }
+    }
+}
+
+// The start (c1c).
+.wprm-home-start {
+    display: grid;
+    // Two columns as long as both fit, whatever the window and the admin menu take.
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 40px;
+    padding: 24px 0;
+
+    h1 {
+        font-size: 30px;
+        font-weight: 600;
+    }
+}
+
+.wprm-home-start-main {
+    max-width: 560px;
+}
+
+.wprm-home-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.wprm-home-choice {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 16px;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 6px;
+    background: var(--wprm-home-surface);
+    cursor: pointer;
+
+    &.wprm-home-choice-checked {
+        border-color: var(--wprm-home-accent);
+        box-shadow: 0 0 0 1px var(--wprm-home-accent);
+        background: #f6f9fd;
+    }
+
+    &:focus-within {
+        outline: 2px solid var(--wprm-home-accent);
+        outline-offset: 2px;
+    }
+
+    input {
+        margin: 0 0 0 auto;
+    }
+}
+
+.wprm-home-choice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    strong {
+        font-size: 14px;
+    }
+
+    span {
+        color: var(--wprm-home-muted);
+    }
+}
+
+.wprm-home-choice-icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background-color: var(--wprm-home-subtle);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 20px;
+}
+
+.wprm-home-choice-icon-paste {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232271b1' stroke-width='2'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E");
+}
+
+.wprm-home-choice-icon-write {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e1e1e' stroke-width='2'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E");
+}
+
+.wprm-home-choice-icon-example {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e1e1e' stroke-width='2'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+
+.wprm-home-choice-icon-look {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e1e1e' stroke-width='2'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1-1-1.3-1-2.3 0-.8.7-1.2 1.5-1.2H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8z'/%3E%3Ccircle cx='7.5' cy='11' r='1'/%3E%3Ccircle cx='10' cy='7' r='1'/%3E%3Ccircle cx='15' cy='7.5' r='1'/%3E%3C/svg%3E");
+}
+
+.wprm-home-start-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 20px;
+    color: var(--wprm-home-muted);
+}
+
+.wprm-home-start-skip {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--wprm-home-border);
+    color: var(--wprm-home-muted);
+
+    .button-link {
+        color: var(--wprm-home-accent);
+        text-decoration: underline;
+    }
+}
+
+.wprm-home-start-side {
+    min-width: 0;
+
+    p {
+        margin-top: 8px;
+    }
+}
+
+// A page of the site in a browser drawing (home/SiteFrame.js).
+.wprm-home-site-frame {
+    overflow: hidden;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 8px;
+    background: var(--wprm-home-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.wprm-home-site-frame-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--wprm-home-border);
+    background: var(--wprm-home-subtle);
+
+    > span[aria-hidden="true"] {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #c3c4c7;
+    }
+}
+
+.wprm-home-site-frame-address {
+    flex: 1;
+    min-width: 0;
+    margin-left: 8px;
+    padding: 2px 10px;
+    overflow: hidden;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 12px;
+    background: var(--wprm-home-surface);
+    color: var(--wprm-home-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// "Go into the preview": out of sight until it has keyboard focus, like a skip link.
+.wprm-home-site-frame-enter {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+
+    &:focus {
+        position: static;
+        width: auto;
+        height: auto;
+        padding: 2px 10px;
+        overflow: visible;
+        clip-path: none;
+        border: 1px solid var(--wprm-home-accent, var(--wprm-admin-accent, #2271b1));
+        border-radius: 12px;
+        background: var(--wprm-home-surface);
+        color: var(--wprm-home-accent, var(--wprm-admin-accent, #2271b1));
+        font-size: 12px;
+        cursor: pointer;
+    }
+}
+
+.wprm-home-site-frame-inside {
+    flex: none;
+    font-size: 12px;
+}
+
+.wprm-home-site-frame-view {
+    position: relative;
+    overflow: hidden;
+
+    iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border: 0;
+        transform-origin: top left;
+        background: #fff;
+    }
+}
+
+.wprm-home-site-frame-loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.6) 0%, rgba(240, 240, 241, 0.6) 50%, rgba(255, 255, 255, 0.6) 100%);
+    background-size: 200% 100%;
+    animation: wprm-home-wait 1.4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes wprm-home-wait {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+// Cards.
+.wprm-home-card {
+    margin: 0 0 16px;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 6px;
+    background: var(--wprm-home-surface);
+}
+
+.wprm-home-card-header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--wprm-home-border-light);
+}
+
+.wprm-home-card-header-action {
+    margin-left: auto !important;
+}
+
+.wprm-home-card-empty {
+    margin: 0;
+    padding: 16px;
+}
+
+.wprm-home-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 20px;
+
+    @media (max-width: 1100px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wprm-admin-dashboard-block-container {
+        margin: 0 0 16px;
+        border: 1px solid var(--wprm-home-border);
+        border-radius: 6px;
+    }
+}
+
+// Getting started.
+.wprm-home-progress-text {
+    color: var(--wprm-home-muted);
+}
+
+.wprm-home-progress {
+    width: 120px;
+    height: 6px;
+    appearance: none;
+    border: 0;
+    border-radius: 3px;
+    background: var(--wprm-home-border-light);
+
+    &::-webkit-progress-bar {
+        border-radius: 3px;
+        background: var(--wprm-home-border-light);
+    }
+
+    &::-webkit-progress-value {
+        border-radius: 3px;
+        background: var(--wprm-home-good);
+    }
+
+    &::-moz-progress-bar {
+        border-radius: 3px;
+        background: var(--wprm-home-good);
+    }
+}
+
+.wprm-home-steps {
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 0;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--wprm-home-border-light);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+}
+
+.wprm-home-step-mark {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    box-sizing: border-box;
+    border: 1.5px solid #a7aaad;
+    border-radius: 50%;
+}
+
+.wprm-home-step-done {
+    .wprm-home-step-mark {
+        border: 0;
+        background: var(--wprm-home-good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 12px no-repeat;
+    }
+
+    .wprm-home-step-text strong {
+        font-weight: 400;
+    }
+}
+
+.wprm-home-step-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    span {
+        color: var(--wprm-home-muted);
+    }
+}
+
+.wprm-home-step-action {
+    margin-left: auto;
+}
+
+// Worth doing next.
+.wprm-home-next {
+    padding: 16px;
+    border-color: color-mix(in srgb, var(--wprm-home-accent) 26%, #fff);
+    background: color-mix(in srgb, var(--wprm-home-accent) 6%, #fff);
+
+    h2 {
+        margin-bottom: 6px;
+    }
+
+    p {
+        margin: 0 0 12px;
+    }
+}
+
+.wprm-home-next-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+// Your recipes.
+.wprm-home-recipes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 0;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--wprm-home-border-light);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    img,
+    .wprm-home-recipe-no-image {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        background: var(--wprm-home-subtle);
+        object-fit: cover;
+    }
+}
+
+.wprm-home-recipe-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+    > span:last-child {
+        color: var(--wprm-home-muted);
+    }
+}
+
+.wprm-home-recipe-title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.wprm-home-recipe-view {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    height: 24px;
+    color: var(--wprm-home-muted);
+    border-radius: var(--wprm-home-radius);
+
+    .wprm-admin-icon {
+        opacity: 1;
+        margin: 0;
+        line-height: 0;
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--wprm-home-accent-light);
+        color: var(--wprm-home-accent);
+    }
+}
+
+.wprm-home-recipe-name.button-link {
+    color: var(--wprm-home-text);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--wprm-home-accent);
+    }
+}
+
+.wprm-home-recipe-status {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+}
+
+@media (max-width: 600px) {
+    .wprm-home-recipes li {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+
+    .wprm-home-recipe-text {
+        flex: 1 1 calc(100% - 52px);
+    }
+
+    .wprm-home-recipe-status {
+        margin-inline-start: 52px;
+        flex-wrap: wrap;
+    }
+}
+
+// Pills: states, plans, statuses.
+.wprm-home-pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid #c3c4c7;
+    border-radius: 10px;
+    color: var(--wprm-home-muted);
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+}
+
+.wprm-home-pill-good,
+.wprm-home-pill-on,
+.wprm-home-pill-in_use {
+    border-color: #68de7c;
+    background: var(--wprm-home-good-light);
+    color: #007017;
+}
+
+.wprm-home-pill-warning {
+    border-color: #f0c33c;
+    background: var(--wprm-home-warning-light);
+    color: var(--wprm-home-warning);
+}
+
+.wprm-home-pill-plan {
+    border-color: #dcdcde;
+    background: var(--wprm-home-subtle);
+    color: var(--wprm-home-muted);
+}
+
+.wprm-home-pill-example {
+    border-color: #dba617;
+    background: #fcf9e8;
+    color: #6e4d00;
+}
+
+// The writer's Home: a sentence above the guide links.
+.wprm-home-card-text {
+    margin: 0;
+    padding: 12px 16px 0;
+}
+
+// The writer's Home: its first card is not in a list of arrival cards.
+.wprm-home-writer .wprm-home-arrival {
+    margin-bottom: 16px;
+}
+
+// Help.
+.wprm-home-links {
+    margin: 0;
+    padding: 12px 16px;
+    list-style: none;
+
+    li {
+        margin: 0;
+        padding: 4px 0;
+    }
+}
+
+// What WP Recipe Maker can do (c5c2).
+.wprm-home-features-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.wprm-home-features-search {
+    width: 260px;
+    min-height: 32px;
+}
+
+.wprm-home-segmented {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: var(--wprm-home-radius);
+    background: var(--wprm-home-surface);
+
+    button {
+        padding: 5px 12px;
+        border: 0;
+        border-right: 1px solid var(--wprm-home-border);
+        background: none;
+        color: var(--wprm-home-text);
+        font-size: 13px;
+        cursor: pointer;
+
+        &:last-child {
+            border-right: 0;
+        }
+
+        &[aria-pressed="true"] {
+            background: var(--wprm-home-accent-light);
+            color: var(--wprm-home-accent);
+            font-weight: 600;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-home-accent);
+            outline-offset: -2px;
+        }
+    }
+}
+
+.wprm-home-features-hide {
+    @include wprm-tick-row( 20px, 6px );
+    margin-left: auto;
+}
+
+.wprm-home-features-plan {
+    margin-left: auto;
+}
+
+.wprm-home-features-groups {
+    columns: 2 460px;
+    column-gap: 24px;
+}
+
+.wprm-home-features-group {
+    break-inside: avoid;
+    margin-bottom: 8px;
+
+    h2 {
+        margin-bottom: 8px;
+        font-size: 14px;
+    }
+}
+
+.wprm-home-features-list {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 140px;
+        gap: 12px;
+        align-items: center;
+        margin: 0;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--wprm-home-border-light);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+}
+
+.wprm-home-feature-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    span {
+        color: var(--wprm-home-muted);
+    }
+}
+
+.wprm-home-feature-action {
+    text-align: right;
+}
+
+// The full-screen steps (start/Screen.js).
+body.wprm-home-screen-open {
+    overflow: hidden;
+}
+
+.wprm-home-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    background: #f6f7f7;
+}
+
+.wprm-home-screen-bar {
+    display: flex;
+    flex: none;
+    gap: 16px;
+    align-items: center;
+    height: 56px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--wprm-home-border);
+    background: var(--wprm-home-surface);
+}
+
+.wprm-home-screen-brand {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    font-weight: 600;
+}
+
+.wprm-home-screen-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--wprm-home-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M12 3l9 5-9 5-9-5z'/%3E%3Cpath d='M3 13l9 5 9-5'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+.wprm-home-screen-steps {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0;
+        color: var(--wprm-home-muted);
+
+        & + li::before {
+            content: "";
+            width: 32px;
+            height: 1px;
+            margin-right: 4px;
+            background: #c3c4c7;
+        }
+    }
+
+    .wprm-home-screen-step-current {
+        color: var(--wprm-home-text);
+        font-weight: 600;
+    }
+
+    .wprm-home-screen-step-done {
+        color: var(--wprm-home-text);
+    }
+}
+
+.wprm-home-screen-step-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    box-sizing: border-box;
+    border: 1.5px solid #c3c4c7;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+
+    .wprm-home-screen-step-current & {
+        border-color: var(--wprm-home-accent);
+        background: var(--wprm-home-accent);
+        color: #fff;
+    }
+
+    .wprm-home-screen-step-skipped & {
+        border-style: dashed;
+    }
+
+    .wprm-home-screen-step-done & {
+        border: 0;
+        background: var(--wprm-home-good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 12px no-repeat;
+    }
+}
+
+.wprm-home-screen-right {
+    display: flex;
+    flex: 1;
+    gap: 16px;
+    align-items: center;
+    justify-content: flex-end;
+
+    .button-link {
+        color: var(--wprm-home-accent);
+        text-decoration: underline;
+    }
+}
+
+.wprm-home-screen-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.wprm-home-screen-loading {
+    max-width: 640px;
+    margin: 60px auto;
+}
+
+@media (max-width: 781px) {
+    .wprm-home-screen-steps {
+        display: none;
+    }
+}
+
+// The look (c3b).
+.wprm-home-look {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    height: 100%;
+
+    @media (max-width: 960px) {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+    }
+}
+
+.wprm-home-look-preview {
+    min-width: 0;
+    padding: 24px 30px;
+    overflow: auto;
+}
+
+.wprm-home-look-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+
+    .wprm-home-eyebrow {
+        margin: 0;
+    }
+}
+
+.wprm-home-look-frame-phone {
+    max-width: 390px;
+    margin: 0 auto;
+}
+
+.wprm-home-look-kitchen {
+    // The picture at its own size or smaller, never enlarged.
+    max-width: 362px;
+    margin: 0 auto;
+
+    p {
+        margin: 0 0 10px;
+    }
+
+    img {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--wprm-home-border);
+        border-radius: 8px;
+    }
+}
+
+.wprm-home-look-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-left: 1px solid var(--wprm-home-border);
+    background: var(--wprm-home-surface);
+
+    @media (max-width: 960px) {
+        overflow: visible;
+        border-left: 0;
+        border-top: 1px solid var(--wprm-home-border);
+    }
+}
+
+// Scrolls on its own above the footer, with room at its end. A shadow at the bottom edge shows
+// while there is more below (the white cover scrolls with the content and hides it at the end).
+.wprm-home-look-panel-body {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 24px 24px;
+    overflow: auto;
+    background:
+        linear-gradient(var(--wprm-home-surface), var(--wprm-home-surface)) center bottom / 100% 24px no-repeat local,
+        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .14), transparent) center bottom / 100% 10px no-repeat scroll;
+
+    h1 {
+        margin: 0;
+    }
+
+    > p {
+        margin: 2px 0 12px;
+    }
+
+    @media (max-width: 960px) {
+        overflow: visible;
+    }
+}
+
+.wprm-home-look-group {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+
+    legend {
+        margin-bottom: 6px;
+        padding: 0;
+        font-weight: 600;
+    }
+
+    > .wprm-home-muted {
+        margin-bottom: 6px;
+    }
+}
+
+.wprm-home-look-templates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.wprm-home-look-template {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 6px;
+    text-align: center;
+    cursor: pointer;
+
+    &.wprm-home-look-template-picked {
+        border-color: var(--wprm-home-accent);
+        box-shadow: 0 0 0 1px var(--wprm-home-accent);
+    }
+
+    &:focus-within {
+        outline: 2px solid var(--wprm-home-accent);
+        outline-offset: 2px;
+    }
+
+    .wprm-te-thumb {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+    }
+}
+
+.wprm-home-look-kitchen-thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--wprm-home-subtle);
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+    }
+}
+
+// A WPRM Kitchen tile: its name with the "WPRM Kitchen" label beside it, under the drawing (on
+// the drawing it covered the recipe's name). It goes under the name when the tile is narrow.
+.wprm-home-look-template-name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 2px 6px;
+}
+
+// The Template Editor's pictures (template-editor/app/home/Thumbnail.js), as its own CSS is not on Home.
+.wprm-te-thumb {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: linear-gradient(90deg, #f0f0f1 0%, #f6f7f7 50%, #f0f0f1 100%);
+    background-size: 200% 100%;
+    animation: wprm-home-wait 1.4s ease-in-out infinite;
+
+    &.is-ready,
+    &.is-failed {
+        animation: none;
+        background: #fff;
+    }
+}
+
+.wprm-te-thumb-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    transform-origin: top left;
+    pointer-events: none;
+    background: #fff;
+}
+
+.wprm-te-thumb-note {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wprm-home-muted);
+    font-size: 12px;
+}
+
+.wprm-home-look-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.wprm-home-look-color {
+    position: relative;
+    cursor: pointer;
+
+    input {
+        position: absolute;
+        opacity: 0;
+    }
+
+    span:not(.screen-reader-text) {
+        display: block;
+        width: 28px;
+        height: 28px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px var(--wprm-home-border);
+    }
+
+    input:checked + span {
+        box-shadow: 0 0 0 2px var(--wprm-home-accent);
+    }
+
+    input:focus-visible + span {
+        outline: 2px solid var(--wprm-home-accent);
+        outline-offset: 3px;
+    }
+}
+
+.wprm-home-look-color-own {
+    @include wprm-tick-row( 20px, 6px );
+    margin-left: 8px;
+    cursor: pointer;
+}
+
+.wprm-home-look-tick {
+    @include wprm-tick-row( 20px, 8px );
+    cursor: pointer;
+}
+
+.wprm-home-look-footer {
+    // Under the scrolling part of the panel, so "Use this look" is always in view.
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 24px 24px;
+    border-top: 1px solid var(--wprm-home-border-light);
+    background: var(--wprm-home-surface);
+
+    p {
+        flex: 0 0 100%;
+        margin: 0;
+    }
+
+    // "Change it any time …" next to the button, so the footer takes one row.
+    > .wprm-home-muted {
+        flex: 1 1 140px;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+}
+
+.wprm-home-look-kitchen-note {
+    font-size: 14px;
+}
+
+// The end (c4c).
+.wprm-home-done {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 40px;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 24px;
+
+    @media (max-width: 960px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    h1 {
+        font-size: 28px;
+        font-weight: 600;
+    }
+}
+
+.wprm-home-done-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.wprm-home-done-next-body {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding: 16px;
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+.wprm-home-done-block {
+    display: flex;
+    flex: 0 0 180px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid #1e1e1e;
+    border-radius: 2px;
+
+    > span:last-child {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 6px;
+
+        span {
+            height: 5px;
+            border-radius: 3px;
+            background: var(--wprm-home-border);
+        }
+    }
+}
+
+.wprm-home-done-block-plus {
+    display: flex;
+    flex: 0 0 24px;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    border-radius: 2px;
+    background: #1e1e1e;
+    color: #fff;
+    font-weight: 600;
+}
+
+.wprm-home-done-email {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 16px;
+
+    label {
+        @include wprm-tick-row( 20px, 10px );
+        flex: 1;
+        cursor: pointer;
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+
+            span {
+                color: var(--wprm-home-muted);
+            }
+        }
+    }
+}
+
+.wprm-home-serp {
+    padding: 16px;
+}
+
+.wprm-home-serp-site {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+
+    > span:last-child {
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+    }
+}
+
+.wprm-home-serp-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f0e6d6;
+}
+
+.wprm-home-serp-body {
+    display: flex;
+    gap: 16px;
+
+    > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    p {
+        margin: 6px 0 0;
+        color: #4d5156;
+        line-height: 1.5;
+    }
+
+    img {
+        flex: 0 0 92px;
+        width: 92px;
+        height: 92px;
+        border-radius: 8px;
+        object-fit: cover;
+    }
+}
+
+.wprm-home-serp-title {
+    margin-bottom: 4px;
+    color: #1a0dab;
+    font-family: arial, sans-serif;
+    font-size: 19px;
+    line-height: 1.3;
+}
+
+.wprm-home-done-checks {
+    margin: 0 0 8px;
+    padding: 4px 16px;
+    list-style: none;
+
+    li {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 12px;
+        margin: 0;
+        padding: 12px 0 12px 28px;
+        border-bottom: 1px solid var(--wprm-home-border-light);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &::before {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        strong {
+            grid-column: 1;
+        }
+
+        span {
+            grid-column: 1;
+            color: var(--wprm-home-muted);
+        }
+
+        .button-link {
+            grid-column: 2;
+            grid-row: 1;
+        }
+    }
+
+    .wprm-home-check-good::before {
+        content: "✓";
+        color: var(--wprm-home-good);
+    }
+
+    .wprm-home-check-bad::before {
+        content: "!";
+        color: var(--wprm-home-error);
+    }
+
+    .wprm-home-check-info::before {
+        content: "?";
+        color: var(--wprm-home-accent);
+    }
+
+    .wprm-home-check-star::before {
+        content: "☆";
+        color: var(--wprm-home-accent);
+    }
+}
+
+// The example (c6a).
+.wprm-home-example {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    height: 100%;
+
+    @media (max-width: 960px) {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+    }
+}
+
+.wprm-home-example-preview {
+    min-width: 0;
+    padding: 24px 30px;
+    overflow: auto;
+}
+
+.wprm-home-example-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 28px 24px;
+    border-left: 1px solid var(--wprm-home-border);
+    background: var(--wprm-home-surface);
+
+    p {
+        margin: 0;
+        line-height: 1.5;
+    }
+
+    .button-hero {
+        align-self: flex-start;
+        margin-top: 8px;
+    }
+}
+
+.wprm-home-example-action {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--wprm-home-border);
+    border-radius: 6px;
+    background: var(--wprm-home-surface);
+    color: var(--wprm-home-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--wprm-home-accent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-home-accent);
+        outline-offset: 2px;
+    }
+
+    > span:last-child {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        span {
+            color: var(--wprm-home-muted);
+        }
+    }
+}
+
+.wprm-home-example-templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .button[aria-pressed="true"] {
+        border-color: var(--wprm-home-accent);
+        background: var(--wprm-home-accent-light);
+        color: var(--wprm-home-accent);
+    }
+}
+
+// News (Overview.js): new items, labels, and the whole list.
+.wprm-home-pill-new {
+    margin-left: auto;
+    border-color: transparent;
+    background: var(--wprm-home-accent-light);
+    color: var(--wprm-home-accent);
+}
+
+.wprm-home-news {
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+
+    li {
+        position: relative;
+        margin: 0;
+        padding: 12px 0;
+        font-weight: 500;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+
+        + li {
+            border-top: 1px solid var(--wprm-home-border-light);
+        }
+    }
+
+    a {
+        width: 100%;
+        justify-content: space-between;
+        color: var(--wprm-home-text);
+        text-decoration: none;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .dashicons {
+            color: var(--wprm-home-muted);
+        }
+
+        &:hover,
+        &:focus-visible {
+            color: var(--wprm-home-accent);
+            text-decoration: underline;
+        }
+    }
+
+    .wprm-home-news-new {
+        font-weight: 600;
+
+        .wprm-home-news-meta::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--wprm-home-accent);
+        }
+    }
+}
+
+.wprm-home-news-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: var(--wprm-home-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.wprm-home-news-label {
+    padding: 1px 6px;
+    border-radius: var(--wprm-home-radius);
+    background: var(--wprm-home-subtle);
+    color: #50575e;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.wprm-home-news-all {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.wprm-home-news-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--wprm-home-border-light);
+
+    .button-link {
+        font-weight: 500;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+// Arrival cards and the what's-new strip (mockup s-arrivals).
+.wprm-home-arrivals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+
+    .wprm-home-start-main & {
+        display: block;
+        margin-bottom: 24px;
+    }
+}
+
+.wprm-home-arrival {
+    margin: 0;
+    padding: 18px 20px;
+
+    h2 {
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 6px 0 12px;
+        color: #3c434a;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+}
+
+.wprm-home-arrival-title {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.wprm-home-arrival-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+}
+
+.wprm-home-arrival-licence {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.wprm-home-whats-new {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    border-color: var(--wprm-admin-accent, #2271b1);
+    background: #fff;
+
+    h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    p {
+        margin: 4px 0 0;
+        color: #3c434a;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+}
+
+.wprm-home-whats-new-icon {
+    flex: none;
+    margin-top: 3px;
+    color: var(--wprm-admin-accent, #2271b1);
+}
+
+.wprm-home-whats-new-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wprm-home-whats-new-tag {
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--wprm-admin-accent, #2271b1);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.wprm-home-whats-new-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px !important;
+}
+
+.wprm-home-whats-new-close {
+    flex: none;
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: #50575e;
+    cursor: pointer;
+
+    &:hover {
+        color: #1e1e1e;
+    }
+    &:focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+    }
+}

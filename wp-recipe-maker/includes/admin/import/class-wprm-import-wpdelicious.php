@@ -376,6 +376,57 @@ class WPRM_Import_Wpdelicious extends WPRM_Import {
 	}
 
 	/**
+	 * WP Delicious can be described without saving (see WPRM_Import::describe_recipe()).
+	 *
+	 * @since 20.0.0
+	 * @return bool
+	 */
+	public function can_describe() {
+		return true;
+	}
+
+	/**
+	 * The tag choices the import screen starts with.
+	 *
+	 * @since 20.0.0
+	 * @return array
+	 */
+	public function get_default_post_data() {
+		$delicious_taxonomies = array( 'recipe-keyword', 'recipe-difficulty', 'recipe-key', 'recipe-tag', 'recipe-cooking-method', 'recipe-cuisine', 'recipe-course', 'recipe-badge', 'recipe-dietary' );
+		$post_data = array();
+		foreach ( WPRM_Taxonomies::get_taxonomies() as $wprm_taxonomy => $options ) {
+			$wprm_key = substr( $wprm_taxonomy, 5 );
+			$post_data[ 'wpurp-tags-' . $wprm_key ] = '';
+			foreach ( $delicious_taxonomies as $key ) {
+				if ( $wprm_key === $key || 'recipe-' . $wprm_key === $key ) {
+					$post_data[ 'wpurp-tags-' . $wprm_key ] = $key;
+				}
+			}
+		}
+		return $post_data;
+	}
+
+	/**
+	 * A WP Delicious recipe is its own page: replace_recipe() turns that page into a regular post
+	 * with the new card at the end. Its address changes with the post type.
+	 *
+	 * @since 20.0.0
+	 * @param mixed $id     ID of the WP Delicious recipe.
+	 * @param array $recipe Import array.
+	 * @return array See WPRM_Import::describe_extras().
+	 */
+	public function describe_extras( $id, $recipe ) {
+		$extras = parent::describe_extras( $id, $recipe );
+		$post = get_post( intval( $id ) );
+		if ( $post ) {
+			$extras['posts'][ $post->ID ] = $post->post_title;
+		}
+		$extras['place'] = 'end';
+		$extras['comment_ratings'] = $this->count_comment_ratings( array_keys( $extras['posts'] ), 'rating' );
+		return $extras;
+	}
+
+	/**
 	 * Convert time string to minutes.
 	 *
 	 * @since	9.4.0

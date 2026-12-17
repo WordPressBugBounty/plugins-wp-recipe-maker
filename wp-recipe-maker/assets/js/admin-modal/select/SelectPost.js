@@ -21,7 +21,15 @@ export default class SelectPost extends Component {
     render() {
         return (
             <AsyncSelect
-                placeholder={ __wprm( 'Select or start typing to search for a post' ) }
+                inputId={ this.props.inputId }
+                classNamePrefix={ this.props.classNamePrefix }
+                // Opt in for scrollable modal sidebars; existing consumers keep their defaults.
+                menuPortalTarget={ this.props.menuPortalTarget }
+                menuPosition={ this.props.menuPortalTarget ? 'fixed' : undefined }
+                menuPlacement={ this.props.menuPortalTarget ? 'auto' : undefined }
+                closeMenuOnScroll={ this.props.closeMenuOnScroll }
+                styles={ this.props.menuPortalTarget ? { menuPortal: provided => ({ ...provided, zIndex: 100004 }) } : undefined }
+                placeholder={ this.props.placeholder || __wprm( 'Select or start typing to search for a post' ) }
                 value={this.props.value}
                 onChange={this.props.onValueChange}
                 getOptionValue={({id}) => id}

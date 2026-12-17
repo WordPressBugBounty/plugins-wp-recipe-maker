@@ -1,37 +1,206 @@
 .wprm-addons {
+    --wprm-upgrade-accent: var(--wprm-admin-accent, #2271b1);
+    max-width: 1240px;
+    padding-top: 8px;
+    color: #1e1e1e;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 
-	.wprm-addons-bundle-container {
-		box-sizing: border-box;
-		width: 30%;
-		float: left;
-		margin-top: 15px;
-		margin-right: 1%;
-		padding: 0 20px 20px 20px;
-		border: 1px dashed gray;
+    h1 {
+        padding: 0;
+        font-size: 23px;
+        font-weight: 400;
+    }
 
-		ul {
-			list-style-type: square;
-			margin-left: 10px;
-		}
+    p {
+        margin: 0;
+        color: #646970;
+        font-size: inherit;
+    }
 
-		h2,
-		h3,
-		.wprm-addons-button-container {
-			text-align: center;
-		}
+    a:focus-visible {
+        outline: 2px solid var(--wprm-upgrade-accent);
+        outline-offset: 3px;
+    }
 
-		h3 {
-			font-size: 1.1em;
-		}
-	}
-}
+    .wprm-addons-intro {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 8px 0 16px;
 
-@media all and (max-width: 640px) {
-	.wprm-addons {
-		.wprm-addons-bundle-container {
-			width: 100%;
-			float: none;
-			margin-bottom: 20px;
-		}
-	}
+        strong {
+            color: #1e1e1e;
+        }
+
+        .button {
+            margin: 0;
+            white-space: normal;
+        }
+    }
+
+    .wprm-addons-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(288px, 26%);
+        align-items: start;
+        gap: 24px;
+    }
+
+    .wprm-addons-panel {
+        border: 1px solid #dcdcde;
+        border-radius: 4px;
+        background: #fff;
+    }
+
+    .wprm-addons-included {
+        padding: 16px;
+
+        ul {
+            display: grid;
+            gap: 8px;
+            margin: 12px 0 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #dcdcde;
+        }
+
+        li {
+            display: flex;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .dashicons-yes {
+            flex: none;
+            color: #008a20;
+        }
+    }
+
+    table {
+        width: 100%;
+        border-spacing: 0;
+        text-align: center;
+    }
+
+    h2,
+    thead th {
+        margin: 0;
+        color: #1e1e1e;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    th, td {
+        padding: 12px;
+    }
+
+    thead th {
+        position: sticky;
+        top: var(--wp-admin--admin-bar--height, 32px);
+        z-index: 1;
+        background: #f6f7f7;
+        border-bottom: 1px solid #dcdcde;
+        overflow-wrap: normal;
+        hyphens: auto;
+    }
+
+    th:first-child {
+        padding-inline: 16px;
+        text-align: start;
+    }
+
+    tbody th {
+        font-weight: 400;
+    }
+
+    td {
+        width: 10%;
+        color: #8c8f94;
+
+        .dashicons {
+            color: var(--wprm-upgrade-accent);
+        }
+    }
+
+    tr:not(.wprm-addons-group) + tr > * {
+        border-top: 1px solid #f0f0f1;
+    }
+
+    @media (min-width: 681px) {
+        tbody + tbody tr:nth-child(2) > * {
+            border-top: 1px solid #dcdcde;
+        }
+    }
+
+    .wprm-addons-feature {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+
+        a {
+            flex: none;
+            padding-block: 4px;
+        }
+    }
+
+    .wprm-addons-group,
+    .wprm-addons-jump {
+        display: none;
+    }
+
+    @media (max-width: 1120px) {
+        .wprm-addons-layout {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .wprm-addons-jump {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+        }
+
+        .wprm-addons-included .wprm-addons-jump {
+            margin-inline-start: 16px;
+        }
+
+        .wprm-addons-included ul {
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        }
+    }
+
+    @media (max-width: 680px) {
+        thead,
+        td {
+            display: none;
+        }
+
+        .wprm-addons-group {
+            display: table-row;
+
+            th {
+                background: #f6f7f7;
+                color: #646970;
+                border-bottom: 1px solid #dcdcde;
+            }
+
+            strong {
+                display: inline-block;
+                margin-inline-end: 8px;
+                color: #1e1e1e;
+                font-size: 15px;
+            }
+        }
+
+        tbody + tbody .wprm-addons-group th {
+            border-top: 1px solid #dcdcde;
+        }
+
+        .wprm-addons-feature a {
+            min-height: 32px;
+        }
+    }
 }

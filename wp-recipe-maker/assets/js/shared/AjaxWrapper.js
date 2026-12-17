@@ -1,3 +1,5 @@
+import { describeRequestFailure, errorDetailsFromJson, isLoginRedirect, parseJson, showRequestFailure } from './RequestFailure';
+
 /**
  * Wrapper for WordPress AJAX endpoints using form-urlencoded format.
  * Provides consistent error handling similar to ApiWrapper.
@@ -8,9 +10,11 @@ export default {
      *
      * @param {string} action The AJAX action name (e.g., 'wprm_create_post_for_recipe').
      * @param {Object} params Additional parameters to send in the request body.
-     * @returns {Promise} Promise that resolves with the response data or false on error.
+     * @param {Object} options Optional. onFailure( failure ): show a failure yourself instead of the shared
+     *                         notice, as for ApiWrapper.call(). The result is false either way.
+     * @returns {Promise} Promise that resolves with the response data, or false on any failure after reporting it once. It never rejects.
      */
-    call(action, params = {}) {
+    call(action, params = {}, options = {}) {
         // Get nonce from admin settings.
         const nonce = wprm_admin.nonce;
 
@@ -35,117 +39,146 @@ export default {
             body: bodyParams.toString(),
         };
 
+        const request = { transport: 'ajax', action, method: 'POST', url: wprm_admin.ajax_url };
+
         return fetch(wprm_admin.ajax_url, args).then(function (response) {
-            if (response.ok) {
-                return response.json().then(function (json) {
-                    if (json.success) {
-                        // Return data if available, otherwise return true to indicate success.
-                        // wp_send_json_success() without data returns {"success": true} without a data property.
-                        return json.data !== undefined ? json.data : true;
-                    } else {
-                        // Handle WordPress AJAX error response.
-                        showAjaxErrorMessage(action, args, response, json);
-                        return false;
-                    }
-                }).catch(function (jsonError) {
-                    // Handle JSON parsing errors.
-                    console.error('Failed to parse JSON response:', action, jsonError);
-                    showAjaxErrorMessage(action, args, response, null, jsonError);
-                    return false;
-                });
-            } else {
-                // Handle HTTP error response.
-                showAjaxErrorMessage(action, args, response);
-                return false;
-            }
+            return response.text().then(
+                (text) => handleResponse(response, text, request, options),
+                (error) => reportFailure(describeRequestFailure({ ...request, kind: 'invalid-response', response, error }), options)
+            );
+        }, function (error) {
+            // Network failure or timeout: fetch rejects without a response.
+            return reportFailure(describeRequestFailure({ ...request, kind: 'network', error }), options);
         }).catch(function (error) {
-            // Handle network errors or other fetch failures.
-            console.error('AJAX request failed:', action, error);
-            showAjaxErrorMessage(action, args, null, null, error);
+            // Never reject to callers.
+            console.error('AJAX request failed unexpectedly:', action, error);
             return false;
         });
     },
 };
 
 /**
- * Show error message for AJAX endpoint failures.
+ * What admin-ajax.php sends when the session or nonce is no longer valid:
+ * - "-1" (403): check_ajax_referer() with its default $stop.
+ * - "0" (400): admin-ajax.php for a logged-out visitor, as WPRM registers no wp_ajax_nopriv_ handlers
+ *   for these actions. A missing action for a logged-in user also answers "0" (400), but every action
+ *   these wrappers call is registered by Free itself.
+ * - "" or "0" (200): the WPRM handlers call check_ajax_referer( 'wprm', 'security', false ) and fall
+ *   through to an empty wp_die() when the nonce check fails.
+ * - A redirect to wp-login.php.
+ * A message containing words like "permission" is not one of them: that is a plain capability error.
  *
- * @param {string} action The AJAX action that failed.
- * @param {Object} args The fetch arguments used.
- * @param {Response|null} response The response object, if available.
- * @param {Object|null} json The parsed JSON response, if available.
- * @param {Error|null} error The error object, if available.
+ * @param {Response} response The response.
+ * @param {string} text The body text.
+ * @returns {boolean}
  */
-async function showAjaxErrorMessage(action, args, response, json = null, error = null) {
+export function isLoggedOutResponse(response, text) {
+    const body = text.trim();
+    const status = parseInt(response.status);
+
+    if (isLoginRedirect(response) || '-1' === body) {
+        return true;
+    }
+    if ('0' === body && 400 === status) {
+        return true;
+    }
+    return response.ok && ('' === body || '0' === body);
+}
+
+/**
+ * Whether a parsed answer is the WordPress AJAX envelope: an object with a boolean "success". A
+ * jQuery loop that asks for JSON also gets "0" and "-1" (logged out) parsed as numbers, and "null".
+ *
+ * @param {*} json Parsed answer.
+ * @returns {boolean}
+ */
+export function isAjaxEnvelope(json) {
+    return !! json && 'object' === typeof json && ! Array.isArray(json) && 'boolean' === typeof json.success;
+}
+
+/**
+ * Report a failed admin-ajax.php request that cannot go through call(): file uploads and downloads,
+ * and progress loops that read { success: false, data: { redirect } } themselves. Same description,
+ * same notice (or the caller's onFailure), resolved to false.
+ *
+ * @param {string} action  The AJAX action.
+ * @param {Object} details { response, text, error } from fetch(), or { jqXHR } from jQuery.ajax().
+ *                         No response (or a jqXHR with status 0) is a network failure.
+ * @param {Object} options Optional. onFailure( failure ), as for call().
+ * @returns {false}
+ */
+export function reportAjaxFailure(action, details = {}, options = {}) {
+    const ajaxUrl = 'undefined' !== typeof wprm_admin && wprm_admin.ajax_url ? wprm_admin.ajax_url : '';
+    const request = { transport: 'ajax', action, method: 'POST', url: ajaxUrl };
+    let { response = null, text = '', error = null } = details;
+
+    if (details.jqXHR) {
+        const status = parseInt(details.jqXHR.status) || 0;
+        text = 'string' === typeof details.jqXHR.responseText ? details.jqXHR.responseText : '';
+        response = status ? { status, ok: 200 <= status && status < 300, statusText: details.jqXHR.statusText || '', redirected: false, url: ajaxUrl } : null;
+    }
+
+    if (! response) {
+        return reportFailure(describeRequestFailure({ ...request, kind: 'network', error }), options);
+    }
+
+    // A failure is reported in there. An answer that is the envelope with success, but not what the
+    // caller needed (no file, say), is an answer that could not be used.
+    if (false !== handleResponse(response, text || '', request, options)) {
+        return reportFailure(describeRequestFailure({ ...request, kind: 'invalid-response', response, bodyText: text, error }), options);
+    }
+    return false;
+}
+
+/**
+ * Turn a response into the result, or a reported failure.
+ */
+function handleResponse(response, text, request, options) {
+    if (isLoggedOutResponse(response, text)) {
+        return reportFailure(describeRequestFailure({ ...request, kind: 'logged-out', response, bodyText: text }), options);
+    }
+
+    const parsed = parseJson(text);
+    const json = parsed.ok ? parsed.json : null;
+
+    // A 2xx answer has to be the WordPress AJAX envelope: JSON with a boolean "success".
+    if (response.ok && (! parsed.ok || ! isAjaxEnvelope(json))) {
+        return reportFailure(describeRequestFailure({ ...request, kind: 'invalid-response', response, bodyText: text, error: parsed.error }), options);
+    }
+
+    if (response.ok && json && json.success) {
+        // Return data if available, otherwise return true to indicate success.
+        // wp_send_json_success() without data returns {"success": true} without a data property.
+        return json.data !== undefined ? json.data : true;
+    }
+
+    // HTTP error status, or a WordPress AJAX error response ({ success: false }) with any status.
+    const { code, serverMessage } = errorDetailsFromJson(json);
+    return reportFailure(describeRequestFailure({ ...request, kind: 'http', response, code, serverMessage, bodyText: text }), options);
+}
+
+/**
+ * Report a failure once and resolve to false.
+ */
+function reportFailure(failure, options = {}) {
     // Log errors in console and try to get as much debug information as possible.
-    console.log('AJAX Error:', action, args);
-    if (response) {
-        console.log('Response:', response);
-    }
-    if (json) {
-        console.log('JSON:', json);
-    }
-    if (error) {
-        console.log('Error:', error);
-    }
+    console.log('AJAX Error:', failure);
 
-    let message = '';
-
-    // Handle different error scenarios.
-    if (error) {
-        // Network error or fetch failure.
-        message = 'Network error occurred. Please check your internet connection and try again.\r\n\r\n';
-        message += `Error: ${error.message || error}`;
-    } else if (response) {
-        // HTTP error response.
-        const status = parseInt(response.status);
-        let hint = false;
-
-        if (300 <= status && status <= 399) {
-            hint = 'A redirection is breaking the AJAX endpoint. Are any redirections set up in the .htaccess file or using a plugin?';
-        } else if (401 === status || 403 === status) {
-            hint = 'Something is blocking access. Are you or your webhost using a firewall like Cloudflare WAF or Sucuri? Try whitelisting your own IP address or this specific action.';
-        } else if (404 === status) {
-            hint = 'The AJAX endpoint could not be found. This might be a plugin conflict or server configuration issue.';
-        } else if (500 <= status && status <= 599) {
-            hint = 'The server is throwing an error. It could be hitting a memory or execution limit. Check with your webhost what the exact error is in the logs.';
-        }
-
-        if (hint) {
-            message += `${hint}\r\n\r\n`;
-        }
-
-        // Response details.
-        const responseDetails = `${response.url} ${response.redirected ? '(redirected)' : ''}- ${response.status} - ${response.statusText}`;
-        message += `Response: ${responseDetails}`;
-    }
-
-    // Handle WordPress AJAX error response format.
-    if (json && json.data && json.data.message) {
-        message += `\r\n\r\nServer message: ${json.data.message}`;
-    } else if (json && json.message) {
-        message += `\r\n\r\nServer message: ${json.message}`;
-    }
-
-    // Check for nonce/session errors.
-    let showAlert = true;
-    if (json && json.data && json.data.message) {
-        const errorMessage = json.data.message.toLowerCase();
-        if (-1 !== errorMessage.indexOf('permission') || -1 !== errorMessage.indexOf('nonce') || -1 !== errorMessage.indexOf('logged out') || -1 !== errorMessage.indexOf('session')) {
-            alert('You got logged out or your session expired. Please try logging out of WordPress and back in again.');
-            showAlert = false;
+    const onFailure = options && options.onFailure;
+    if ('function' === typeof onFailure) {
+        try {
+            // The caller shows this failure itself (see ApiWrapper.call()).
+            onFailure(failure);
+            return false;
+        } catch (e) {
+            console.error(e);
         }
     }
 
-    if (showAlert) {
-        message += '\r\n\r\nPress OK to contact support@bootstrapped.ventures for support (opens an email popup).';
-
-        if (confirm(message)) {
-            const email = 'support@bootstrapped.ventures';
-            const subject = 'WP Recipe Maker AJAX Error Message';
-            const body = `I received the error message below at ${window.location.href}\r\n\r\nAction: ${action}\r\n\r\n${message}`;
-
-            window.open(`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
-        }
+    try {
+        showRequestFailure(failure);
+    } catch (e) {
+        console.error(e);
     }
+    return false;
 }

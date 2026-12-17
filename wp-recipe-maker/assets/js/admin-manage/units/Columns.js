@@ -1,5 +1,4 @@
 import React, { Fragment } from 'react';
-import { NavLink } from 'react-router-dom';
 import he from 'he';
  
 import Media from 'Modal/general/Media';
@@ -10,6 +9,8 @@ import Helpers from 'Shared/Helpers';
 import Icon from 'Shared/Icon';
 import Tooltip from 'Shared/Tooltip';
 import { __wprm } from 'Shared/Translations';
+import { deleteTerm, mergeTermOf, renameTerm } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 import '../../../css/admin/manage/taxonomies.scss';
 
@@ -71,12 +72,18 @@ export default {
                         value: !! row.original.connector_pluralizes_ingredient,
                     },
                 ],
-                insertCallback: ( args ) => {
-                    Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, {
+                // The window waits for the site and shows a failure itself (admin-modal/input-fields).
+                insertCallback: ( args, { onFailure } = {} ) => {
+                    return Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, {
                         connector: args.fields[0].value ? args.fields[0].value.trim() : '',
                         connector_spacing: args.fields[1].value || 'space-both',
                         connector_pluralizes_ingredient: !! args.fields[2].value,
-                    }).then(() => datatable.refreshData());
+                    }, { onFailure }).then( ( saved ) => {
+                        if ( saved ) {
+                            datatable.refreshData();
+                        }
+                        return !! saved;
+                    } );
                 },
             } );
         };
@@ -99,39 +106,24 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    let newName = prompt( `${ __wprm( 'What do you want to be the new name for' ) } "${row.original.name}"? ${ __wprm( 'This will update the unit for all recipes using it. Take note that terms are case insensitive (t and T will be seen as the same unit and both get replaced).' ) }`, row.original.name );
-                                    if( newName && newName.trim() ) {
-                                        Api.manage.renameTerm(datatable.props.options.id, row.original.term_id, newName).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( `${ __wprm( 'Rename' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => renameTerm( {
+                                    datatable,
+                                    term: row.original,
+                                    warning: __wprm( 'This will update the unit for all recipes using it. Take note that terms are case insensitive (t and T will be seen as the same unit and both get replaced).' ),
+                                } ) }
                             />
                             <Icon
                                 type="merge"
-                                title={ `${ __wprm( 'Merge into another' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    let newId = prompt( `${ __wprm( 'What is the ID of the term you want the merge' ) } "${row.original.name}" ${ __wprm( 'into' ) }?` );
-                                    if( newId && newId != row.original.term_id && newId.trim() ) {
-                                        Api.manage.getTerm(datatable.props.options.id, newId).then(newTerm => {
-                                            if ( newTerm ) {
-                                                if ( confirm( `${ __wprm( 'Are you sure you want to merge' ) } "${row.original.name}" ${ __wprm( 'into' ) } "${newTerm.name}"?` ) ) {
-                                                    Api.manage.mergeTerm(datatable.props.options.id, row.original.term_id, newId).then(() => datatable.refreshData());
-                                                }
-                                            } else {
-                                                alert( __wprm( 'We could not find a term with that ID.' ) );
-                                            }
-                                        });
-                                    }
-                                }}
+                                title={ `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }` }
+                                label={ actionLabel( `${ __wprm( 'Merge' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => mergeTermOf( { datatable, term: row.original } ) }
                             />
                             <Icon
                                 type="trash"
                                 title={ `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }` }
-                                onClick={() => {
-                                    if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${row.original.name}"?` ) ) {
-                                        Api.manage.deleteTerm(datatable.props.options.id, row.original.term_id).then(() => datatable.refreshData());
-                                    }
-                                }}
+                                label={ actionLabel( `${ __wprm( 'Delete' ) } ${ datatable.props.options.label.singular }`, row.original.name ) }
+                                onClick={ () => deleteTerm( { datatable, term: row.original } ) }
                             />
                         </Fragment>
                     </div>
@@ -153,6 +145,7 @@ export default {
                 id: 'plural',
                 accessor: 'plural',
                 width: 200,
+                filterEmpty: true,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
                     return (
@@ -160,11 +153,13 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Plural' ) }
+                                label={ actionLabel( __wprm( 'Change Plural' ), row.original.name ) }
                                 onClick={() => {
-                                    const newPlural = prompt( `${ __wprm( 'What do you want the plural to be for' ) } "${row.original.name}"?`, row.value );
-                                    if( false !== newPlural ) {
-                                        Api.manage.updateTaxonomyMeta(datatable.props.options.id, row.original.term_id, { plural: newPlural }).then(() => datatable.refreshData());
-                                    }
+                                    WPRM_Modal.open( 'manage-plural', {
+                                        type: datatable.props.options.id,
+                                        term: row.original,
+                                        closeCallback: () => datatable.refreshData(),
+                                    } );
                                 }}
                             />
                             {
@@ -181,6 +176,9 @@ export default {
                 Header: __wprm( 'Connector' ),
                 id: 'connector',
                 accessor: 'connector',
+                // The route can't sort or filter on this (stored per term as meta without a query for it).
+                sortable: false,
+                filterable: false,
                 width: 240,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -199,6 +197,7 @@ export default {
                             <Icon
                                 type="pencil"
                                 title={ __wprm( 'Change Connector' ) }
+                                label={ actionLabel( __wprm( 'Change Connector' ), row.original.name ) }
                                 onClick={() => {
                                     openConnectorModal( row );
                                 }}
@@ -217,11 +216,20 @@ export default {
                 Header: __wprm( 'Recipes' ),
                 id: 'count',
                 accessor: 'count',
-                filterable: false,
+                // Whether a recipe uses the unit, whatever the recipe's status (not the trash).
+                filter: {
+                    type: 'options',
+                    options: [
+                        { value: 'unused', label: __wprm( 'Not used by a recipe' ) },
+                        { value: 'used', label: __wprm( 'Used by a recipe' ) },
+                    ],
+                },
+                chipLabel: __wprm( 'Used by' ),
+                chipWords: { unused: __wprm( 'no recipe' ), used: __wprm( 'one or more recipes' ) },
                 width: 65,
                 Cell: row => {
                     return (
-                        <NavLink to={ `/recipe/${ datatable.props.options.id }=${row.original.term_id}` }>{ row.value }</NavLink>
+                        <a href={ `#/recipe/${ datatable.props.options.id }=${ row.original.term_id }` }>{ row.value }</a>
                     )
                 }
             }

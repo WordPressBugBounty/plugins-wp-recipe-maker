@@ -54,6 +54,7 @@ class WPRM_Recipe_Shell {
 			'rating' => false,
 			'servings' => 0,
 			'servings_unit' => '',
+			'servings_unit_plural' => '',
 			'servings_nutrition' => false,
 			'servings_advanced_enabled' => false,
 			'cost' => '',
@@ -66,6 +67,7 @@ class WPRM_Recipe_Shell {
 			'custom_time' => 0,
 			'custom_time_zero' => false,
 			'custom_time_label' => '',
+			'custom_times' => array(),
 			'tags' => array(),
 			'equipment' => array(),
 			'ingredients' => array(),
@@ -77,9 +79,113 @@ class WPRM_Recipe_Shell {
 			'notes' => '',
 			'nutrition' => array(),
 			'custom_fields' => array(),
+			'checks_set_aside' => array(),
 		);
 
+		// A list of custom times is the truth: the single custom time fields hold its first entry,
+		// whatever they were given. Data from before 20.0.0 only has those fields, its list. Shells
+		// with an empty list or without custom times, like those built outside a full plugin
+		// load, need no sanitizer.
+		if ( isset( $data['custom_times'] ) && is_array( $data['custom_times'] ) ) {
+			if ( $data['custom_times'] ) {
+				$data['custom_times'] = WPRM_Recipe_Sanitizer::sanitize_custom_times( $data['custom_times'] );
+				$data = array_merge( $data, WPRM_Recipe_Sanitizer::first_custom_time_fields( $data['custom_times'] ) );
+			} else {
+				$data = array_merge( $data, array( 'custom_time' => 0, 'custom_time_zero' => false, 'custom_time_label' => '' ) );
+			}
+		} else {
+			$has_custom_time = ( isset( $data['custom_time_label'] ) && is_scalar( $data['custom_time_label'] ) && '' !== (string) $data['custom_time_label'] )
+				|| ( isset( $data['custom_time'] ) && is_scalar( $data['custom_time'] ) && 0 < intval( $data['custom_time'] ) )
+				|| ! empty( $data['custom_time_zero'] );
+
+			$data['custom_times'] = $has_custom_time ? WPRM_Recipe_Sanitizer::merge_first_custom_time( array(), $data ) : array();
+		}
+
 		$this->data = array_merge( $defaults, $data );
+	}
+
+	/**
+	 * Project only fields read by editor checks. Never use the save sanitizer here:
+	 * resolving ingredient, equipment and category names there can create terms.
+	 *
+	 * @param array $input Unsaved editor data.
+	 * @return WPRM_Recipe_Shell
+	 */
+	public static function for_editor_checks( $input ) {
+		$data = array();
+		$text = function( $value ) { return is_scalar( $value ) ? sanitize_text_field( (string) $value ) : ''; };
+		foreach ( array( 'name', 'summary', 'servings', 'cost' ) as $field ) {
+			$data[ $field ] = $text( isset( $input[ $field ] ) ? $input[ $field ] : '' );
+		}
+		$data['servings'] = floatval( str_replace( ',', '.', $data['servings'] ) );
+		$data['type'] = isset( $input['type'] ) && in_array( $input['type'], array( 'food', 'howto', 'other' ), true ) ? $input['type'] : 'food';
+		foreach ( array( 'image_id', 'prep_time', 'cook_time', 'total_time' ) as $field ) {
+			$data[ $field ] = isset( $input[ $field ] ) && is_scalar( $input[ $field ] ) ? max( 0, intval( $input[ $field ] ) ) : 0;
+		}
+		$data['image_url'] = isset( $input['image_url'] ) && is_string( $input['image_url'] ) ? esc_url_raw( $input['image_url'] ) : '';
+		foreach ( array( 'course', 'cuisine', 'keyword' ) as $taxonomy ) {
+			$tags = isset( $input['tags'][ $taxonomy ] ) && is_array( $input['tags'][ $taxonomy ] ) ? $input['tags'][ $taxonomy ] : array();
+			$data['tags'][ $taxonomy ] = array_values( array_filter( array_map( function( $tag ) use ( $text ) {
+				if ( is_array( $tag ) ) { $tag = isset( $tag['name'] ) ? $tag['name'] : ( isset( $tag['term_id'] ) ? $tag['term_id'] : '' ); }
+				return $text( $tag );
+			}, $tags ) ) );
+		}
+		foreach ( array( 'ingredients', 'instructions' ) as $field ) {
+			$rows = array();
+			if ( isset( $input[ $field . '_flat' ] ) && is_array( $input[ $field . '_flat' ] ) ) {
+				$rows = $input[ $field . '_flat' ];
+			} elseif ( isset( $input[ $field ] ) && is_array( $input[ $field ] ) ) {
+				foreach ( $input[ $field ] as $group ) {
+					if ( is_array( $group ) && isset( $group[ $field ] ) && is_array( $group[ $field ] ) ) { $rows = array_merge( $rows, $group[ $field ] ); }
+				}
+			}
+			$projected = array();
+			$key = 'ingredients' === $field ? 'name' : 'text';
+			foreach ( $rows as $row ) {
+				if ( ! is_array( $row ) || ( isset( $row['type'] ) && in_array( $row['type'], array( 'group', 'tip' ), true ) ) ) { continue; }
+				$value = $text( isset( $row[ $key ] ) ? $row[ $key ] : '' );
+				if ( '' !== $value ) { $projected[] = array( $key => $value ); }
+			}
+			$data[ $field ] = array( array( $field => $projected ) );
+		}
+		$data['equipment'] = array();
+		foreach ( isset( $input['equipment'] ) && is_array( $input['equipment'] ) ? $input['equipment'] : array() as $row ) {
+			if ( is_array( $row ) && ! empty( $row['name'] ) && $text( $row['name'] ) ) { $data['equipment'][] = array( 'name' => $text( $row['name'] ) ); }
+		}
+		$calories = isset( $input['nutrition']['calories'] ) ? $text( $input['nutrition']['calories'] ) : '';
+		$data['nutrition'] = array( 'calories' => '' === $calories ? false : floatval( str_replace( ',', '.', $calories ) ) );
+		return new self( $data );
+	}
+
+	// Explicit checker getters keep the projection contract separate from __call.
+	public function type() { return $this->data['type']; }
+	public function name() { return $this->data['name']; }
+	public function summary() { return $this->data['summary']; }
+	public function servings() { return $this->data['servings']; }
+	public function cost() { return $this->data['cost']; }
+	public function prep_time() { return $this->data['prep_time']; }
+	public function cook_time() { return $this->data['cook_time']; }
+	public function total_time() { return $this->data['total_time']; }
+	public function custom_times() { return $this->data['custom_times']; }
+	public function ingredients() { return $this->data['ingredients']; }
+	public function instructions() { return $this->data['instructions']; }
+	public function equipment() { return $this->data['equipment']; }
+	public function nutrition() { return $this->data['nutrition']; }
+	public function rating() { return $this->data['rating']; }
+	public function id() { return $this->meta( 'id', 0 ); }
+	public function post_status() { return $this->meta( 'post_status', '' ); }
+	public function parent_post_id() { return $this->meta( 'parent_post_id', 0 ); }
+	public function video_id() { return $this->data['video_id']; }
+	public function video_embed() { return $this->data['video_embed']; }
+	public function video_metadata() { return $this->meta( 'video_metadata', array() ); }
+
+	/** Read local attachment metadata only; never fetch remote images. */
+	public function image_dimensions() {
+		$metadata = is_numeric( $this->image_id() ) ? wp_get_attachment_metadata( $this->image_id() ) : false;
+		return array(
+			'width' => is_array( $metadata ) && isset( $metadata['width'] ) ? intval( $metadata['width'] ) : 0,
+			'height' => is_array( $metadata ) && isset( $metadata['height'] ) ? intval( $metadata['height'] ) : 0,
+		);
 	}
 
 	/**
@@ -153,7 +259,16 @@ class WPRM_Recipe_Shell {
 	public function author() {
 		$author = '';
 
-		switch ( $this->author_display() ) {
+		$display = $this->author_display();
+		if ( 'default' === $display ) {
+			$display = WPRM_Settings::get( 'recipe_author_display_default' );
+		}
+
+		switch ( $display ) {
+			case 'disabled':
+				// "Don't show": a name still in the field from an earlier choice is not shown, as on a saved recipe.
+				$author = '';
+				break;
 			case 'same':
 				$author = WPRM_Settings::get( 'recipe_author_same_name' );
 				break;
@@ -386,6 +501,17 @@ class WPRM_Recipe_Shell {
 	 */
 	public function servings_nutrition() {
 		return WPRM_Nutrition::parse_servings( $this->meta( 'servings_nutrition', false ) );
+	}
+
+	/**
+	 * Get the servings unit form to display for a number of servings.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $servings Number of servings. Defaults to the recipe servings.
+	 */
+	public function servings_unit_for_servings( $servings = false ) {
+		$servings = false === $servings ? $this->servings() : $servings;
+		return WPRM_Recipe_Parser::get_servings_unit_form( $servings, $this->servings_unit(), $this->servings_unit_plural() );
 	}
 
 	/**

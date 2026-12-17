@@ -1,0 +1,66 @@
+// "Connect to WPRM Kitchen" in a window (Shared/KitchenConnect.js), inside the recipe editor's
+// dialog frame on Home and the Template Editor's own dialog.
+.wprm-kitchen-connect {
+    font-size: 14px;
+    line-height: 1.5;
+    max-width: 520px;
+
+    p {
+        margin: 0 0 12px;
+    }
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+
+    .wprm-kitchen-connect-lead {
+        align-items: center;
+        color: #1e1e1e;
+        display: flex;
+        gap: 10px;
+    }
+
+    .wprm-kitchen-connect-muted {
+        color: #646970;
+        font-size: 13px;
+    }
+
+    .wprm-kitchen-connect-error {
+        color: #b32d2e;
+    }
+
+    .wprm-kitchen-connect-blocked {
+        background: #fcf9e8;
+        border-radius: 4px;
+        padding: 8px 12px;
+    }
+
+    .wprm-kitchen-connect-spinner {
+        animation: wprm-kitchen-connect-spin 0.9s linear infinite;
+        border: 2px solid #dcdcde;
+        border-radius: 50%;
+        border-top-color: var(--wprm-admin-accent, #2271b1);
+        flex: none;
+        height: 14px;
+        width: 14px;
+    }
+}
+
+@keyframes wprm-kitchen-connect-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wprm-kitchen-connect .wprm-kitchen-connect-spinner {
+        animation: none;
+    }
+}
+
+.wprm-kitchen-connect-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+}

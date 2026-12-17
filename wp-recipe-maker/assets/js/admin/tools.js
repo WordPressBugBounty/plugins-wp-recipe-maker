@@ -1,4 +1,9 @@
 import '../../css/admin/tools.scss';
+import AjaxWrapper, { reportAjaxFailure } from 'Shared/AjaxWrapper';
+import ApiWrapper from 'Shared/ApiWrapper';
+import { asSentence, inlineFailureText, parseJson, showRequestFailureDetails } from 'Shared/RequestFailure';
+import { confirmDialog } from 'Shared/DialogRequest';
+import { formatText } from 'Shared/placeholders';
 import { __wprm } from 'Shared/Translations';
 
 let action = false;
@@ -7,27 +12,307 @@ let posts = [];
 let posts_total = 0;
 let reportData = false;
 let videoRecipeIds = [];
+let scanSettings = {};
 
-async function postJSON(data) {
-	const body = new URLSearchParams(data).toString();
-	const response = await fetch(wprm_admin.ajax_url, {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body,
-	});
+/**
+ * POST to admin-ajax.php and read the WordPress AJAX envelope, with success or without: these tools
+ * read { success: false, data: { redirect, message } } themselves, and send files, so they can't use
+ * AjaxWrapper.call(). Anything else (no answer, a login page, a PHP warning before the output) is
+ * reported like the wrappers do, or given to options.onFailure, and resolves to false.
+ *
+ * @param {Object|FormData} body    The fields, or a form with a file.
+ * @param {Object}          options Optional. onFailure( failure ).
+ * @returns {Promise<Object|false>}
+ */
+async function postAjax(body, options = {}) {
+	const form = body instanceof FormData;
+	const action = form ? body.get('action') : body.action;
+	let response;
 
-	return response.json();
+	try {
+		response = await fetch(wprm_admin.ajax_url, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: form ? {} : { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+			body: form ? body : new URLSearchParams(body).toString(),
+		});
+	} catch (error) {
+		return reportAjaxFailure(action, { error }, options);
+	}
+
+	let text = '';
+	try {
+		text = await response.text();
+	} catch (error) {
+		return reportAjaxFailure(action, { response, error }, options);
+	}
+
+	const parsed = parseJson(text);
+	if (response.ok && parsed.ok && parsed.json && 'boolean' === typeof parsed.json.success) {
+		return parsed.json;
+	}
+	return reportAjaxFailure(action, { response, text }, options);
 }
 
-async function postFormData(formData) {
-	const response = await fetch(wprm_admin.ajax_url, {
-		method: 'POST',
-		body: formData,
-	});
+const postJSON = (data, options) => postAjax(data, options);
+const postFormData = (formData, options) => postAjax(formData, options);
 
-	return response.json();
+/**
+ * Download a file that admin-ajax.php sends as an attachment. A failure, and an answer that is not a
+ * file (a login page, "0"), is reported and resolves to false.
+ *
+ * @param {string} action   The AJAX action.
+ * @param {string} fallback File name when the answer doesn't give one.
+ * @returns {Promise<boolean>}
+ */
+async function downloadAjax(action, fallback) {
+	const formData = new FormData();
+	formData.append('action', action);
+	formData.append('security', wprm_admin.nonce);
+
+	let response;
+	try {
+		response = await fetch(wprm_admin.ajax_url, { method: 'POST', credentials: 'same-origin', body: formData });
+	} catch (error) {
+		return reportAjaxFailure(action, { error });
+	}
+
+	const disposition = response.headers.get('Content-Disposition');
+	if (!response.ok || !disposition || !/attachment/i.test(disposition)) {
+		let text = '';
+		try {
+			text = await response.text();
+		} catch (error) {
+			text = '';
+		}
+		return reportAjaxFailure(action, { response, text });
+	}
+
+	let blob;
+	try {
+		blob = await response.blob();
+	} catch (error) {
+		return reportAjaxFailure(action, { response, error });
+	}
+
+	const url = window.URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = getFilenameFromHeader(disposition) || fallback;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	window.URL.revokeObjectURL(url);
+	return true;
+}
+
+/**
+ * Show a failed request in a tool's own message area: what failed, in the shared notice's words, and
+ * "Details", which opens the shared notice with the technical details.
+ *
+ * @param {Element} target  The message area.
+ * @param {Object}  failure Description from onFailure.
+ * @param {string}  lead    First words, with %reason%.
+ * @param {string}  note    Optional sentence after them.
+ * @param {Function} onRetry Optional: a "Try again" button that runs this.
+ */
+function showFailureIn(target, failure, lead, note = '', onRetry = null) {
+	if (!target) {
+		return;
+	}
+
+	target.textContent = '';
+	target.classList.remove('success');
+	target.classList.add('error');
+
+	const message = document.createElement('span');
+	const first = failure ? formatText(lead, { reason: inlineFailureText(failure).summary }) : lead;
+	message.textContent = note ? `${asSentence(first)} ${note} ` : `${first} `;
+	target.appendChild(message);
+
+	if ('function' === typeof onRetry) {
+		const retry = document.createElement('button');
+		retry.type = 'button';
+		retry.className = 'button-link';
+		retry.textContent = __wprm( 'Try again' );
+		retry.addEventListener('click', () => onRetry());
+		target.appendChild(retry);
+		target.appendChild(document.createTextNode(' '));
+	}
+
+	if (failure) {
+		const details = document.createElement('button');
+		details.type = 'button';
+		details.className = 'button-link';
+		details.textContent = __wprm( 'Details' );
+		details.addEventListener('click', () => showRequestFailureDetails(failure));
+		target.appendChild(details);
+	}
+}
+
+/**
+ * A batch tool (every tool on this page but the video refresh) stopped half way: show the report of
+ * what was done so far, and say under the progress bar that it stopped, why, and "Try again". The
+ * items that were not confirmed done are still in posts, the failed batch among them, so Try again
+ * sends that batch again and goes on from there, as running the tool over those items again would.
+ *
+ * @param {Object|false} failure Description from onFailure, or false for an answer that said it failed.
+ * @param {string}       reason  Without a failure: why, like the server's message, or ''.
+ * @param {boolean}      restart The run can't be completed: no Try again, the reason says to run it again.
+ */
+function showToolStopped(failure, reason = '', restart = false) {
+	setToolState('stopped');
+	render_report();
+
+	let target = document.querySelector('#wprm-tools-stopped');
+	if (!target) {
+		const finished = document.querySelector('#wprm-tools-finished');
+		const parent = finished && finished.parentNode ? finished.parentNode : document.querySelector('.wrap.wprm-tools');
+		if (!parent) {
+			return;
+		}
+		target = document.createElement('p');
+		target.id = 'wprm-tools-stopped';
+		target.className = 'wprm-tools-stopped';
+		target.setAttribute('role', 'alert');
+		if (finished && finished.parentNode) {
+			parent.insertBefore(target, finished);
+		} else {
+			parent.appendChild(target);
+		}
+	}
+
+	let lead = __wprm( 'The tool stopped.' );
+	if (failure) {
+		lead = __wprm( 'The tool stopped: %reason%' );
+	} else if (reason) {
+		lead = formatText(__wprm( 'The tool stopped: %reason%' ), { reason });
+	}
+
+	if (restart) {
+		showFailureIn(target, failure, lead);
+		if ('health_check' === action) {
+			const link = document.createElement('a');
+			link.href = window.location.href;
+			link.textContent = __wprm( 'Start a new Health Check' );
+			target.appendChild(link);
+		}
+		return;
+	}
+
+	showFailureIn(target, failure, lead, __wprm( 'What was done so far is kept. Try again to go on where it stopped.' ), () => {
+		// One run at a time: the line goes away until this one stops again.
+		target.remove();
+		startTool();
+	});
+}
+
+function setToolState(state) {
+	const heading = document.querySelector('#wprm-tools-state');
+	if (heading) {
+		heading.closest('section').dataset.state = state;
+		heading.textContent = heading.dataset[state];
+	}
+}
+
+// Save once through Settings, before any batches. A batch retry must never change the setting.
+function setupScanSettings(start, options) {
+	const original = JSON.parse(options.dataset.scanSettings);
+	const toggles = options.querySelectorAll('input[data-setting]');
+	const label = start.textContent;
+	const lock = options.querySelector('#wprm-parent-lock-effect');
+	const ratings = options.querySelector('[data-rating-effects]');
+	const effects = ratings && JSON.parse(ratings.dataset.ratingEffects);
+
+	const update = () => {
+		const changes = {};
+		scanSettings = { ...original };
+		toggles.forEach((toggle) => {
+			const id = toggle.dataset.setting;
+			scanSettings[id] = toggle.checked;
+			if (toggle.checked !== original[id]) { changes[id] = toggle.checked; }
+		});
+		if (lock) {
+			lock.textContent = scanSettings.parent_post_autolock ? lock.dataset.on : lock.dataset.off;
+		}
+		if (ratings) {
+			const method = scanSettings.features_user_ratings
+				? (scanSettings.features_comment_ratings ? effects.both : effects.users)
+				: (scanSettings.features_comment_ratings ? effects.comments : effects.none);
+			ratings.textContent = method + ' ' + (scanSettings.post_type_comments ? effects.pages : effects.parents);
+		}
+		start.textContent = Object.keys(changes).length ? options.dataset.saveLabel : label;
+		return changes;
+	};
+	toggles.forEach((toggle) => toggle.addEventListener('change', update));
+	update();
+
+	start.addEventListener('click', async () => {
+		const changes = update();
+		const ids = Object.keys(changes);
+		start.disabled = true;
+		toggles.forEach((toggle) => { toggle.disabled = true; });
+		if (ids.length) {
+			const base = {};
+			ids.forEach((id) => { base[id] = original[id]; });
+			const result = await ApiWrapper.call(options.dataset.saveUrl, 'POST', { changes, base });
+			if (!ids.every((id) => result?.written?.[id] === changes[id] && result?.settings?.[id] === changes[id])) {
+				options.querySelector('.wprm-tools-save-error').hidden = false;
+				return;
+			}
+		}
+		startTool();
+	}, { once: true });
+}
+
+function startTool(focus = true) {
+	if ('refresh_video_metadata' === action) {
+		setVideoControlsDisabled(true);
+		setVideoMessage('');
+		reportData = false;
+		document.querySelector('#wprm-tools-report').textContent = '';
+	}
+	setToolState('running');
+	if (focus) { document.querySelector('#wprm-tools-state')?.focus(); }
+	update_progress_bar();
+	handle_posts();
+}
+
+function finishTool() {
+	const finished = document.querySelector('#wprm-tools-finished');
+	if (!finished) {
+		return;
+	}
+	const result = document.querySelector('#wprm-tools-result') || finished;
+	const entries = reportData?.entries || [];
+	let warning = false;
+	if ('finding_parents' === action && entries.length) {
+		warning = true;
+		result.textContent = __wprm( 'Finished with warnings. Review the posts below before continuing.' );
+	} else if (/^amazon_converting_/.test(action) && entries.length) {
+		warning = true;
+		result.textContent = __wprm( 'Some equipment could not be converted. Review the details below.' );
+	} else if ('sync_parent_status' === action && entries.length && entries.every((entry) => entry.result)) {
+		const counts = { updated: 0, unchanged: 0, skipped: 0, failed: 0 };
+		entries.forEach(({ result }) => {
+			if ('updated' === result) { counts.updated++; }
+			else if ('no_changes' === result) { counts.unchanged++; }
+			else if ('update_failed' === result) { counts.failed++; }
+			else { counts.skipped++; }
+		});
+		warning = counts.skipped > 0 || counts.failed > 0;
+		const repair = document.querySelector('#wprm-tools-repair');
+		if (repair) {
+			repair.hidden = !entries.some(({ result }) => ['skipped_no_parent', 'skipped_invalid_parent', 'skipped_parent_mismatch'].includes(result));
+		}
+		result.textContent = formatText(__wprm( 'Updated: %updated% · Unchanged: %unchanged% · Skipped: %skipped% · Failed: %failed%' ), counts);
+	} else if ('refresh_video_metadata' === action) {
+		warning = entries.some(needsAttention);
+	} else if (['sync_recipe_language', 'sync_recipe_term_language'].includes(action) && entries.length) {
+		result.textContent = __wprm( 'Processing complete. Review the status of each recipe below.' );
+	}
+	setToolState(warning ? 'warning' : 'complete');
+	finished.style.display = 'block';
 }
 
 async function handle_posts() {
@@ -35,80 +320,92 @@ async function handle_posts() {
 		action: 'wprm_' + action,
 		security: wprm_admin.nonce,
 		posts: JSON.stringify(posts),
-		args: args,
+		// WP Ultimate Recipe selects one field. PHP expects a nested form value.
+		...(args?.field ? { 'args[field]': args.field } : { args }),
 	};
+	for (const [id, enabled] of Object.entries(scanSettings)) {
+		data[id] = enabled ? '1' : '0';
+	}
+
+	// A failed request is shown on the page: the video refresh in its own message line, the other
+	// tools under the progress bar (showToolStopped()).
+	let failure = false;
+	const options = { onFailure: (description) => { failure = description; } };
+	const video = 'refresh_video_metadata' === action;
 
 	try {
-		const out = await postJSON(data);
+		const out = await postJSON(data, options);
+
+		if (!out || 'object' !== typeof out) {
+			// Stop here, with the progress so far on screen.
+			if (video) {
+				setToolState('stopped');
+				showFailureIn(document.querySelector('#wprm-video-tool-message'), failure, __wprm( 'The refresh stopped: %reason%' ), __wprm( 'Check refresh status; some recipes may already be queued.' ));
+				setVideoControlsDisabled(false);
+			} else {
+				showToolStopped(failure);
+			}
+			return;
+		}
 
 		if (out.success) {
+			if (!Array.isArray(out.data?.posts_left)) {
+				throw new Error('Invalid batch response');
+			}
 			posts = out.data.posts_left;
 			if (out.data && out.data.report) {
 				mergeReportData(out.data.report);
 			}
 			update_progress_bar();
-			if ('refresh_video_metadata' === action) { render_report(); }
+			if (video) { render_report(); }
 
 			if (posts.length > 0) {
 				await handle_posts();
 			} else {
 				render_report();
-				setVideoControlsDisabled(false);
-				const finished = document.querySelector('#wprm-tools-finished');
-				if (finished) {
-					if ('finding_parents' === action && reportData?.entries?.length) {
-						finished.textContent = __wprm( 'Finished with warnings. Review the posts below before continuing.' );
-					}
-					finished.style.display = 'block';
-				}
+				if (video) { setVideoControlsDisabled(false); }
+				finishTool();
 			}
 		} else {
-			if ('refresh_video_metadata' === action) {
-				throw new Error(out?.data?.message || __wprm( 'Scheduling failed. Check refresh status before trying again.' ));
+			if (video) {
+				setToolState('stopped');
+				setVideoMessage(out?.data?.message || __wprm( 'Scheduling failed. Check refresh status before trying again.' ));
+				setVideoControlsDisabled(false);
+				return;
 			}
-			window.location = out.data.redirect;
+			if (out.data && out.data.redirect) {
+				window.location = out.data.redirect;
+			} else {
+				// The server can say what is left to do (only the final step), or that only a new run can complete it.
+				if (out.data && Array.isArray(out.data.posts_left)) {
+					posts = out.data.posts_left;
+					update_progress_bar();
+				}
+				showToolStopped(false, out.data && 'string' === typeof out.data.message ? out.data.message : '', !!(out.data && out.data.restart));
+			}
 		}
 	} catch (error) {
-		if ('refresh_video_metadata' === action) {
+		if (video) {
+			setToolState('stopped');
 			setVideoMessage(__wprm( 'The request did not finish. Check refresh status; some recipes may already be queued.' ));
 			setVideoControlsDisabled(false);
+		} else {
+			showToolStopped(false);
 		}
 		// eslint-disable-next-line no-console
 		console.error('WPRM tools request failed', error);
 	}
 }
 
-function getContrastClass(color) {
-	const ctx = document.createElement('canvas').getContext('2d');
-	ctx.fillStyle = color;
-	const hex = ctx.fillStyle;
-	const r = parseInt(hex.slice(1, 3), 16);
-	const g = parseInt(hex.slice(3, 5), 16);
-	const b = parseInt(hex.slice(5, 7), 16);
-	const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-	return luminance > 0.5 ? 'wprm-progress-percentage-dark' : 'wprm-progress-percentage-light';
-}
-
 function update_progress_bar() {
-	const percentage = posts_total ? (1.0 - posts.length / posts_total) * 100 : 100;
-	const isComplete = percentage >= 100;
+	const percentage = posts_total ? (posts_total - posts.length) * 100 / posts_total : 100;
+	const progress = document.querySelector('.wprm-tools-progress');
 	const bar = document.querySelector('#wprm-tools-progress-bar');
-	if (bar) {
-		bar.style.width = `${percentage}%`;
-		bar.classList.toggle('wprm-progress-complete', isComplete);
-	}
-
 	const label = document.querySelector('#wprm-tools-progress-container .wprm-progress-percentage');
-	if (label) {
-		label.textContent = isComplete ? '100%' : `${percentage.toFixed(1)}%`;
-		label.classList.remove('wprm-progress-percentage-light', 'wprm-progress-percentage-dark', 'wprm-progress-percentage-complete');
-
-		if (isComplete) {
-			label.classList.add('wprm-progress-percentage-complete');
-		} else if (percentage >= 50) {
-			const color = getComputedStyle(document.documentElement).getPropertyValue('--wp-admin-theme-color').trim() || '#3858e9';
-			label.classList.add(getContrastClass(color));
-		}
+	if (bar && label) {
+		bar.style.width = `${percentage}%`;
+		progress?.setAttribute('aria-valuenow', percentage.toFixed(1));
+		label.textContent = `${Math.floor(percentage)}%`;
 	}
 }
 
@@ -139,11 +436,11 @@ function getOrCreateReportContainer() {
 function normalizeReport(report) {
 	if (Array.isArray(report)) {
 		return {
-			toggle: 'Detailed Report',
+			toggle: __wprm( 'Detailed report' ),
 			title: '',
 			columns: [],
 			entries: report,
-			json_label: 'Full Report JSON',
+			json_label: __wprm( 'Full report JSON' ),
 		};
 	}
 
@@ -152,12 +449,12 @@ function normalizeReport(report) {
 	}
 
 	return {
-		toggle: report.toggle || 'Detailed Report',
+		toggle: report.toggle || __wprm( 'Detailed report' ),
 		title: report.title || '',
 		summary: report.summary || '',
 		columns: Array.isArray(report.columns) ? report.columns : [],
 		entries: Array.isArray(report.entries) ? report.entries : [],
-		json_label: report.json_label || 'Full Report JSON',
+		json_label: report.json_label || __wprm( 'Full report JSON' ),
 	};
 }
 
@@ -254,6 +551,10 @@ function translateVideoDiagnostic(message) {
 		: __wprm( message );
 }
 
+function needsAttention(entry) {
+	return 'finding_parents' === action || 'failed' === entry.status || 'update_failed' === entry.result || /^skipped_/.test(entry.result);
+}
+
 function renderReportTable(reportContainer, entries, columns) {
 	if (!entries.length || !columns.length) {
 		return;
@@ -266,6 +567,7 @@ function renderReportTable(reportContainer, entries, columns) {
 	const headRow = document.createElement('tr');
 	columns.forEach((column) => {
 		const th = document.createElement('th');
+		th.scope = 'col';
 		th.textContent = column.label || column.key;
 		headRow.appendChild(th);
 	});
@@ -275,9 +577,13 @@ function renderReportTable(reportContainer, entries, columns) {
 	const tbody = document.createElement('tbody');
 	entries.forEach((entry) => {
 		const row = document.createElement('tr');
+		if (needsAttention(entry)) {
+			row.className = 'wprm-tools-attention';
+		}
 
 		columns.forEach((column) => {
 			const td = document.createElement('td');
+			td.setAttribute('data-label', column.label || column.key);
 			if ('refresh_video_metadata' === action && 'diagnostics' === column.key && Array.isArray(entry.diagnostics)) {
 				entry.diagnostics.forEach((diagnostic) => {
 					const line = document.createElement('p');
@@ -313,10 +619,11 @@ function render_report() {
 	reportContainer.textContent = '';
 
 	const details = document.createElement('details');
-	details.open = 'refresh_video_metadata' === action || 'finding_parents' === action;
+	details.open = ['refresh_video_metadata', 'finding_parents', 'sync_recipe_language', 'sync_recipe_term_language'].includes(action)
+		|| reportData.entries.some(needsAttention);
 
 	const toggle = document.createElement('summary');
-	toggle.textContent = reportData.toggle || 'Detailed Report';
+	toggle.textContent = reportData.toggle || __wprm( 'Detailed report' );
 	details.appendChild(toggle);
 
 	if (reportData.title) {
@@ -331,11 +638,13 @@ function render_report() {
 		details.appendChild(summary);
 	}
 
-	renderReportTable(details, reportData.entries, getReportColumns(reportData.entries, reportData.columns));
+	// Keep the full JSON in server order. Surface any rows requiring action first on small screens too.
+	const entries = reportData.entries.slice().sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)));
+	renderReportTable(details, entries, getReportColumns(reportData.entries, reportData.columns));
 
 	const jsonDetails = document.createElement('details');
 	const jsonSummary = document.createElement('summary');
-	jsonSummary.textContent = reportData.json_label || 'Full Report JSON';
+	jsonSummary.textContent = reportData.json_label || __wprm( 'Full report JSON' );
 	jsonDetails.appendChild(jsonSummary);
 
 	const pre = document.createElement('pre');
@@ -348,11 +657,11 @@ function render_report() {
 
 function setVideoMessage(message) {
 	const target = document.querySelector('#wprm-video-tool-message');
-	if (target) { target.textContent = message; }
+	if (target) { target.classList.remove('error'); target.textContent = message; }
 }
 
 function setVideoControlsDisabled(disabled) {
-	document.querySelectorAll('#wprm-video-check-status, #wprm-video-refresh-now button').forEach((button) => {
+	document.querySelectorAll('#wprm-video-check-status, #wprm-video-refresh-now button, #wprm-tools-start').forEach((button) => {
 		button.disabled = disabled;
 	});
 }
@@ -360,10 +669,15 @@ function setVideoControlsDisabled(disabled) {
 async function updateVideoReport(mode, recipeIds) {
 	setVideoControlsDisabled(true);
 	setVideoMessage('now' === mode ? __wprm( 'Refreshing this recipe. Waiting for a saved result…' ) : __wprm( 'Checking saved refresh status…' ));
+	let failure = false;
 	try {
 		let remaining = recipeIds;
 		do {
-			const out = await postJSON({ action: 'wprm_refresh_video_metadata', security: wprm_admin.nonce, mode, posts: JSON.stringify(remaining) });
+			const out = await postJSON({ action: 'wprm_refresh_video_metadata', security: wprm_admin.nonce, mode, posts: JSON.stringify(remaining) }, { onFailure: (description) => { failure = description; } });
+			if (!out) {
+				showFailureIn(document.querySelector('#wprm-video-tool-message'), failure, __wprm( 'Could not read refresh status: %reason%' ));
+				return;
+			}
 			if (!out.success) {
 				setVideoMessage(out?.data?.message || __wprm( 'Could not read refresh status.' ));
 				return;
@@ -391,7 +705,34 @@ function getFilenameFromHeader(header) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-	// Import Process
+	const search = document.querySelector('.wprm-tools-search');
+	if (search) {
+		search.hidden = false;
+		const input = search.querySelector('input');
+		const matches = document.querySelector('#wprm-tools-matches');
+		const filter = () => {
+			const words = input.value.toLocaleLowerCase().trim().split(/\s+/);
+			let count = 0;
+			document.querySelectorAll('.wprm-tools-columns section').forEach((section) => {
+				const title = section.querySelector('h2').textContent;
+				const before = count;
+				section.querySelectorAll('.wprm-tools-panel').forEach((panel) => {
+					const text = (title + ' ' + panel.textContent).toLocaleLowerCase();
+					panel.hidden = !words.every((word) => text.includes(word));
+					if (!panel.hidden) { count++; }
+				});
+				section.hidden = count === before;
+			});
+			document.querySelectorAll('.wprm-tools-columns > div').forEach((column) => {
+				column.hidden = !column.querySelector('section:not([hidden])');
+			});
+			matches.textContent = !words[0] ? '' : count ? formatText(matches.dataset.count, { count }) : matches.dataset.empty;
+		};
+		input.addEventListener('input', filter);
+		filter();
+	}
+
+	// Content-changing tools wait for confirmation on their own page, including direct visits.
 	if (typeof window.wprm_tools !== 'undefined') {
 		action = wprm_tools.action;
 		args = wprm_tools.args;
@@ -399,7 +740,17 @@ document.addEventListener('DOMContentLoaded', () => {
 		posts_total = wprm_tools.posts.length;
 		videoRecipeIds = posts.slice();
 		reportData = false;
-		handle_posts();
+		const start = document.querySelector('#wprm-tools-start');
+		const settings = document.querySelector('[data-scan-settings]');
+		if (start && settings) {
+			setupScanSettings(start, settings);
+		} else if (start) {
+			// Status checks and a single refresh don't require queuing the whole site first.
+			if ('refresh_video_metadata' === action) { setVideoControlsDisabled(false); }
+			start.addEventListener('click', () => startTool(), { once: true });
+		} else {
+			startTool(false);
+		}
 	}
 
 	document.querySelector('#wprm-video-check-status')?.addEventListener('click', () => updateVideoReport('status', videoRecipeIds));
@@ -415,23 +766,20 @@ document.addEventListener('DOMContentLoaded', () => {
 		resetButton.addEventListener('click', async (event) => {
 			event.preventDefault();
 
-			if (confirm('Are you sure you want to reset all settings?')) {
-				const data = {
-					action: 'wprm_reset_settings',
-					security: wprm_admin.nonce,
-				};
+			const reset = await confirmDialog({
+				title: __wprm( 'Reset all settings?' ),
+				message: __wprm( 'Every setting goes back to its default. This can\'t be undone.' ),
+				confirmLabel: __wprm( 'Reset settings' ),
+				destructive: true,
+			});
 
+			if (reset) {
+				resetButton.disabled = true;
 				try {
-					const out = await postJSON(data);
-					if (out.success) {
-						window.location = out.data.redirect;
-					} else {
-						alert('Something went wrong.');
-					}
-				} catch (error) {
-					alert('Something went wrong.');
-					// eslint-disable-next-line no-console
-					console.error('WPRM tools reset failed', error);
+					const data = await AjaxWrapper.call('wprm_reset_settings');
+					if (data?.redirect) { window.location = data.redirect; }
+				} finally {
+					resetButton.disabled = false;
 				}
 			}
 		});
@@ -444,37 +792,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			event.preventDefault();
 			exportButton.disabled = true;
 
-			const formData = new FormData();
-			formData.append('action', 'wprm_export_settings');
-			formData.append('security', wprm_admin.nonce);
-
+			// A failure is reported, and nothing is downloaded.
 			try {
-				const response = await fetch(wprm_admin.ajax_url, {
-					method: 'POST',
-					body: formData,
-				});
-
-				if (!response.ok) {
-					throw new Error('Export request failed');
-				}
-
-				const blob = await response.blob();
-				const url = window.URL.createObjectURL(blob);
-				const filename =
-					getFilenameFromHeader(response.headers.get('Content-Disposition')) ||
-					`wprm-settings-export-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
-
-				const link = document.createElement('a');
-				link.href = url;
-				link.download = filename;
-				document.body.appendChild(link);
-				link.click();
-				link.remove();
-				window.URL.revokeObjectURL(url);
-			} catch (error) {
-				alert('Could not export settings. Please try again.');
-				// eslint-disable-next-line no-console
-				console.error('WPRM settings export failed', error);
+				await downloadAjax('wprm_export_settings', `wprm-settings-export-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`);
 			} finally {
 				exportButton.disabled = false;
 			}
@@ -488,37 +808,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			event.preventDefault();
 			exportTemplatesButton.disabled = true;
 
-			const formData = new FormData();
-			formData.append('action', 'wprm_export_templates');
-			formData.append('security', wprm_admin.nonce);
-
+			// A failure is reported, and nothing is downloaded.
 			try {
-				const response = await fetch(wprm_admin.ajax_url, {
-					method: 'POST',
-					body: formData,
-				});
-
-				if (!response.ok) {
-					throw new Error('Export request failed');
-				}
-
-				const blob = await response.blob();
-				const url = window.URL.createObjectURL(blob);
-				const filename =
-					getFilenameFromHeader(response.headers.get('Content-Disposition')) ||
-					`wprm-templates-export-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`;
-
-				const link = document.createElement('a');
-				link.href = url;
-				link.download = filename;
-				document.body.appendChild(link);
-				link.click();
-				link.remove();
-				window.URL.revokeObjectURL(url);
-			} catch (error) {
-				alert('Could not export templates. Please try again.');
-				// eslint-disable-next-line no-console
-				console.error('WPRM templates export failed', error);
+				await downloadAjax('wprm_export_templates', `wprm-templates-export-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json`);
 			} finally {
 				exportTemplatesButton.disabled = false;
 			}
@@ -536,7 +828,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			const submitButton = importForm.querySelector('button');
 
 			if (!fileInput || fileInput.files.length === 0) {
-				alert('Please select a JSON file to import.');
+				showFailureIn(importResult, false, __wprm( 'Choose a JSON file to import first.' ));
 				return;
 			}
 
@@ -549,8 +841,14 @@ document.addEventListener('DOMContentLoaded', () => {
 			formData.append('security', wprm_admin.nonce);
 			formData.append('wprm_settings_file', fileInput.files[0]);
 
+			let failure = false;
 			try {
-				const out = await postFormData(formData);
+				const out = await postFormData(formData, { onFailure: (description) => { failure = description; } });
+
+				if (!out) {
+					showFailureIn(importResult, failure, __wprm( 'Couldn\'t import: %reason%' ));
+					return;
+				}
 
 				const message = out?.data?.message || (out.success ? 'Settings imported successfully.' : 'Import failed.');
 				const warnings = Array.isArray(out?.data?.warnings) ? out.data.warnings : [];
@@ -605,37 +903,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			event.preventDefault();
 			downloadDebugButton.disabled = true;
 
-			const formData = new FormData();
-			formData.append('action', 'wprm_download_debug_info');
-			formData.append('security', wprm_admin.nonce);
-
+			// A failure is reported, and nothing is downloaded.
 			try {
-				const response = await fetch(wprm_admin.ajax_url, {
-					method: 'POST',
-					body: formData,
-				});
-
-				if (!response.ok) {
-					throw new Error('Debug info request failed');
-				}
-
-				const blob = await response.blob();
-				const url = window.URL.createObjectURL(blob);
-				const filename =
-					getFilenameFromHeader(response.headers.get('Content-Disposition')) ||
-					`wprm-debug-${new Date().toISOString().slice(0, 10)}.json`;
-
-				const link = document.createElement('a');
-				link.href = url;
-				link.download = filename;
-				document.body.appendChild(link);
-				link.click();
-				link.remove();
-				window.URL.revokeObjectURL(url);
-			} catch (error) {
-				alert('Could not download debug information. Please try again.');
-				// eslint-disable-next-line no-console
-				console.error('WPRM debug info download failed', error);
+				await downloadAjax('wprm_download_debug_info', `wprm-debug-${new Date().toISOString().slice(0, 10)}.json`);
 			} finally {
 				downloadDebugButton.disabled = false;
 			}
@@ -653,23 +923,36 @@ document.addEventListener('DOMContentLoaded', () => {
 			const submitButton = importTemplatesForm.querySelector('button');
 
 			if (!fileInput || fileInput.files.length === 0) {
-				alert('Please select a JSON file to import.');
+				showFailureIn(importTemplatesResult, false, __wprm( 'Choose a JSON file to import first.' ));
 				return;
 			}
 
-			if (submitButton) {
-				submitButton.disabled = true;
-			}
+			const confirmed = await confirmDialog({
+				title: __wprm( 'Import templates?' ),
+				message: __wprm( 'Add new templates from this file? Existing templates with matching slugs will be skipped.' ),
+				confirmLabel: __wprm( 'Import templates' ),
+			});
+			if (!confirmed) { return; }
+			submitButton.disabled = true;
+			fileInput.disabled = true;
+			importTemplatesResult.classList.remove('error', 'success');
+			importTemplatesResult.textContent = __wprm( 'Importing templates…' );
 
 			const formData = new FormData();
 			formData.append('action', 'wprm_import_templates');
 			formData.append('security', wprm_admin.nonce);
 			formData.append('wprm_templates_file', fileInput.files[0]);
 
+			let failure = false;
 			try {
-				const out = await postFormData(formData);
+				const out = await postFormData(formData, { onFailure: (description) => { failure = description; } });
 
-				const message = out?.data?.message || (out.success ? 'Templates imported successfully.' : 'Import failed.');
+				if (!out) {
+					showFailureIn(importTemplatesResult, failure, __wprm( 'Couldn\'t import: %reason%' ));
+					return;
+				}
+
+				const message = out?.data?.message || (out.success ? __wprm( 'Templates imported successfully.' ) : __wprm( 'Import failed.' ));
 				const warnings = Array.isArray(out?.data?.warnings) ? out.data.warnings : [];
 				const messageClass = out.success ? 'success' : 'error';
 
@@ -701,16 +984,15 @@ document.addEventListener('DOMContentLoaded', () => {
 				}
 			} catch (error) {
 				if (importTemplatesResult) {
-					importTemplatesResult.textContent = 'Import failed. Please try again.';
+					importTemplatesResult.textContent = __wprm( 'Import failed. Please try again.' );
 					importTemplatesResult.classList.remove('success');
 					importTemplatesResult.classList.add('error');
 				}
 				// eslint-disable-next-line no-console
 				console.error('WPRM templates import failed', error);
 			} finally {
-				if (submitButton) {
-					submitButton.disabled = false;
-				}
+				submitButton.disabled = false;
+				fileInput.disabled = false;
 			}
 		});
 	}

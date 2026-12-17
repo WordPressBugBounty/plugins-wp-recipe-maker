@@ -1,0 +1,254 @@
+// "Bring your recipes over" (mockup s-import): another plugin's recipe next to the same recipe in
+// WP Recipe Maker. Uses Home's tokens (home.scss).
+
+.wprm-import-compare {
+    max-width: 1480px;
+}
+
+.wprm-import-compare-header {
+    align-items: baseline;
+
+    > div:first-child {
+        display: flex;
+        gap: 12px;
+        align-items: baseline;
+    }
+
+    h1 {
+        display: inline;
+    }
+}
+
+.wprm-import-compare-from {
+    color: var(--wprm-home-muted);
+}
+
+.wprm-import-compare-header-links {
+    display: flex;
+    gap: 20px;
+    align-items: baseline;
+}
+
+.wprm-import-compare-count {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.4;
+    }
+}
+
+.wprm-import-compare-number {
+    font-size: 26px;
+    font-weight: 500;
+}
+
+.wprm-import-compare-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+    margin-left: auto;
+
+    label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    select {
+        max-width: 280px;
+        font-weight: 600;
+    }
+}
+
+.wprm-import-compare-showing {
+    font-size: 12px;
+    text-align: right;
+}
+
+.wprm-import-compare-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 330px;
+    gap: 20px;
+    align-items: start;
+
+    @media (max-width: 1200px) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+        .wprm-import-compare-comes {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 782px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.wprm-import-compare-busy {
+    opacity: 0.6;
+}
+
+// "Now": the other plugin's recipe as plain text, in a plain serif like a theme without styles.
+.wprm-import-compare-old {
+    max-height: 560px;
+    padding: 4px 16px 16px;
+    overflow: auto;
+    border: 1px solid var(--wprm-home-border);
+    background: #fff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.55;
+
+    h3 {
+        margin: 12px 0 4px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    h4 {
+        margin: 14px 0 4px;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    h5 {
+        margin: 8px 0 2px;
+        font-size: 14px;
+    }
+
+    ul,
+    ol {
+        margin: 0 0 0 20px;
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    p {
+        margin: 4px 0;
+    }
+}
+
+.wprm-import-compare-old-meta {
+    color: #777;
+    font-size: 12px;
+}
+
+.wprm-import-compare-after .wprm-home-site-frame {
+    margin: 0;
+}
+
+// "What comes along".
+.wprm-import-compare-checks {
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+
+    li {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 12px 0 12px 28px;
+        border-bottom: 1px solid var(--wprm-home-border-light);
+        line-height: 1.4;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &::before {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        span {
+            color: var(--wprm-home-muted);
+        }
+
+        a {
+            align-self: flex-start;
+        }
+    }
+}
+
+.wprm-import-compare-check-ok::before {
+    content: "✓";
+    color: var(--wprm-home-good);
+}
+
+.wprm-import-compare-check-look::before {
+    content: "!";
+    color: var(--wprm-home-warning);
+}
+
+.wprm-import-compare-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.wprm-import-compare-fallback,
+.wprm-import-compare-done {
+    max-width: 720px;
+    padding: 20px;
+
+    p {
+        margin: 8px 0 14px;
+        line-height: 1.5;
+    }
+
+    .wprm-import-compare-actions {
+        margin-top: 0;
+    }
+}
+
+// Keep the recipe picker and the route back to bulk selection usable on phones.
+@media (max-width: 782px) {
+    .wprm-import-compare-header,
+    .wprm-import-compare-header > div:first-child {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .wprm-import-compare-header-links {
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
+
+    .wprm-import-compare-count {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .wprm-import-compare-pick {
+        grid-column: 1 / -1;
+        margin-left: 0;
+        align-items: stretch;
+
+        label, select { min-width: 0; }
+        select { flex: 1; max-width: 100%; }
+    }
+
+    .wprm-import-compare-actions .button {
+        max-width: 100%;
+        white-space: normal;
+    }
+}

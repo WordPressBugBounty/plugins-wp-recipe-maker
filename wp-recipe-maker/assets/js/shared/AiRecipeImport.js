@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import '../../css/admin/modal/ai-text-import.scss';
 
 import Api from './Api';
 import Loader from './Loader';
 import { __wprm } from './Translations';
+import RequestFailureInline from './RequestFailureInline';
 import { convertTermNamesToObjects } from './CategoryTerms';
 
 import FieldContainer from '../admin-modal/fields/FieldContainer';
 import FieldTextarea from '../admin-modal/fields/FieldTextarea';
 
-const formatTime = ( minutes ) => {
+export const formatTime = ( minutes ) => {
     if ( ! minutes ) {
         return '';
     }
@@ -261,6 +262,7 @@ const normalizeInstructionsForModal = ( instructions ) => {
                 tip_style: instruction.tip_style || '',
                 tip_accent: instruction.tip_accent || '',
                 tip_text_color: instruction.tip_text_color || '',
+                tip_label: instruction.tip_label || '',
             };
         }
 
@@ -301,7 +303,7 @@ const normalizeRecipeForModal = ( recipe ) => {
     };
 };
 
-const getTagItems = ( recipe ) => {
+export const getTagItems = ( recipe ) => {
     if ( ! recipe || ! recipe.tags || 'object' !== typeof recipe.tags ) {
         return [];
     }
@@ -330,7 +332,9 @@ const getTagItems = ( recipe ) => {
     }).filter( Boolean );
 };
 
-const IngredientPreview = ( props ) => {
+// The preview parts below are also used by the recipe editor's "Paste your recipe" window, which
+// shows its own heading for each part: showHeading={ false } leaves theirs out.
+export const IngredientPreview = ( props ) => {
     const ingredients = props.ingredients || [];
 
     if ( ! ingredients.length ) {
@@ -339,7 +343,7 @@ const IngredientPreview = ( props ) => {
 
     return (
         <div className="wprm-ai-preview-section">
-            <h4>{ __wprm( 'Ingredients' ) }</h4>
+            { false !== props.showHeading && <h4>{ __wprm( 'Ingredients' ) }</h4> }
             <ul className="wprm-ai-preview-ingredients">
                 { ingredients.map( ( ingredient, index ) => {
                     if ( 'group' === ingredient.type ) {
@@ -369,7 +373,7 @@ const IngredientPreview = ( props ) => {
     );
 };
 
-const InstructionPreview = ( props ) => {
+export const InstructionPreview = ( props ) => {
     const instructions = props.instructions || [];
 
     if ( ! instructions.length ) {
@@ -378,7 +382,7 @@ const InstructionPreview = ( props ) => {
 
     return (
         <div className="wprm-ai-preview-section">
-            <h4>{ __wprm( 'Instructions' ) }</h4>
+            { false !== props.showHeading && <h4>{ __wprm( 'Instructions' ) }</h4> }
             <ol className="wprm-ai-preview-instructions">
                 { instructions.map( ( instruction, index ) => {
                     if ( 'group' === instruction.type ) {
@@ -404,7 +408,7 @@ const InstructionPreview = ( props ) => {
     );
 };
 
-const EquipmentPreview = ( props ) => {
+export const EquipmentPreview = ( props ) => {
     const equipment = props.equipment || [];
 
     if ( ! equipment.length ) {
@@ -413,7 +417,7 @@ const EquipmentPreview = ( props ) => {
 
     return (
         <div className="wprm-ai-preview-section">
-            <h4>{ __wprm( 'Equipment' ) }</h4>
+            { false !== props.showHeading && <h4>{ __wprm( 'Equipment' ) }</h4> }
             <ul className="wprm-ai-preview-ingredients">
                 { equipment.map( ( item, index ) => (
                     <li key={ index }>
@@ -427,7 +431,7 @@ const EquipmentPreview = ( props ) => {
     );
 };
 
-const RecipeImageUrlPreview = ( props ) => {
+export const RecipeImageUrlPreview = ( props ) => {
     const imageUrls = props.imageUrls || [];
     const selectedImageUrl = props.selectedImageUrl || '';
     const onSelectedImageUrlChange = props.onSelectedImageUrlChange || (() => {});
@@ -438,12 +442,12 @@ const RecipeImageUrlPreview = ( props ) => {
 
     return (
         <div className="wprm-ai-preview-section wprm-ai-preview-image-urls">
-            <h4>{ __wprm( 'Image URLs found' ) }</h4>
+            { false !== props.showHeading && <h4>{ __wprm( 'Image URLs found' ) }</h4> }
             <div className="wprm-ai-preview-image-options">
                 <label className={ `wprm-ai-preview-image-option wprm-ai-preview-image-option-none${ ! selectedImageUrl ? ' is-selected' : '' }` }>
                     <input
                         type="radio"
-                        name="wprm-ai-import-image-url"
+                        name={ props.name || 'wprm-ai-import-image-url' }
                         checked={ ! selectedImageUrl }
                         onChange={ () => onSelectedImageUrlChange( '' ) }
                     />
@@ -456,7 +460,7 @@ const RecipeImageUrlPreview = ( props ) => {
                     >
                         <input
                             type="radio"
-                            name="wprm-ai-import-image-url"
+                            name={ props.name || 'wprm-ai-import-image-url' }
                             checked={ selectedImageUrl === imageUrl }
                             onChange={ () => onSelectedImageUrlChange( imageUrl ) }
                         />
@@ -611,6 +615,33 @@ export const useAIRecipeImport = ( options = {} ) => {
     const [ imageUrls, setImageUrls ] = useState( extractImageUrls( initialText ) );
     const [ selectedImageUrl, setSelectedImageUrl ] = useState( '' );
 
+    // Each import gets a number; an answer to an import that was cancelled, replaced by a newer
+    // one or left by closing the screen is dropped, so a late answer never shows or applies.
+    const request = useRef( { id: 0, controller: null } );
+    const mounted = useRef( true );
+
+    const stopRequest = () => {
+        request.current.id++;
+        if ( request.current.controller ) {
+            request.current.controller.abort();
+            request.current.controller = null;
+        }
+    };
+
+    useEffect( () => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            stopRequest();
+        };
+    }, [] );
+
+    // Stop a running import: nothing it answers is used, and the result before it stays gone.
+    const cancelImport = () => {
+        stopRequest();
+        setImporting( false );
+    };
+
     const onTextChange = ( value ) => {
         setText( value );
         setError( '' );
@@ -635,13 +666,31 @@ export const useAIRecipeImport = ( options = {} ) => {
             return Promise.resolve( false );
         }
 
+        stopRequest();
+        const requestId = request.current.id;
+        const controller = 'undefined' !== typeof AbortController ? new AbortController() : null;
+        request.current.controller = controller;
+        const isCurrent = () => mounted.current && requestId === request.current.id;
+
         setImporting( true );
         setError( '' );
         setImportedRecipe( false );
         setImageUrls( extractImageUrls( trimmedText ) );
         setSelectedImageUrl( '' );
 
-        return Api.import.aiImportRecipe( trimmedText ).then( ( response ) => {
+        // A failed request is shown in this error area, with Try again and Details.
+        let failure = false;
+        return Api.import.aiImportRecipe( trimmedText, {
+            onFailure: ( description ) => {
+                failure = description;
+            },
+            ...( controller && { signal: controller.signal } ),
+        } ).then( ( response ) => {
+            if ( ! isCurrent() ) {
+                return false;
+            }
+            request.current.controller = null;
+
             if ( response && response.success && response.recipe ) {
                 const importedRecipe = normalizeRecipeForModal( normalizeRecipeTags( response.recipe ) );
 
@@ -653,11 +702,16 @@ export const useAIRecipeImport = ( options = {} ) => {
             }
 
             setImporting( false );
-            setError( response?.error || __wprm( 'Failed to import recipe with AI. Please try again.' ) );
+            setError( failure
+                ? <RequestFailureInline as="span" failure={ failure } onRetry={ () => importRecipe( trimmedText ) } />
+                : response?.error || __wprm( 'Failed to import recipe with AI. Please try again.' ) );
             setImportedRecipe( false );
 
             return false;
         } ).catch( ( importError ) => {
+            if ( ! isCurrent() ) {
+                return false;
+            }
             console.error( 'Error importing recipe with AI:', importError );
 
             setImporting( false );
@@ -687,6 +741,7 @@ export const useAIRecipeImport = ( options = {} ) => {
         onSelectedImageUrlChange: setSelectedImageUrl,
         editImportedRecipe,
         importRecipe,
+        cancelImport,
         setError,
     };
 };

@@ -17,6 +17,7 @@ const SettingDropdownTemplateLegacy = (props) => {
     return (
         <Select
             className="wprm-setting-input"
+            classNamePrefix="wprm-sp-rs"
             value={selectOptions.filter(({value}) => value === props.value)}
             onChange={(option) => props.onValueChange(option.value)}
             options={selectOptions}

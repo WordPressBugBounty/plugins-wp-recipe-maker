@@ -1,4 +1,4 @@
-import animateScrollTo from 'animated-scroll-to';
+import animateScrollTo from '../shared/animate-scroll-to';
 
 window.WPRecipeMaker = typeof window.WPRecipeMaker === "undefined" ? {} : window.WPRecipeMaker;
 

@@ -19,6 +19,28 @@
  */
 class WPRM_Cache {
 	/**
+	 * The page caching plugins whose cache of one post clear() can clear, by name. The one check
+	 * for clear() and for the site check on Help.
+	 *
+	 * @since	20.0.0
+	 * @return	array Name => whether its post cache can be cleared.
+	 */
+	public static function post_cache_purgers() {
+		return array(
+			'WP Rocket' => function_exists( 'rocket_clean_post' ),
+			'W3 Total Cache' => function_exists( 'w3tc_flush_post' ),
+			'WP Super Cache' => function_exists( 'wp_cache_post_change' ),
+			'WP Fastest Cache' => function_exists( 'wpfc_clear_post_cache_by_id' ),
+			// Cleared through its action: only when LiteSpeed Cache listens to it.
+			'LiteSpeed Cache' => false !== has_action( 'litespeed_purge_post' ),
+			'WP-Optimize' => class_exists( 'WPO_Page_Cache' ) && method_exists( 'WPO_Page_Cache', 'delete_single_post_cache' ),
+			'Cache Enabler' => class_exists( 'Cache_Enabler' ) && method_exists( 'Cache_Enabler', 'clear_post_cache' ),
+			'FlyingPress' => class_exists( 'FlyingPress\Purge' ) && ( is_callable( 'FlyingPress\Purge::purge_url' ) || is_callable( 'FlyingPress\Purge::purge_by_urls' ) ),
+			'BigScoots Cache' => class_exists( 'BigScoots_Cache' ) && method_exists( 'BigScoots_Cache', 'clear_cache' ),
+		);
+	}
+
+	/**
 	 * Try to clear cache for a specific post ID.
 	 *
 	 * @since	8.10.3
@@ -28,24 +50,25 @@ class WPRM_Cache {
 		if ( $post_id ) {
 			// Make sure $post_id is an integer.
 			$post_id = intval( $post_id );
+			$can = self::post_cache_purgers();
 
 			// WP Rocket.
-			if ( function_exists( 'rocket_clean_post' ) ) {
+			if ( $can['WP Rocket'] ) {
 				rocket_clean_post( $post_id );
 			}
 
 			// W3 Total Cache.
-			if ( function_exists( 'w3tc_flush_post' ) ) {
+			if ( $can['W3 Total Cache'] ) {
 				w3tc_flush_post( $post_id );
 			}
 
 			// WP Super Cache.
-			if ( function_exists( 'wp_cache_post_change' ) ) {
+			if ( $can['WP Super Cache'] ) {
 				wp_cache_post_change( $post_id );
 			}
 
 			// WP Fastest Cache.
-			if ( function_exists( 'wpfc_clear_post_cache_by_id' ) ) {
+			if ( $can['WP Fastest Cache'] ) {
 				wpfc_clear_post_cache_by_id( $post_id );
 			}
 
@@ -53,16 +76,16 @@ class WPRM_Cache {
 			do_action( 'litespeed_purge_post', $post_id );
 
 			// WP Optimize.
-			if ( class_exists( 'WPO_Page_Cache' ) && method_exists( 'WPO_Page_Cache', 'delete_single_post_cache' ) ) {
+			if ( $can['WP-Optimize'] ) {
 				WPO_Page_Cache::delete_single_post_cache( $post_id );
 			}
 
 			// KeyCDN Cache Enabler.
-			if ( class_exists( 'Cache_Enabler' ) && method_exists( 'Cache_Enabler', 'clear_post_cache' ) ) {
+			if ( $can['Cache Enabler'] ) {
 				Cache_Enabler::clear_post_cache( $post_id );
 			}
 
-			if ( class_exists( 'FlyingPress\Purge' ) ) {
+			if ( $can['FlyingPress'] ) {
 				$post_link = get_permalink( $post_id );
 
 				if ( $post_link ) {
@@ -75,7 +98,7 @@ class WPRM_Cache {
 			}
 
 			// BigScoots.
-			if ( class_exists('BigScoots_Cache') && method_exists('BigScoots_Cache', 'clear_cache') ) {
+			if ( $can['BigScoots Cache'] ) {
 				\BigScoots_Cache::clear_cache( $post_id );
 			}
 		}

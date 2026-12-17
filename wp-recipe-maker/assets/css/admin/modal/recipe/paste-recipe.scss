@@ -1,0 +1,661 @@
+// "Paste your recipe" and "Import with AI" (recipe/paste-recipe/PasteRecipeDialog.js), a wide
+// editor dialog (dialog.scss): the text on the left, what goes into the recipe on the right,
+// each side scrolling on its own. Labels, help lines and the remove control are Paste list's
+// (paste-list.scss); fields are every modal field's (general/fields.scss). Built on the
+// editor's tokens (shell.scss).
+
+// One size from the start, so nothing moves while the result fills in.
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-paste-recipe {
+    width: min(1080px, 100%);
+    height: min(760px, 100%);
+}
+
+.wprm-paste-recipe .wprm-recipe-editor-dialog-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.wprm-paste-recipe-columns {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 0;
+}
+
+.wprm-paste-recipe-text-side,
+.wprm-paste-recipe-result-side {
+    min-height: 0;
+    padding: var(--wprm-modal-space-4) 20px;
+}
+
+.wprm-paste-recipe-text-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--wprm-modal-color-border);
+
+    > * {
+        flex: none;
+    }
+}
+
+.wprm-paste-recipe-result-side {
+    overflow-y: auto;
+}
+
+// The text fills its side.
+// The text field over a layer with the same text, which has the tints (PasteRecipeDialog.js
+// gives the layer the field's font, padding and size).
+.wprm-paste-recipe-text-side > .wprm-paste-recipe-text-box {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 160px;
+}
+
+.wprm-admin-modal .wprm-recipe-editor textarea.wprm-paste-recipe-text {
+    position: relative;
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 160px;
+    resize: none;
+    // The layer behind it has the field's background.
+    background: transparent;
+}
+
+.wprm-paste-recipe-marks {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 0 solid transparent;
+    background: var(--wprm-modal-color-surface);
+    color: transparent;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    pointer-events: none;
+    user-select: none;
+}
+
+// A color per field: a tint on its text, a dot at its name.
+.wprm-paste-recipe-color-name { --wprm-paste-color: #8250c4; --wprm-paste-tint: #ece2f8; }
+.wprm-paste-recipe-color-summary { --wprm-paste-color: #c2417a; --wprm-paste-tint: #f9e0ea; }
+.wprm-paste-recipe-color-times { --wprm-paste-color: #6b7280; --wprm-paste-tint: #e8eaed; }
+.wprm-paste-recipe-color-equipment { --wprm-paste-color: #c2610c; --wprm-paste-tint: #fce6cf; }
+.wprm-paste-recipe-color-ingredients { --wprm-paste-color: #2e7d32; --wprm-paste-tint: #dcefdc; }
+.wprm-paste-recipe-color-instructions { --wprm-paste-color: #9a7b00; --wprm-paste-tint: #f8eebf; }
+.wprm-paste-recipe-color-notes { --wprm-paste-color: #0e7c86; --wprm-paste-tint: #d5eef0; }
+.wprm-paste-recipe-color-unsure { --wprm-paste-color: #b45309; --wprm-paste-tint: #fdecc8; }
+
+.wprm-paste-recipe-mark {
+    border-radius: 2px;
+    background: var(--wprm-paste-tint);
+}
+
+.wprm-paste-recipe-dot {
+    flex: none;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wprm-paste-color);
+}
+
+// Where the selected text can go, next to the selection (paste-recipe/selection.js places it).
+// Small enough for one row next to the text, so it covers a single line of it.
+.wprm-paste-recipe-pick {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    padding: var(--wprm-modal-space-1);
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    line-height: 1.5;
+
+    button {
+        margin: 0;
+        padding: 4px 7px;
+        border: 0;
+        border-radius: var(--wprm-modal-radius);
+        background: transparent;
+        color: var(--wprm-modal-color-text);
+        font: inherit;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--wprm-modal-color-accent-light);
+            color: var(--wprm-modal-color-accent-dark);
+        }
+    }
+
+    // On a field that has text already.
+    .wprm-paste-recipe-dot {
+        margin-right: 5px;
+        vertical-align: 1px;
+    }
+}
+
+.wprm-paste-recipe-hint {
+    margin: var(--wprm-modal-space-2) 0 0;
+    color: #b32d2e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wprm-paste-recipe-result-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+    margin-bottom: var(--wprm-modal-space-2);
+
+    h3.wprm-paste-list-heading {
+        margin: 0;
+        outline: 0;
+    }
+}
+
+// "From the text · With AI": light text tabs, like a section's views.
+.wprm-paste-recipe-views {
+    display: flex;
+    gap: var(--wprm-modal-space-3);
+
+    .button-link {
+        padding: 2px 0;
+        border-bottom: 2px solid transparent;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        text-decoration: none;
+
+        &[aria-pressed="true"] {
+            border-bottom-color: var(--wprm-modal-color-accent);
+            color: var(--wprm-modal-color-text);
+            font-weight: 600;
+        }
+
+        &:hover {
+            color: var(--wprm-modal-color-accent);
+        }
+    }
+}
+
+// Until there is something to show, the place it will go, as in Paste list.
+.wprm-paste-recipe-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wprm-modal-space-3);
+    min-height: 120px;
+    margin: 0;
+    padding: var(--wprm-modal-space-3);
+    border: 1px dashed var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    color: var(--wprm-modal-color-muted);
+    text-align: center;
+
+    p {
+        margin: 0;
+    }
+}
+
+// A text without headings, used as one field in one go.
+.wprm-paste-recipe-all {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+
+    .button {
+        margin: 0;
+    }
+}
+
+// One field or part of an AI answer.
+.wprm-paste-recipe-field {
+    padding: var(--wprm-modal-space-3) 0;
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+
+    &:first-child {
+        border-top: 0;
+        padding-top: var(--wprm-modal-space-1);
+    }
+}
+
+.wprm-paste-recipe-field-header {
+    display: flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    min-height: 28px;
+    margin-bottom: 6px;
+
+    h4,
+    label {
+        margin: 0;
+        color: var(--wprm-modal-color-text);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 18px;
+    }
+
+    input[type="checkbox"] {
+        margin: 0;
+    }
+}
+
+.wprm-paste-recipe-field-source {
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.wprm-recipe-editor .wprm-paste-recipe-replaces {
+    margin: -2px 0 var(--wprm-modal-space-2);
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+// Under the fields: what was left out, each to put back with one click.
+.wprm-recipe-editor .wprm-paste-recipe-left-out {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--wprm-modal-space-3);
+    margin: var(--wprm-modal-space-3) 0 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+.wprm-paste-recipe-empty .wprm-paste-recipe-left-out {
+    justify-content: center;
+    margin: 0;
+}
+
+.wprm-admin-modal .wprm-recipe-editor {
+    input.wprm-paste-recipe-name,
+    textarea.wprm-paste-recipe-long {
+        display: block;
+        width: 100%;
+    }
+
+    textarea.wprm-paste-recipe-long {
+        min-height: 40px;
+        line-height: 22px;
+        overflow: hidden;
+        resize: none;
+    }
+}
+
+.wprm-paste-recipe-field .wprm-paste-list-help {
+    margin: 0 0 6px;
+}
+
+// A row per line: the tick for a group heading, then the line.
+.wprm-paste-recipe-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-paste-recipe-row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--wprm-modal-space-2);
+    margin: 0 0 6px;
+
+    input[type="text"],
+    textarea {
+        width: 100%;
+    }
+}
+
+// A step grows with its text instead of being cut off. Its own class, not paste-list's step
+// class: that one also places the field in paste-list's named grid areas.
+.wprm-admin-modal textarea.wprm-paste-recipe-row-step {
+    min-height: 40px;
+    line-height: 22px;
+    overflow: hidden;
+    resize: none;
+}
+
+// Under a step with more than one sentence: make a step of each.
+.wprm-recipe-editor .wprm-paste-recipe-row-split {
+    grid-column: 2;
+    justify-self: start;
+    margin: 2px 0 var(--wprm-modal-space-1);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wprm-paste-recipe-rows-equipment .wprm-paste-recipe-row {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.wprm-paste-recipe-row-tick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    margin: 0;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        margin: 0;
+    }
+}
+
+.wprm-paste-recipe-row-group:not(:first-child) {
+    margin-top: var(--wprm-modal-space-3);
+}
+
+// A group heading reads as it will in the list: bold, without a border until pointed at.
+.wprm-admin-modal .wprm-paste-recipe-row-group input.wprm-paste-recipe-row-text {
+    border-color: transparent;
+    box-shadow: none;
+    font-weight: 600;
+
+    &:focus {
+        border-color: var(--wprm-modal-color-accent);
+        box-shadow: 0 0 0 1px var(--wprm-modal-color-accent);
+    }
+}
+
+@media (hover: hover) {
+    .wprm-admin-modal .wprm-paste-recipe-row-group:hover input.wprm-paste-recipe-row-text:not(:focus) {
+        border-color: hsl(0, 0%, 80%);
+    }
+}
+
+// Times and servings: label over value, side by side.
+.wprm-paste-recipe-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wprm-modal-space-2) var(--wprm-modal-space-5);
+    margin: 0;
+
+    dt {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 600;
+    }
+}
+
+// The AI answer, in the editor's type instead of the AI Assistant page's.
+.wprm-paste-recipe-ai-preview {
+    p {
+        margin: 0 0 var(--wprm-modal-space-1);
+    }
+
+    .wprm-paste-recipe-ai-name {
+        font-weight: 600;
+    }
+
+    .wprm-ai-preview-section {
+        margin: 0;
+    }
+
+    ul,
+    ol {
+        margin: 0 0 0 20px;
+        padding: 0;
+    }
+
+    // Lists read like the editor's rows: no bullets, group headings in bold.
+    ul {
+        margin-left: 0;
+        list-style: none;
+    }
+
+    li {
+        margin: 0 0 2px;
+    }
+
+    .wprm-ai-preview-ingredient-amount {
+        margin-right: 4px;
+        font-weight: 600;
+    }
+
+    .wprm-ai-preview-ingredient-notes {
+        margin-left: 4px;
+        color: var(--wprm-modal-color-muted);
+    }
+
+    .wprm-ai-preview-image-options {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .wprm-ai-preview-image-option {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        min-width: 0;
+        cursor: pointer;
+
+        input {
+            flex: none;
+            margin: 0;
+        }
+    }
+
+    .wprm-ai-preview-image-option-thumb img {
+        display: block;
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: var(--wprm-modal-radius);
+    }
+
+    .wprm-ai-preview-image-option-url {
+        overflow: hidden;
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.wprm-paste-recipe-ai-list {
+    list-style: none !important;
+    margin-left: 0 !important;
+}
+
+.wprm-paste-recipe-progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wprm-modal-space-2);
+    min-height: 160px;
+    padding: var(--wprm-modal-space-4);
+    border: 1px dashed var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    text-align: center;
+
+    p {
+        margin: 0;
+    }
+}
+
+.wprm-paste-recipe-ai-error {
+    color: #b32d2e;
+
+    p {
+        margin: 0;
+    }
+}
+
+// Narrow windows and phones: the text above what goes into the recipe, one scroll.
+@media (max-width: 860px) {
+    .wprm-paste-recipe .wprm-recipe-editor-dialog-body {
+        overflow-y: auto;
+    }
+
+    .wprm-paste-recipe-columns {
+        display: block;
+    }
+
+    .wprm-paste-recipe-text-side {
+        border-right: 0;
+        border-bottom: 1px solid var(--wprm-modal-color-border);
+    }
+
+    .wprm-paste-recipe-result-side {
+        overflow: visible;
+    }
+
+    .wprm-paste-recipe-text-side > .wprm-paste-recipe-text-box {
+        flex: none;
+        display: block;
+    }
+
+    .wprm-admin-modal .wprm-recipe-editor textarea.wprm-paste-recipe-text {
+        flex: none;
+        height: 200px;
+        resize: vertical;
+    }
+}
+
+.wprm-recipe-editor-phone {
+    .wprm-paste-recipe-text-side,
+    .wprm-paste-recipe-result-side {
+        padding-left: var(--wprm-modal-space-4);
+        padding-right: var(--wprm-modal-space-4);
+    }
+
+    // 16px so iOS doesn't zoom in on focus (layouts.scss).
+    textarea.wprm-paste-recipe-text {
+        font-size: 16px;
+    }
+
+    // 44px touch targets (plan section 11).
+    .wprm-paste-recipe-pick button,
+    .wprm-paste-recipe-all .button,
+    .wprm-paste-recipe-views .button-link {
+        min-height: 44px;
+    }
+
+    // Two rows of three, as wide as their names.
+    .wprm-paste-recipe-pick {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        font-size: 14px;
+
+        button {
+            padding: 0 var(--wprm-modal-space-3);
+        }
+    }
+
+    .wprm-paste-recipe-row {
+        grid-template-columns: 44px minmax(0, 1fr);
+        column-gap: 0;
+    }
+
+    .wprm-paste-recipe-rows-equipment .wprm-paste-recipe-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wprm-paste-recipe-row-tick {
+        width: 44px;
+        height: 44px;
+    }
+
+    .wprm-paste-recipe-leave-out {
+        width: 44px;
+        height: 44px;
+    }
+
+    .wprm-recipe-editor .wprm-paste-recipe-row-split {
+        min-height: 44px;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .wprm-recipe-editor .wprm-paste-recipe-left-out {
+        font-size: 14px;
+
+        .button-link {
+            min-height: 44px;
+        }
+    }
+
+    // Three actions don't fit on one line: they share the width, the last one on its own line.
+    .wprm-paste-recipe .wprm-recipe-editor-dialog-footer .button {
+        flex: 1 1 auto;
+    }
+
+    .wprm-paste-recipe .wprm-recipe-editor-dialog-footer .wprm-recipe-editor-dialog-grow {
+        display: none;
+    }
+
+    .wprm-paste-recipe-field-header input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+    }
+
+    .wprm-paste-recipe-field-header label {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 15px;
+    }
+}
+
+// "Not sure" (recognize.js, side notes): asked about, never dropped or guessed.
+.wprm-paste-recipe-unsure {
+    border: 1px solid #e0b252;
+    background: #fff8e5;
+    border-radius: 4px;
+    padding: 10px 12px;
+
+    .wprm-paste-recipe-unsure-text {
+        margin: 4px 0 6px;
+        white-space: pre-line;
+    }
+    .wprm-paste-recipe-unsure-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        margin: 0;
+    }
+}
+.wprm-paste-recipe-unsure-decided {
+    border-color: #dcdcde;
+    background: #f6f7f7;
+}
+.wprm-paste-recipe-wrong {
+    margin: 12px 0 0;
+    color: #646970;
+}
+.wprm-paste-recipe-footer-note {
+    color: #646970;
+}

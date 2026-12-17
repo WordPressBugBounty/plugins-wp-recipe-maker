@@ -1,0 +1,362 @@
+// Paste a list of ingredients, instructions or equipment (recipe/paste-list), in an editor dialog
+// (dialog.scss). Its rows read like the rows of the recipe's own lists
+// (fields/ingredients.scss, rows.scss). Built on the editor's tokens (shell.scss).
+
+// One height from the start, so the dialog stays put while the rows appear in it; the
+// content scrolls.
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-paste-list {
+    width: min(720px, 100%);
+    height: min(720px, 100%);
+}
+
+.wprm-recipe-editor-phone .wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-paste-list {
+    height: 100%;
+}
+
+.wprm-paste-list .wprm-recipe-editor-dialog-body {
+    display: flex;
+    flex-direction: column;
+
+}
+
+// Only there for ⌘↵: its children are the body's.
+.wprm-paste-list-content {
+    display: contents;
+
+    > * {
+        flex: none;
+    }
+}
+
+.wprm-recipe-editor .wprm-paste-list-heading {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--wprm-modal-color-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.wprm-recipe-editor h3.wprm-paste-list-heading {
+    margin-top: var(--wprm-modal-space-5);
+}
+
+.wprm-admin-modal textarea.wprm-paste-list-text {
+    display: block;
+    height: 176px;
+    min-height: 96px;
+    resize: vertical;
+}
+
+.wprm-paste-list-help {
+    margin: 6px 0 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+// Until there is something to review, the place the lines will go.
+.wprm-paste-list .wprm-paste-list-content > .wprm-paste-list-empty {
+    flex: 1 0 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: var(--wprm-modal-space-3);
+    border: 1px dashed var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    color: var(--wprm-modal-color-muted);
+    text-align: center;
+}
+
+// One row per line, in the columns of the recipe's own list: a tick to make it a group
+// heading, its fields, and a button to remove it. A group heading reads as it will in the
+// list: bold, without a border until pointed at.
+.wprm-paste-list-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-paste-list-header,
+.wprm-paste-list-row {
+    display: grid;
+    grid-template-columns: 16px 72px 96px minmax(0, 1fr) minmax(0, 1fr) 28px;
+    grid-template-areas: "tick amount unit name notes remove";
+    align-items: center;
+    column-gap: 6px;
+}
+
+.wprm-paste-list-equipment {
+    .wprm-paste-list-header,
+    .wprm-paste-list-row {
+        grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr) 28px;
+        grid-template-areas: "amount name notes remove";
+    }
+}
+
+.wprm-paste-list-instructions .wprm-paste-list-row {
+    grid-template-columns: 16px minmax(0, 1fr) 28px;
+    grid-template-areas: "tick name remove";
+    // A step that wraps keeps its tick and button at its first line.
+    align-items: start;
+
+    .wprm-paste-list-row-tick {
+        margin-top: 12px;
+    }
+
+    .wprm-paste-list-row-remove {
+        margin-top: 6px;
+    }
+}
+
+// The column headers stay in view while the rows scroll under them.
+.wprm-paste-list-header {
+    position: sticky;
+    top: calc(-1 * var(--wprm-modal-space-4));
+    z-index: 1;
+    margin: var(--wprm-modal-space-3) 0 0;
+    padding: var(--wprm-modal-space-2) 0 6px;
+    background: var(--wprm-modal-color-surface);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wprm-paste-list-instructions .wprm-paste-list-help + .wprm-paste-list-rows {
+    margin-top: var(--wprm-modal-space-3);
+}
+
+.wprm-paste-list-header-tick,
+.wprm-paste-list-row-tick { grid-area: tick; }
+.wprm-paste-list-header-amount,
+.wprm-paste-list-row-amount { grid-area: amount; }
+.wprm-paste-list-header-unit,
+.wprm-paste-list-row-unit { grid-area: unit; }
+.wprm-paste-list-header-name,
+.wprm-paste-list-row-name,
+.wprm-paste-list-row-step,
+.wprm-paste-list-row-group-name { grid-area: name; }
+.wprm-paste-list-header-notes,
+.wprm-paste-list-row-notes { grid-area: notes; }
+.wprm-paste-list-row-remove { grid-area: remove; }
+
+// A group heading's name takes the place of the fields.
+.wprm-paste-list-ingredients .wprm-paste-list-row-group-name {
+    grid-area: auto;
+    grid-column: 2 / 6;
+    grid-row: 1;
+}
+
+.wprm-paste-list-row {
+    margin: 0 0 6px;
+
+    .wprm-paste-list-row-tick {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        cursor: pointer;
+
+        input[type="checkbox"] {
+            margin: 0;
+        }
+    }
+
+    // The column headers name the fields.
+    input[type="text"]::placeholder {
+        color: transparent;
+    }
+}
+
+.wprm-paste-list-row-group:not(:first-child) {
+    margin-top: var(--wprm-modal-space-4);
+}
+
+// Under a step with more than one sentence: make a step of each.
+.wprm-recipe-editor .wprm-paste-list-row-split {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin: 2px 0 var(--wprm-modal-space-1);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+// A step grows with its text instead of being cut off.
+.wprm-admin-modal textarea.wprm-paste-list-row-step {
+    min-height: 40px;
+    line-height: 22px;
+    overflow: hidden;
+    resize: none;
+}
+
+// A line on its way to the parser: its text is the name until the fields come back, muted, in
+// fields that are already where the answer goes.
+.wprm-paste-list-row-waiting input[type="text"] {
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-admin-modal {
+    .wprm-paste-list-row-group input.wprm-paste-list-row-group-name {
+        border-color: transparent;
+        box-shadow: none;
+        font-weight: 600;
+        transition: border-color 0.1s ease;
+
+        &:focus {
+            border-color: var(--wprm-modal-color-accent);
+            box-shadow: 0 0 0 1px var(--wprm-modal-color-accent);
+        }
+    }
+
+    @media (hover: hover) {
+        .wprm-paste-list-row-group:hover input.wprm-paste-list-row-group-name:not(:focus) {
+            border-color: hsl(0, 0%, 80%);
+        }
+    }
+}
+
+// Quiet until pointed at, like "Remove part" in Split Ingredient.
+.wprm-paste-list-row-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--wprm-modal-radius);
+    background: transparent;
+    cursor: pointer;
+
+    .wprm-admin-icon {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--wprm-modal-color-border);
+        background: var(--wprm-modal-color-subtle);
+
+        .wprm-admin-icon {
+            opacity: 1;
+        }
+    }
+}
+
+.wprm-paste-list-error {
+    flex: 1 1 260px;
+    color: #b32d2e;
+    font-size: 12px;
+    line-height: 1.5;
+
+    .button-link {
+        font-size: 12px;
+    }
+}
+
+// "Replace the 12 current ingredients": with the actions it changes, at the left of the footer.
+.wprm-paste-list-replace {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wprm-modal-space-2);
+    margin: 0;
+    font-size: 13px;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        flex: none;
+        margin: 0;
+    }
+}
+
+// Next to the checkbox, a failure notice gets a line of its own, above the actions.
+.wprm-paste-list-has-replace .wprm-paste-list-error {
+    flex: 1 1 100%;
+    order: -1;
+}
+
+// Phones: a row as the list shows it there, its name over the amount, unit and notes, with
+// the field names as placeholders instead of column headers. The fields keep the editor's
+// order (amount, unit, name, notes), as its own phone rows do. The check and the remove
+// button are 44px touch targets (plan section 11).
+.wprm-recipe-editor-phone {
+    .wprm-paste-list-header {
+        display: none;
+    }
+
+    .wprm-paste-list-row {
+        grid-template-columns: 44px 40px 76px minmax(0, 1fr) 44px;
+        grid-template-areas:
+            "tick name name name remove"
+            "amount amount unit notes notes";
+        row-gap: 6px;
+        margin: 0;
+        padding: var(--wprm-modal-space-2) 0;
+        border-bottom: 1px solid var(--wprm-modal-color-border-light);
+
+        input[type="text"]::placeholder {
+            color: #444;
+            opacity: 0.333;
+        }
+    }
+
+    .wprm-paste-list-row-tick {
+        width: 44px;
+        height: 44px;
+    }
+
+    .wprm-paste-list-rows {
+        border-top: 1px solid var(--wprm-modal-color-border-light);
+        margin-top: var(--wprm-modal-space-3);
+    }
+
+    .wprm-paste-list-ingredients .wprm-paste-list-row-group-name {
+        grid-column: 2 / 5;
+    }
+
+    .wprm-paste-list-row-group:not(:first-child) {
+        margin-top: 0;
+    }
+
+    .wprm-paste-list-equipment .wprm-paste-list-row {
+        grid-template-columns: 84px minmax(0, 1fr) 44px;
+        grid-template-areas:
+            "name name remove"
+            "amount notes notes";
+    }
+
+    .wprm-paste-list-instructions .wprm-paste-list-row {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        grid-template-areas: "tick name remove";
+
+        .wprm-paste-list-row-tick,
+        .wprm-paste-list-row-remove {
+            margin-top: 0;
+        }
+    }
+
+    .wprm-paste-list-row-remove {
+        width: 44px;
+        height: 44px;
+    }
+
+    .wprm-paste-list-row-split {
+        min-height: 44px;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .wprm-paste-list-help {
+        font-size: 13px;
+    }
+
+    // On a line of its own above the buttons, as a 44px target.
+    .wprm-paste-list-replace {
+        flex: 1 1 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+}

@@ -1,0 +1,17 @@
+.wprm-modal-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    margin: 8px 0;
+    border-left: 4px solid var(--wprm-admin-accent, #2271b1);
+    background: var(--wprm-modal-color-background, #fff);
+    color: var(--wprm-modal-color-text, #1d2327);
+    white-space: pre-wrap;
+    > span { flex: 1; }
+    // The dismiss button; buttons in the message (Try again, Details) keep the text's size.
+    > button { cursor: pointer; border: 0; background: transparent; font-size: 20px; }
+    &-success { border-color: #008a20; }
+    &-warning { border-color: #dba617; }
+    &-error { border-color: #d63638; }
+}

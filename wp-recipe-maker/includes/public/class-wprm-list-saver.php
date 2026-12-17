@@ -154,6 +154,25 @@ class WPRM_List_Saver {
 	 */
 	public static function update_list( $id, $list ) {
 		$meta = array();
+		$field_errors = array();
+
+		// Items are replaced while their stored value can't be read: keep that value first.
+		if ( isset( $list['items'] ) ) {
+			$post = get_post( $id );
+			$current = $post ? new WPRM_List( $post ) : false;
+
+			if ( $current && $current->has_unrecoverable_meta( 'items' ) ) {
+				$backup = WPRM_Meta_Storage::backup( $id, 'wprm_items', '_wprm_unreadable_items' );
+				if ( is_wp_error( $backup ) ) {
+					// Keep the items and their counts as they are, and report the failure.
+					$field_errors['items'] = $backup;
+					unset( $list['items'], $list['nbr_items'], $list['nbr_items_internal'], $list['nbr_items_external'] );
+				} elseif ( ! WPRM_Meta_Storage::delete_raw_rows( $id, 'wprm_items' ) ) {
+					$field_errors['items'] = new WP_Error( 'wprm_meta_not_saved', __( 'This field could not be saved in the database.', 'wp-recipe-maker' ), array( 'key' => 'wprm_items' ) );
+					unset( $list['items'], $list['nbr_items'], $list['nbr_items_internal'], $list['nbr_items_external'] );
+				}
+			}
+		}
 
 		// Meta fields.
 		$allowed_meta = array(
@@ -191,6 +210,27 @@ class WPRM_List_Saver {
 		// Always update post to make sure revision gets made.
 		WPRM_List_Manager::invalidate_list( $id );
 		wp_update_post( $post );
+
+		if ( $field_errors ) {
+			$fields = array();
+			foreach ( $field_errors as $field => $error ) {
+				$fields[ $field ] = array(
+					'code' => $error->get_error_code(),
+					'message' => $error->get_error_message(),
+				);
+			}
+
+			return new WP_Error(
+				'wprm_list_not_saved',
+				__( 'The list items could not be saved because the existing value could not be backed up.', 'wp-recipe-maker' ),
+				array(
+					'status' => 500,
+					'fields' => $fields,
+				)
+			);
+		}
+
+		return true;
 	}
 
 	/**

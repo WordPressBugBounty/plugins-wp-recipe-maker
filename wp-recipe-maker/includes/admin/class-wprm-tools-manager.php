@@ -64,11 +64,26 @@ class WPRM_Tools_Manager {
 	public static function ajax_reset_settings() {
 		if ( check_ajax_referer( 'wprm', 'security', false ) ) {
 			if ( current_user_can( WPRM_Settings::get( 'features_tools_access' ) ) ) {
-				// Clear all settings.
-				delete_option( 'wprm_settings' );
+				// Clear all settings, under the settings lock like every other settings write
+				// (WPRM_Settings_Lock). Only a delete that happened (or an option that was not there)
+				// is a reset: History records it after the delete, and the reset actions run after it.
+				$result = WPRM_Settings::reset_settings();
+				if ( is_wp_error( $result ) ) {
+					$data = $result->get_error_data();
+					wp_send_json_error( array(
+						'message' => $result->get_error_message(),
+					), isset( $data['status'] ) ? $data['status'] : 500 );
+				}
+
+				/**
+				 * Fires after all settings of the site were reset to their defaults.
+				 *
+				 * @since 20.0.0
+				 */
+				do_action( 'wprm_settings_reset' );
 
 				wp_send_json_success( array(
-					'redirect' => admin_url( 'admin.php?page=wprm_settings' ),
+					'redirect' => WPRM_Settings_Page::get_url(),
 				) );
 			}
 		}

@@ -55,11 +55,24 @@ class WPRM_Migrations {
 	public static function check_if_migration_needed() {
 		$migrated_to_version = get_option( 'wprm_migrated_to_version', '0.0.0' );
 
+		// The default for loading the fonts of built-in templates is decided once per site.
+		$decide_template_fonts = ! WPRM_Template_Fonts::get_default_decision();
+		// A site that is still undecided now was not activated empty (WPRM_Onboarding::activated()):
+		// an update, a restored database, or a plugin switched on without its activation hook. It is
+		// recorded as an existing site before this request writes anything.
+		if ( ! WPRM_Onboarding::get_site_decision() ) {
+			WPRM_Onboarding::decide_site( false );
+		}
+		$is_new_install = false;
+
 		if ( version_compare( $migrated_to_version, '1.10.0' ) < 0 ) {
 			require_once( WPRM_DIR . 'includes/admin/migrations/wprm-1-10-0-wpurp.php' );
 		}
 
 		if ( '0.0.0' === $migrated_to_version ) {
+			// Checked before anything below stores options.
+			$is_new_install = self::is_new_install();
+
 			self::$notices = array();
 			self::set_migrated_to( 'ratings_db' );
 			self::set_migrated_to( 'ratings_db_post_id' );
@@ -163,7 +176,65 @@ class WPRM_Migrations {
 			}
 		}
 
+		// By its own marker, not the version, and for every site: it runs once, also if the first
+		// try could not save or the version option was lost. A new install has two equal defaults,
+		// so there it only sets the marker. Until then the border keeps the background colour
+		// (WPRM_Assets::get_custom_css()).
+		if ( ! self::is_migrated_to( 'tooltip_dropdown_border_color' ) ) {
+			require_once( WPRM_DIR . 'includes/admin/migrations/wprm-20-0-0-tooltip-dropdown-border.php' );
+		}
+
+		// On for a new install, off for every existing site. Until it is stored, the fonts
+		// stay off (and this runs again).
+		if ( $decide_template_fonts ) {
+			WPRM_Template_Fonts::decide_default( $is_new_install );
+		}
+
+		// The Settings page's "New since your last visit" counts from the version a new install
+		// started on. Stored once, and only when every doubt says this site is new.
+		if ( $is_new_install ) {
+			WPRM_Settings_Page::store_first_version();
+		}
+
+		// From where "new since your last visit" counts on the Manage page for a user who
+		// never opened a table: what the site has when it gets this version. Decided once.
+		WPRM_Manage_Seen::decide_baseline( '0.0.0' !== $migrated_to_version );
+
 		update_option( 'wprm_migrated_to_version', WPRM_VERSION );
+	}
+
+	/**
+	 * Whether this site has never had WP Recipe Maker before. Only used for choices a new
+	 * site gets that an existing site must never get from an update, so every doubt counts
+	 * as an existing site.
+	 *
+	 * A missing wprm_migrated_to_version alone is no proof: it is also missing after a
+	 * partial database restore or a migration that never ran. So the site must also have
+	 * none of what any earlier WP Recipe Maker leaves behind: no recipe in any status
+	 * (trash and auto-drafts included), and no stored settings, specific migrations or
+	 * database templates. The recipe taxonomies are no evidence: activation creates their
+	 * default terms on new sites too.
+	 *
+	 * @since    20.0.0
+	 * @return   bool
+	 */
+	public static function is_new_install() {
+		global $wpdb;
+
+		if ( false !== get_option( 'wprm_migrated_to_version', false ) ) {
+			return false;
+		}
+
+		foreach ( array( 'wprm_settings', 'wprm_specific_migrations', 'wprm_templates' ) as $option ) {
+			if ( null !== get_option( $option, null ) ) {
+				return false;
+			}
+		}
+
+		$recipe = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s LIMIT 1", WPRM_POST_TYPE ) );
+
+		// A failed query is no proof either.
+		return null === $recipe && '' === $wpdb->last_error;
 	}
 
 	/**

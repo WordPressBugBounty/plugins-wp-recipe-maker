@@ -97,7 +97,8 @@ class WPRM_Import_Wordpress extends WPRM_Import {
 				foreach ( $recipe_shortcodes as $index => $recipe_shortcode ) {
 					$name = isset( $recipe_shortcode['attributes']['title'] ) ? $recipe_shortcode['attributes']['title'] : __( 'Unknown', 'wp-recipe-maker' );
 
-					$recipe_id = $post->ID . '-' . $index;
+					// Keep identical shortcodes distinct and reject stale selections after a new search.
+					$recipe_id = $post->ID . '-' . $index . '-' . md5( $recipe_shortcode['shortcode'] );
 					$recipes[ $recipe_id ] = array(
 						'name' => $name,
 						'url' => get_edit_post_link( $post->ID ),
@@ -144,15 +145,10 @@ class WPRM_Import_Wordpress extends WPRM_Import {
 	 * @param		 array $post_data POST data passed along when submitting the form.
 	 */
 	public function get_recipe( $id, $post_data ) {
-		$id_parts = explode( '-', $id, 2 );
-		$post_id = intval( $id_parts[0] );
-		$recipe_index = intval( $id_parts[1] );
+		$post_id = intval( $id );
+		$recipe_shortcode = $this->get_selected_shortcode( $id, get_post( $post_id ) );
 
-		$post = get_post( $post_id );
-		$recipes = $this->get_wordpress_recipes( $post->post_content );
-		$recipe_shortcode = isset( $recipes[ $recipe_index ] ) ? $recipes[ $recipe_index ] : false;
-
-		if ( $recipe_shortcode ) {
+		if ( ! is_wp_error( $recipe_shortcode ) ) {
 			$recipe = array(
 				'import_id' => 0, // Set to 0 because we need to create a new recipe post.
 				'import_backup' => array(
@@ -260,11 +256,10 @@ class WPRM_Import_Wordpress extends WPRM_Import {
 			$notes_content = str_ireplace( '[/recipe-notes]', '', $notes_content );
 
 			$recipe['notes'] = trim( $notes_content );
-		} else {
-			$recipe = false;
+			return $recipe;
 		}
 
-		return $recipe;
+		return $recipe_shortcode;
 	}
 
 	/**
@@ -276,28 +271,60 @@ class WPRM_Import_Wordpress extends WPRM_Import {
 	 * @param	array $post_data POST data passed along when submitting the form.
 	 */
 	public function replace_recipe( $id, $wprm_id, $post_data ) {
-		$id_parts = explode( '-', $id, 2 );
-		$post_id = intval( $id_parts[0] );
-		$recipe_index = intval( $id_parts[1] );
+		$post = get_post( intval( $id ) );
+		$recipe_shortcode = $this->get_selected_shortcode( $id, $post );
+		if ( is_wp_error( $recipe_shortcode ) ) {
+			return $recipe_shortcode;
+		}
 
-		$post = get_post( $post_id );
-		$content = $post->post_content;
-
-		$recipes = $this->get_wordpress_recipes( $content );
-		$recipe_shortcode = isset( $recipes[ $recipe_index ] ) ? $recipes[ $recipe_index ] : false;
-
-		$content = str_replace( $recipe_shortcode['shortcode'], '[wprm-recipe id="' . $wprm_id . '"]', $content );
+		$content = substr_replace( $post->post_content, '[wprm-recipe id="' . $wprm_id . '"]', $recipe_shortcode['offset'], strlen( $recipe_shortcode['shortcode'] ) );
 
 		$update_content = array(
-			'ID' => $post_id,
+			'ID' => $post->ID,
 			'post_content' => wp_slash( $content ),
 		);
-		wp_update_post( $update_content );
+		$updated = wp_update_post( $update_content, true );
+		if ( is_wp_error( $updated ) ) {
+			return $updated;
+		}
 
 		// Remove from found recipes.
 		$found_recipes = get_option( 'wprm_import_wordpress_recipes', array() );
 		unset( $found_recipes[ $id ] );
 		update_option( 'wprm_import_wordpress_recipes', $found_recipes, false );
+	}
+
+	/**
+	 * Converted shortcodes disappear from both the post and the search results.
+	 * Use the position among the remaining matches in this post, and check its content.
+	 *
+	 * @since 20.0.0
+	 * @param string  $id   Original search result ID.
+	 * @param WP_Post $post Current parent post.
+	 * @return array|WP_Error
+	 */
+	private function get_selected_shortcode( $id, $post ) {
+		$parts = explode( '-', $id, 3 );
+		$found = get_option( 'wprm_import_wordpress_recipes', array() );
+		if ( $post && isset( $parts[2], $found[ $id ] ) ) {
+			$prefix = $post->ID . '-';
+			$index = 0;
+			foreach ( $found as $key => $row ) {
+				if ( $key === $id ) {
+					break;
+				}
+				if ( 0 === strpos( $key, $prefix ) ) {
+					++$index;
+				}
+			}
+
+			$recipes = $this->get_wordpress_recipes( $post->post_content );
+			if ( isset( $recipes[ $index ] ) && $parts[2] === md5( $recipes[ $index ]['shortcode'] ) ) {
+				return $recipes[ $index ];
+			}
+		}
+
+		return new WP_Error( 'wprm_shortcode_changed', __( 'The selected recipe no longer matches the search results. Search again before converting more recipes.', 'wp-recipe-maker' ) );
 	}
 
 	/**
@@ -321,18 +348,19 @@ class WPRM_Import_Wordpress extends WPRM_Import {
 		$found_shortcodes = array();
 		$pattern = get_shortcode_regex( array( $shortcode_name ) );
 
-		if ( preg_match_all( '/' . $pattern . '/s', $content, $matches ) && array_key_exists( 2, $matches ) ) {
-			foreach ( $matches[2] as $key => $value ) {
-				if ( $shortcode_name === $value ) {
-					$shortcode = $matches[0][ $key ];
+		if ( preg_match_all( '/' . $pattern . '/s', $content, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $matches as $match ) {
+				if ( $shortcode_name === $match[2][0] ) {
+					$shortcode = $match[0][0];
 
 					// Has to be a [recipe][/recipe] format.
 					$closing_tag = '[/' . $shortcode_name . ']';
 					if ( $closing_tag  === strtolower( substr( $shortcode, -1 * strlen( $closing_tag ) ) ) ) {
 						$found_shortcodes[] = array(
 							'shortcode' => $shortcode,
-							'content' => trim( $matches[5][ $key ] ),
-							'attributes' => shortcode_parse_atts( stripslashes( $matches[3][ $key ] ) ),
+							'offset' => $match[0][1],
+							'content' => trim( $match[5][0] ),
+							'attributes' => shortcode_parse_atts( stripslashes( $match[3][0] ) ),
 						);
 					}
 				}

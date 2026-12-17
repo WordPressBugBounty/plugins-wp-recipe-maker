@@ -1,453 +1,318 @@
-import React, { Component, Fragment } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import he from 'he';
 
-import '../../../../css/admin/modal/split-ingredient.scss';
+import '../../../../css/admin/modal/recipe/split-ingredient.scss';
 
-import Header from '../../general/Header';
-import Footer from '../../general/Footer';
 import Api from 'Shared/Api';
-import { __wprm } from 'Shared/Translations';
+import Helpers from 'Shared/Helpers';
 import Icon from 'Shared/Icon';
+import { formatText } from 'Shared/placeholders';
+import { formatQuantity, parseQuantity } from 'Shared/quantities';
+import Tooltip from 'Shared/Tooltip';
+import { __wprm } from 'Shared/Translations';
+
+import EditorDialog from '../shell/EditorDialog';
 import {
     getIngredientUnitCacheKey,
-    getIngredientNameForAmount,
-    getIngredientUnitForAmount,
     loadIngredientUnitConnector,
 } from '../ingredient-unit';
+import { getIngredientShare } from '../association-labels';
+import { getRest, getSplitUsage, roundPercentage } from './parts';
 
-import FieldContainer from '../../fields/FieldContainer';
-import FieldText from '../../fields/FieldText';
-import { parseQuantity, formatQuantity } from 'Shared/quantities';
+const plain = ( text ) => he.decode( Helpers.stripAdjustableShortcodes( Helpers.stripHtml( `${ text || '' }` ) ) ).trim();
 
-export default class SplitIngredient extends Component {
-    constructor(props) {
-        super(props);
+// "66.7%" for a part's share.
+const formatShare = ( percentage ) => `${ formatQuantity( Math.round( percentage * 10 ) / 10, 1 ) }%`;
 
-        const ingredient = props.ingredient || props.args?.ingredient || {};
-        const splits = ingredient.splits || [];
+const hasConvertedAmount = ( ingredient ) => !! ( ingredient.converted && ingredient.converted[2] && ingredient.converted[2].amount );
 
-        this.state = {
-            splits: JSON.parse(JSON.stringify(splits)),
-            unitDataVersion: 0,
-        };
+/**
+ * A share of the ingredient as it reads on the site: its amount, and the unit and name in
+ * their form for that amount.
+ *
+ * @param {Object}  ingredient Ingredient row.
+ * @param {number}  percentage Share of the ingredient.
+ * @param {boolean} converted  Of the amount in the second unit system.
+ * @return {Object} { amount, unit, name }, without markup; amount is '' when there is none.
+ */
+const getShare = ( ingredient, percentage, converted = false ) => {
+    const { amount, unit, name } = getIngredientShare( ingredient, Math.max( 0, percentage ), converted );
+    return { amount, unit: plain( unit ), name: plain( name ) };
+};
 
-        this.addSplit = this.addSplit.bind(this);
-        this.removeSplit = this.removeSplit.bind(this);
-        this.updateSplit = this.updateSplit.bind(this);
-        this.save = this.save.bind(this);
-        this.hasValidSplits = this.hasValidSplits.bind(this);
-    }
+/**
+ * Split an ingredient into parts, so different steps can each use their share of it. A part
+ * is typed as an amount; the last part is what the others leave. An ingredient without an
+ * amount is split in percentages. Parts are stored as percentages either way.
+ *
+ * @param {Object}   props
+ * @param {Object}   props.ingredient   Ingredient row.
+ * @param {Array}    props.instructions The recipe's instruction rows, to say where a part is used.
+ * @param {Function} props.onSave       Called with the parts, [ { id, percentage } ], or [] to
+ *                                      make it one ingredient again.
+ * @param {Function} props.onClose      Close the dialog.
+ */
+const SplitIngredient = ( props ) => {
+    const { ingredient } = props;
+    const existing = Array.isArray( ingredient.splits ) && 2 <= ingredient.splits.length ? ingredient.splits : [];
+    const whole = parseQuantity( ingredient.amount || '' );
+    const hasAmount = !! whole && ! isNaN( whole ) && 0 < whole;
+    const hasConversion = hasConvertedAmount( ingredient );
 
-    componentDidMount() {
-        this.unitDataMounted = true;
-        this.loadUnitData();
-    }
+    // A new split starts as two halves. The last part's percentage is whatever is left.
+    const [ parts, setParts ] = useState( () => ( existing.length
+        ? existing.map( ( split ) => ( { id: split.id, percentage: roundPercentage( parseFloat( split.percentage ) || 0 ) } ) )
+        : [ { id: 1, percentage: 50 }, { id: 2, percentage: 50 } ]
+    ) );
+    // What is being typed in a part's field, until the field is left.
+    const [ typing, setTyping ] = useState( {} );
+    const [ focusId, setFocusId ] = useState( null );
+    const [ , setUnitData ] = useState( 0 );
+    const fields = useRef( {} );
+    const addButton = useRef( null );
 
-    componentWillUnmount() {
-        this.unitDataMounted = false;
-    }
+    // The singular and plural of the units, for "1 tablespoon" next to "2 tablespoons".
+    useEffect( () => {
+        const units = [ ...new Set( [ ingredient.unit, hasConversion ? ingredient.converted[2].unit : '' ].filter( Boolean ) ) ];
+        let mounted = true;
 
-    loadUnitData() {
-        const ingredient = this.props.ingredient || this.props.args?.ingredient || {};
-        const units = [
-            ingredient.unit || '',
-            ingredient.converted && ingredient.converted[2] ? ingredient.converted[2].unit || '' : '',
-        ].filter( Boolean );
-
-        if ( ! Api || ! Api.modal || 'function' !== typeof Api.modal.getIngredientUnitConnector || 0 === units.length ) {
-            return;
+        if ( ! Api || ! Api.modal || 'function' !== typeof Api.modal.getIngredientUnitConnector || ! units.length ) {
+            return undefined;
         }
 
         window.wprm_admin_modal_ingredient_unit_connectors = window.wprm_admin_modal_ingredient_unit_connectors || {};
 
-        const requests = [ ...new Set( units ) ].map((unit) => {
-            const cacheKey = getIngredientUnitCacheKey( unit );
-
-            if ( window.wprm_admin_modal_ingredient_unit_connectors.hasOwnProperty( cacheKey ) ) {
-                return Promise.resolve();
+        Promise.all( units.map( ( unit ) => (
+            window.wprm_admin_modal_ingredient_unit_connectors.hasOwnProperty( getIngredientUnitCacheKey( unit ) )
+                ? Promise.resolve()
+                : loadIngredientUnitConnector( unit, ( requestUnit ) => Api.modal.getIngredientUnitConnector( requestUnit ) ).catch( () => {} )
+        ) ) ).then( () => {
+            if ( mounted ) {
+                setUnitData( ( version ) => version + 1 );
             }
+        } );
 
-            return loadIngredientUnitConnector(
-                unit,
-                ( requestUnit ) => Api.modal.getIngredientUnitConnector( requestUnit )
-            ).catch(() => {});
-        });
-
-        Promise.all( requests ).then(() => {
-            if ( ! this.unitDataMounted ) {
-                return;
-            }
-
-            this.setState((state) => ({
-                unitDataVersion: state.unitDataVersion + 1,
-            }));
-        });
-    }
-
-    hasValidSplits() {
-        if (this.state.splits.length < 2) {
-            return false;
-        }
-
-        // Calculate total percentage
-        let totalPercentage = 0;
-        for (let split of this.state.splits) {
-            const percentage = parseFloat(split.percentage) || 0;
-            if (isNaN(percentage) || percentage < 0 || percentage > 100) {
-                return false;
-            }
-            totalPercentage += percentage;
-        }
-
-        // Total should be close to 100% (allow small rounding differences)
-        return Math.abs(totalPercentage - 100) < 0.01;
-    }
-
-    getTotalPercentage() {
-        let total = 0;
-        for (let split of this.state.splits) {
-            const percentage = parseFloat(split.percentage) || 0;
-            if (!isNaN(percentage)) {
-                total += percentage;
-            }
-        }
-        return total;
-    }
-
-    calculateSplitAmount(percentage, useConverted = false) {
-        const ingredient = this.props.ingredient || this.props.args?.ingredient || {};
-        
-        // Determine which amount to use (original or converted)
-        let parentAmount = 0;
-        let parentUnit = '';
-        
-        if (useConverted && ingredient.converted && ingredient.converted[2] && ingredient.converted[2].amount && ingredient.converted[2].amount !== '') {
-            // Use converted amount
-            parentAmount = parseQuantity(ingredient.converted[2].amount || '0');
-            parentUnit = ingredient.converted[2].unit || '';
-        } else {
-            // Use original amount
-            parentAmount = parseQuantity(ingredient.amount || '0');
-            parentUnit = ingredient.unit || '';
-        }
-        
-        if (isNaN(parentAmount) || parentAmount === 0) {
-            return { amount: '', unit: parentUnit };
-        }
-        
-        // Calculate split amount
-        const splitAmount = (parentAmount * parseFloat(percentage || 0)) / 100;
-        if (isNaN(splitAmount)) {
-            return { amount: '', unit: parentUnit };
-        }
-        
-        // Format using same function as frontend
-        const decimals = typeof wprm_admin !== 'undefined' && wprm_admin.settings 
-            ? parseInt(wprm_admin.settings.adjustable_servings_round_to_decimals) || 2 
-            : 2;
-        
-        // Check system-specific fraction setting for converted amounts, otherwise use general setting
-        let allowFractions = false;
-        if (useConverted) {
-            // For converted amounts (system 2), check system-specific setting from premium
-            if (typeof wprmp_admin !== 'undefined' && wprmp_admin.settings && wprmp_admin.settings.hasOwnProperty('unit_conversion_system_2_fractions')) {
-                allowFractions = wprmp_admin.settings.unit_conversion_system_2_fractions;
-            } else if (typeof wprm_admin !== 'undefined' && wprm_admin.settings) {
-                // Fall back to general setting if system-specific not available
-                allowFractions = wprm_admin.settings.fractions_enabled || false;
-            }
-        } else {
-            // For original amounts, use general setting
-            if (typeof wprm_admin !== 'undefined' && wprm_admin.settings) {
-                allowFractions = wprm_admin.settings.fractions_enabled || false;
-            }
-        }
-        
-        const formattedAmount = formatQuantity(splitAmount, decimals, allowFractions);
-        const formattedAmountParsed = parseQuantity(formattedAmount);
-
-        return {
-            amount: formattedAmount,
-            unit: getIngredientUnitForAmount( ingredient, formattedAmountParsed, useConverted ? 2 : false )
+        return () => {
+            mounted = false;
         };
-    }
+    }, [] );
 
-    hasConversion() {
-        const ingredient = this.props.ingredient || this.props.args?.ingredient || {};
-        return ingredient.converted && 
-               ingredient.converted[2] && 
-               ingredient.converted[2].amount && 
-               ingredient.converted[2].amount !== '';
-    }
+    // A part that was just added starts selected, ready to be typed over.
+    useEffect( () => {
+        const field = null !== focusId ? fields.current[ focusId ] : null;
 
-    addSplit() {
-        const newSplits = [...this.state.splits];
-        const maxId = newSplits.length > 0 
-            ? Math.max(...newSplits.map(s => s.id || 0))
-            : 0;
-        
-        // If we have 0 parts, add 2 parts to get started (50% each)
-        if (newSplits.length === 0) {
-            newSplits.push(
-                {
-                    id: maxId + 1,
-                    percentage: '50',
-                },
-                {
-                    id: maxId + 2,
-                    percentage: '50',
-                }
-            );
-        } else {
-            // Calculate remaining percentage and distribute
-            const currentTotal = this.getTotalPercentage();
-            const remaining = 100 - currentTotal;
-            const newPercentage = remaining > 0 ? remaining : 0;
-            
-            // Otherwise, just add 1 part with remaining percentage
-            newSplits.push({
-                id: maxId + 1,
-                percentage: newPercentage > 0 ? String(newPercentage) : '',
-            });
+        if ( field ) {
+            field.focus();
+            field.select();
+            setFocusId( null );
+        }
+    }, [ focusId ] );
+
+    const rest = getRest( parts );
+    const lastIndex = parts.length - 1;
+    const getPercentage = ( index ) => ( index === lastIndex ? rest : parts[ index ].percentage );
+
+    // What a field shows for a part: its amount, or its percentage when there is no amount.
+    const getFieldValue = ( part ) => {
+        if ( typing.hasOwnProperty( part.id ) ) {
+            return typing[ part.id ];
+        }
+        if ( '' === part.percentage ) {
+            return '';
+        }
+        return hasAmount ? getShare( ingredient, part.percentage ).amount : formatQuantity( part.percentage, 2 );
+    };
+
+    // "2", "1 1/2" or "½" is an amount of the ingredient; "25%" a share of it.
+    const toPercentage = ( text ) => {
+        const value = text.trim();
+        const number = parseQuantity( value.replace( '%', '' ) );
+
+        if ( '' === value || false === number || isNaN( number ) ) {
+            return '';
         }
 
-        this.setState({
-            splits: newSplits,
-        });
+        return roundPercentage( hasAmount && ! value.includes( '%' ) ? ( number / whole ) * 100 : number );
+    };
+
+    const changePart = ( id, text ) => {
+        setTyping( ( current ) => ( { ...current, [ id ]: text } ) );
+        setParts( ( current ) => current.map( ( part ) => ( part.id === id ? { ...part, percentage: toPercentage( text ) } : part ) ) );
+    };
+
+    const stopTyping = ( id ) => setTyping( ( current ) => {
+        const { [ id ]: left, ...others } = current;
+        return others;
+    } );
+
+    // The last part becomes one to type in, with half of what it had; the new part is the rest.
+    const addPart = () => {
+        const last = parts[ lastIndex ];
+
+        setParts( [
+            ...parts.slice( 0, -1 ),
+            { ...last, percentage: 0 < rest ? roundPercentage( rest / 2 ) : '' },
+            { id: Math.max( ...parts.map( ( part ) => parseInt( part.id ) || 0 ) ) + 1, percentage: 0 },
+        ] );
+        setFocusId( last.id );
+    };
+
+    // What a removed part had goes to the last one. Its button goes with it, so focus moves on.
+    const removePart = ( id ) => {
+        if ( addButton.current ) {
+            addButton.current.focus();
+        }
+        setParts( parts.filter( ( part ) => part.id !== id ) );
+        stopTyping( id );
+    };
+
+    const typed = parts.slice( 0, -1 );
+    const wholeText = hasAmount ? plain( [ ingredient.amount, ingredient.unit ].filter( Boolean ).join( ' ' ) ) : '100%';
+    let problem = '';
+
+    if ( typed.some( ( part ) => '' === part.percentage || 0 >= part.percentage ) ) {
+        problem = hasAmount ? __wprm( 'Give every part an amount.' ) : __wprm( 'Give every part a percentage.' );
+    } else if ( 0 >= rest ) {
+        problem = formatText( __wprm( 'The parts before the last one have to add up to less than %amount%.' ), { amount: wholeText } );
     }
 
-    removeSplit(index) {
-        const newSplits = [...this.state.splits];
-        newSplits.splice(index, 1);
-        
-        // If removing would leave only 1 part, treat it as having no parts
-        if (newSplits.length === 1) {
-            this.setState({
-                splits: [],
-            });
-        } else {
-            this.setState({
-                splits: newSplits,
-            });
-        }
-    }
-
-    updateSplit(index, field, value) {
-        const newSplits = [...this.state.splits];
-        
-        // If updating percentage, ensure it's a valid number
-        if (field === 'percentage') {
-            // Allow empty string for intermediate typing
-            if (value === '' || value === null || value === undefined) {
-                newSplits[index] = {
-                    ...newSplits[index],
-                    [field]: '',
-                };
-            } else {
-                // Parse and validate the percentage
-                const numValue = parseFloat(value);
-                if (!isNaN(numValue)) {
-                    // Clamp between 0 and 100
-                    const clampedValue = Math.max(0, Math.min(100, numValue));
-                    newSplits[index] = {
-                        ...newSplits[index],
-                        [field]: String(clampedValue),
-                    };
-                } else {
-                    // Invalid input, keep current value
-                    return;
-                }
-            }
-        } else {
-            newSplits[index] = {
-                ...newSplits[index],
-                [field]: value,
-            };
-        }
-
-        // Always recalculate the last split's percentage to make total 100%
-        if (newSplits.length > 1) {
-            const lastIndex = newSplits.length - 1;
-            if (index !== lastIndex || field === 'percentage') {
-                const otherTotal = newSplits.slice(0, -1).reduce((sum, split) => {
-                    const pct = parseFloat(split.percentage) || 0;
-                    return sum + (isNaN(pct) ? 0 : pct);
-                }, 0);
-                const remaining = 100 - otherTotal;
-                // Clamp remaining between 0 and 100
-                const finalRemaining = Math.max(0, Math.min(100, remaining));
-                newSplits[lastIndex].percentage = String(finalRemaining);
-            }
-        }
-
-        this.setState({
-            splits: newSplits,
-        });
-    }
-
-    save() {
-        // Validate that percentages sum to 100%
-        if (!this.hasValidSplits()) {
-            const total = this.getTotalPercentage();
-            alert(__wprm('Percentages must sum to 100%. Current total: ' + total.toFixed(1) + '%'));
+    const save = () => {
+        if ( problem ) {
             return;
         }
 
-        const onSave = this.props.onSave || this.props.args?.onSave;
-        if (onSave) {
-            // If we have less than 2 parts, save as empty array (no splits)
-            const splitsToSave = this.state.splits.length >= 2 ? this.state.splits : [];
-            onSave(splitsToSave);
-        }
-        if (this.props.maybeCloseModal) {
-            this.props.maybeCloseModal();
-        }
-    }
+        const splits = parts.map( ( part, index ) => ( { id: part.id, percentage: getPercentage( index ) } ) );
 
-    render() {
-        const ingredient = this.props.ingredient || this.props.args?.ingredient || {};
-        const parentAmount = parseQuantity( ingredient.amount || '' );
-        const parentName = getIngredientNameForAmount( ingredient, parentAmount );
-        // Build ingredient string conditionally to avoid double spaces when unit is empty
-        let ingredientString = '';
-        if ( ingredient.amount ) {
-            const parts = [ ingredient.amount ];
-            if ( ingredient.unit ) { parts.push( ingredient.unit ); }
-            if ( parentName ) { parts.push( parentName ); }
-            ingredientString = parts.join( ' ' );
-        } else {
-            ingredientString = parentName;
+        // Saved without a change, the recipe stays as it is.
+        if ( JSON.stringify( splits ) !== JSON.stringify( existing.map( ( split ) => ( { id: split.id, percentage: roundPercentage( parseFloat( split.percentage ) || 0 ) } ) ) ) ) {
+            props.onSave( splits );
         }
-        
-        const totalPercentage = this.getTotalPercentage();
-        const percentageValid = Math.abs(totalPercentage - 100) < 0.01;
-        const hasConversion = this.hasConversion();
+        props.onClose();
+    };
 
-        return (
-            <Fragment>
-                <Header
-                    onCloseModal={ this.props.maybeCloseModal }
-                >
-                    { __wprm( 'Split Ingredient' ) }
-                </Header>
-                <div className="wprm-admin-modal-split-ingredient-container">
-                    <div className="wprm-admin-modal-split-ingredient-info">
-                        <p>
-                            { __wprm( 'Split an ingredient into multiple parts. Each part can be used separately in instruction steps as inline or associated ingredients.' ) }
-                        </p>
-                        <p className="wprm-admin-modal-split-ingredient-help">
-                            { __wprm( 'For example, if you have "3 tbsp olive oil" in the ingredient list, you can split it into "2 tbsp" and "1 tbsp" parts, allowing you to use these as a part of different instruction steps.' ) }
-                        </p>
-                    </div>
+    const usage = getSplitUsage( ingredient, props.instructions );
 
-                    <div className="wprm-admin-modal-split-ingredient-parts">
-                        <p><strong>{ __wprm( 'Ingredient' ) }:</strong> { ingredientString }</p>
-                        { this.state.splits.length === 0 ? (
-                            <p className="wprm-admin-modal-split-ingredient-no-parts">
-                                { __wprm( 'You need at least 2 parts to split an ingredient. Click "Add Part" to get started.' ) }
-                            </p>
-                        ) : (
-                            <Fragment>
-                                <div className="wprm-admin-modal-split-ingredient-header-container">
-                                    <div className="wprm-admin-modal-split-ingredient-header">{ __wprm( 'Percentage' ) }</div>
-                                    <div className="wprm-admin-modal-split-ingredient-header">{ __wprm( 'Amount' ) }</div>
-                                    { hasConversion && (
-                                        <div className="wprm-admin-modal-split-ingredient-header wprm-admin-modal-split-ingredient-header-converted">{ __wprm( 'Converted Amount' ) }</div>
-                                    )}
-                                    <div className="wprm-admin-modal-split-ingredient-header">{ __wprm( 'Name' ) }</div>
-                                    <div className="wprm-admin-modal-split-ingredient-header">&nbsp;</div>
-                                </div>
-                                <div className="wprm-admin-modal-split-ingredient-parts-list">
-                                    { this.state.splits.map((split, index) => {
-                                        const isLast = index === this.state.splits.length - 1;
-                                        
-                                        // For the last split, calculate the remaining percentage
-                                        let percentage = split.percentage || '';
-                                        if (isLast && this.state.splits.length > 1) {
-                                            const otherTotal = this.state.splits.slice(0, -1).reduce((sum, s) => {
-                                                const pct = parseFloat(s.percentage) || 0;
-                                                return sum + (isNaN(pct) ? 0 : pct);
-                                            }, 0);
-                                            const remaining = 100 - otherTotal;
-                                            percentage = String(Math.max(0, Math.min(100, remaining)));
-                                        }
-                                        
-                                        const calculatedAmount = this.calculateSplitAmount(percentage, false);
-                                        const calculatedConvertedAmount = hasConversion ? this.calculateSplitAmount(percentage, true) : null;
-                                        const displayName = getIngredientNameForAmount(
-                                            ingredient,
-                                            parseQuantity( calculatedAmount.amount )
-                                        );
-                                        
-                                        return (
-                                            <div key={split.id || index} className="wprm-admin-modal-split-ingredient-part">
-                                                <FieldText
-                                                    type="number"
-                                                    min="0"
-                                                    max="100"
-                                                    step="0.1"
-                                                    disabled={isLast && this.state.splits.length > 1}
-                                                    className="wprm-admin-modal-split-ingredient-percentage-input"
-                                                    value={isLast && this.state.splits.length > 1 ? percentage : (split.percentage || '')}
-                                                    placeholder={isLast ? __wprm('Auto') : '50'}
-                                                    onChange={(value) => {
-                                                        this.updateSplit(index, 'percentage', value);
-                                                    }}
-                                                />
-                                                <div className="wprm-admin-modal-split-ingredient-part-amount">
-                                                    { calculatedAmount.amount ? `${calculatedAmount.amount} ${calculatedAmount.unit}`.trim() : '-' }
-                                                </div>
-                                                { hasConversion && (
-                                                    <div className="wprm-admin-modal-split-ingredient-part-converted-amount">
-                                                        { calculatedConvertedAmount && calculatedConvertedAmount.amount ? `${calculatedConvertedAmount.amount} ${calculatedConvertedAmount.unit}`.trim() : '-' }
-                                                    </div>
-                                                )}
-                                                <div className="wprm-admin-modal-split-ingredient-part-name">
-                                                    { displayName }
-                                                </div>
-                                                <div className="wprm-admin-modal-split-ingredient-part-after-container">
-                                                    <div className="wprm-admin-modal-split-ingredient-part-after-container-icons">
-                                                        <Icon
-                                                            type="trash"
-                                                            title={ __wprm( 'Remove Split' ) }
-                                                            onClick={() => {
-                                                                this.removeSplit(index);
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </Fragment>
-                        )}
-                        <button
-                            className="button button-secondary button-compact"
-                            onClick={this.addSplit}
-                        >
-                            { __wprm( 'Add Split' ) }
-                        </button>
-                        <p style={{ color: '#8B0000', marginTop: '10px', marginBottom: '0', visibility: !percentageValid && this.state.splits.length > 0 ? 'visible' : 'hidden' }}>
-                            <strong>{ __wprm( 'Total' ) }:</strong> { totalPercentage.toFixed(1) }% ({ __wprm( 'should be 100%' ) })
-                        </p>
-                    </div>
-                </div>
-                <Footer>
+    return (
+        <EditorDialog
+            id="split-ingredient"
+            className="wprm-split-ingredient"
+            title={ __wprm( 'Split Ingredient' ) }
+            initialFocus=".wprm-split-ingredient-field"
+            onClose={ props.onClose }
+            onSubmit={ save }
+            footer={ <>
+                {
+                    0 < existing.length
+                    &&
                     <button
-                        className="button button-primary button-compact"
-                        onClick={this.save}
-                        disabled={!this.hasValidSplits()}
-                    >
-                        { __wprm( 'Save' ) }
-                    </button>
-                    <button
-                        className="button button-secondary button-compact"
-                        onClick={this.props.maybeCloseModal}
-                    >
-                        { __wprm( 'Cancel' ) }
-                    </button>
-                </Footer>
-            </Fragment>
-        );
-    }
-}
+                        type="button"
+                        className="button-link wprm-split-ingredient-undo"
+                        onClick={ () => {
+                            props.onSave( [] );
+                            props.onClose();
+                        } }
+                    >{ __wprm( 'Remove split' ) }</button>
+                }
+                <span className="wprm-recipe-editor-dialog-grow"></span>
+                <button type="button" className="button button-compact" onClick={ props.onClose }>{ __wprm( 'Cancel' ) }</button>
+                <button type="submit" className="button button-primary button-compact" disabled={ !! problem }>
+                    { existing.length ? __wprm( 'Update split' ) : __wprm( 'Split Ingredient' ) }
+                </button>
+            </> }
+        >
+            <p className="wprm-split-ingredient-whole">{ plain( Helpers.getIngredientString( ingredient, false ) ) }</p>
+            <p className="wprm-split-ingredient-intro">{ __wprm( 'Divide it into parts to use in different steps.' ) }</p>
+            <ul className="wprm-split-ingredient-parts">
+                {
+                    parts.map( ( part, index ) => {
+                        const isRest = index === lastIndex;
+                        const percentage = getPercentage( index );
+                        const share = getShare( ingredient, percentage || 0 );
+                        const converted = hasConversion ? getShare( ingredient, percentage || 0, true ) : null;
+                        const steps = usage[ part.id ] || [];
+                        const label = formatText( __wprm( 'Part %number%' ), { number: index + 1 } );
+                        // After the amount, or the percentage: the unit and the name.
+                        const after = [ share.unit, share.name ].filter( Boolean ).join( ' ' );
+
+                        return (
+                            <li key={ part.id } className={ `wprm-split-ingredient-part${ isRest ? ' wprm-split-ingredient-part-rest' : '' }` }>
+                                {
+                                    isRest
+                                    ?
+                                    <span className="wprm-split-ingredient-amount wprm-split-ingredient-amount-rest">
+                                        { hasAmount ? share.amount : formatQuantity( Math.max( 0, percentage ), 2 ) }
+                                    </span>
+                                    :
+                                    <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        autoComplete="off"
+                                        className="wprm-split-ingredient-amount wprm-split-ingredient-field"
+                                        ref={ ( node ) => {
+                                            fields.current[ part.id ] = node;
+                                        } }
+                                        aria-label={ label }
+                                        aria-invalid={ !! problem && ( 0 >= rest || '' === part.percentage || 0 >= part.percentage ) ? 'true' : undefined }
+                                        aria-describedby={ problem ? 'wprm-split-ingredient-problem' : undefined }
+                                        value={ getFieldValue( part ) }
+                                        onChange={ ( e ) => changePart( part.id, e.target.value ) }
+                                        onBlur={ () => stopTyping( part.id ) }
+                                    />
+                                }
+                                <span className="wprm-split-ingredient-name">
+                                    <span className="wprm-split-ingredient-name-text">{ hasAmount ? after : `% ${ after }`.trim() }</span>
+                                    {
+                                        ( isRest || 0 < steps.length )
+                                        &&
+                                        <span className="wprm-split-ingredient-note">
+                                            { isRest && <span className="wprm-split-ingredient-note-rest">{ __wprm( 'What is left' ) }</span> }
+                                            {
+                                                1 === steps.length
+                                                &&
+                                                <span className="wprm-split-ingredient-note-step">{ formatText( __wprm( 'Used in “%step%”' ), { step: steps[0] } ) }</span>
+                                            }
+                                            {
+                                                1 < steps.length
+                                                &&
+                                                <span className="wprm-split-ingredient-note-step">{ formatText( __wprm( 'Used in %count% steps' ), { count: steps.length } ) }</span>
+                                            }
+                                        </span>
+                                    }
+                                </span>
+                                {
+                                    converted && converted.amount
+                                    &&
+                                    <span className="wprm-split-ingredient-converted">{ [ converted.amount, converted.unit ].filter( Boolean ).join( ' ' ) }</span>
+                                }
+                                { hasAmount && <span className="wprm-split-ingredient-share">{ formatShare( Math.max( 0, percentage || 0 ) ) }</span> }
+                                {
+                                    // Two parts is the least there can be: "Remove split" makes it one ingredient again.
+                                    2 < parts.length
+                                    &&
+                                    <Tooltip content={ __wprm( 'Remove part' ) }>
+                                        <button
+                                            type="button"
+                                            className="wprm-split-ingredient-remove"
+                                            aria-label={ formatText( __wprm( 'Remove part %number%' ), { number: index + 1 } ) }
+                                            onClick={ () => removePart( part.id ) }
+                                        >
+                                            <Icon type="trash" />
+                                        </button>
+                                    </Tooltip>
+                                }
+                            </li>
+                        );
+                    } )
+                }
+            </ul>
+            <button type="button" ref={ addButton } className="button-link wprm-split-ingredient-add" onClick={ addPart }><span aria-hidden="true">+ </span>{ __wprm( 'Add part' ) }</button>
+            {
+                problem
+                &&
+                <p id="wprm-split-ingredient-problem" className="wprm-split-ingredient-problem" role="alert">{ problem }</p>
+            }
+        </EditorDialog>
+    );
+};
+
+export default SplitIngredient;

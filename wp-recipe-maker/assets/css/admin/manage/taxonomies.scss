@@ -2,40 +2,38 @@
 .wprm-manage-ingredient-units-group-container,
 .wprm-manage-saved-collections-container {
     display: flex;
-    align-items: center;
-
-    span {
-        margin-left: 5px;
-    }
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
 }
 
 .wprm-manage-ingredients-eafl-container {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    gap: 5px;
 
     .wprm-manage-ingredients-eafl-details {
-        margin-left: 5px;
         font-size: 11px;
     }
 }
 
 .wprm-manage-ingredients-link-container {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
 
     a {
-        margin-left: 5px;
+        min-width: 0;
         font-size: 11px;
+        overflow-wrap: anywhere;
     }
 }
 
 .wprm-manage-product-container {
     display: flex;
-    align-items: center;
-
-    a {
-        margin-left: 5px;
-    }
+    align-items: flex-start;
+    gap: 5px;
 }
 
 .wprm-manage-image-preview {
@@ -47,42 +45,275 @@
         cursor: pointer;
         margin-right: 2px;
     }
+
+    // The image opens the media library: a button around it, without button chrome.
+    .wprm-manage-image-edit {
+        appearance: none;
+        display: block;
+        margin: 0 2px 0 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        line-height: 0;
+        cursor: pointer;
+
+        img {
+            display: block;
+            margin-right: 0;
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-admin-accent, #2271b1);
+            outline-offset: 1px;
+        }
+    }
 }
 
 .wprm-manage-equipment-amazon-product-container {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    gap: 5px;
 
     .wprm-manage-equipment-amazon-product {
         display: inline-block;
-        margin-right: 5px;
     }
-    .wprm-admin-icon {
-        margin-right: 5px;
+}
+
+// The Link column of Equipment with Premium: the link recipes use (Easy Affiliate Links, the
+// Amazon product's thumbnail and name, or the site of its own link), then its one action.
+.wprm-manage-equipment-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+
+    .wprm-manage-equipment-link-image {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        border-radius: 4px;
+        background: #f6f7f7;
+    }
+
+    .wprm-manage-equipment-link-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 0 1 auto;
+
+        > a,
+        > span:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .wprm-manage-equipment-link-meta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #646970;
+        font-size: 12px;
+    }
+
+    .wprm-manage-equipment-link-action {
+        flex: none;
+        font-size: 13px;
+    }
+
+    // Its Amazon product can't be bought now.
+    .wprm-manage-equipment-link-warning {
+        color: #b32d2e;
+        font-weight: 600;
+    }
+}
+
+// The Link column of Equipment with Premium (its own link, as stored): its action before the address.
+.wprm-manage-equipment-own-link {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+
+    .wprm-manage-equipment-amazon-link-action {
+        flex: none;
+        font-size: 13px;
+    }
+
+    a {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+// The Amazon Product column of Equipment: the product's picture and name, its availability and
+// ASIN, then its one action and the product page on Amazon.
+.wprm-manage-equipment-amazon-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+
+    .wprm-manage-equipment-amazon-link-image {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        border-radius: 4px;
+        background: #f6f7f7;
+    }
+
+    .wprm-manage-equipment-amazon-link-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    // Amazon's names are long: two lines.
+    .wprm-manage-equipment-amazon-link-name {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-weight: 600;
+        line-height: 1.35;
+        white-space: normal;
+    }
+
+    .wprm-manage-equipment-amazon-link-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 8px;
+        font-size: 12px;
+    }
+
+    // The exact ASIN, easy to select and copy.
+    .wprm-manage-equipment-amazon-link-asin,
+    .wprm-manage-equipment-amazon-details-asin {
+        color: #646970;
+        font-family: Menlo, Consolas, monospace;
+        user-select: all;
+    }
+
+    .wprm-manage-equipment-amazon-link-none {
+        color: #646970;
+    }
+
+    .wprm-manage-equipment-amazon-link-other {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #646970;
+        font-size: 12px;
+    }
+
+    .wprm-manage-equipment-amazon-link-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        font-size: 13px;
+    }
+
+    .wprm-manage-equipment-amazon-link-action {
+        font-size: 13px;
+    }
+
+    // Everything stored about the product, for every user, by keyboard and touch.
+    .wprm-manage-equipment-amazon-details {
+        font-size: 12px;
+
+        summary {
+            display: inline-block;
+            color: #2271b1;
+            font-size: 13px;
+            cursor: pointer;
+
+            &:hover {
+                color: #135e96;
+            }
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: auto minmax( 0, 1fr );
+            gap: 2px 8px;
+            margin: 4px 0 0;
+        }
+
+        dt {
+            color: #646970;
+        }
+
+        dd {
+            margin: 0;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
     }
 }
 
 .wprm-manage-glossary-tooltip-container {
     display: flex;
-    align-items: center;
-
-    span {
-        margin-left: 5px;
-    }
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
 }
 
 .wprm-manage-equipment-affiliate-html-container {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    gap: 5px;
 
     .wprm-manage-equipment-affiliate-html {
-        margin-left: 5px;
         font-size: 12px;
         line-height: 12px;
         overflow-wrap: break-word;
         word-break: break-all;
         white-space: normal;
     }
+}
+
+// The preview of the affiliate HTML, with the HTML itself on request.
+.wprm-manage-equipment-affiliate-html-combined {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+
+    .wprm-manage-equipment-affiliate-html-toggles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+    }
+
+    .wprm-manage-equipment-affiliate-html-toggle {
+        font-size: 12px;
+    }
+
+    .wprm-manage-equipment-affiliate-html {
+        display: block;
+        max-width: 100%;
+        padding: 2px 4px;
+    }
+}
+
+// The recipes that use a term: the total, then the published ones, as one link (.wprm-manage-link).
+// In a narrow column the published ones go on a second line instead of being cut off.
+.wprm-manage-term-count-part {
+    white-space: nowrap;
 }
 
 .wprm-manage-equipment-amazon-status {

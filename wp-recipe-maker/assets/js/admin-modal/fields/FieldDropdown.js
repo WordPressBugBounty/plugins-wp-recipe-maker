@@ -1,13 +1,17 @@
 import React, { Component } from 'react';
 import Select from 'react-select';
 
+import SelectMenuContext from './SelectMenuContext';
+
 export default class FieldDropdown extends Component {
+    static contextType = SelectMenuContext;
+
     shouldComponentUpdate(nextProps) {
         return JSON.stringify(this.props.options) !== JSON.stringify(nextProps.options) || this.props.value !== nextProps.value || this.props.isDisabled !== nextProps.isDisabled;
     }
 
     render() {
-        let selectedOption = false;
+        let selectedOption = null;
         const menuPortalTarget = 'undefined' !== typeof document ? document.body : null;
 
         if ( this.props.options ) {
@@ -21,7 +25,8 @@ export default class FieldDropdown extends Component {
                 return acc;
             }, []);
 
-            selectedOption = allOptions.find((option) => option.value === this.props.value);
+            // undefined lets react-select fall back to its last internal selection.
+            selectedOption = allOptions.find((option) => option.value === this.props.value) || null;
         }
 
         const customProps = this.props.custom ? this.props.custom : {};
@@ -34,6 +39,14 @@ export default class FieldDropdown extends Component {
                 placeholder={this.props.placeholder}
                 menuPortalTarget={ menuPortalTarget }
                 menuPosition="fixed"
+                onMenuOpen={ () => { this.menuOpen = true; } }
+                onMenuClose={ () => { this.menuOpen = false; } }
+                onKeyDown={ ( event ) => {
+                    // Let react-select close its portal without also dismissing the editor.
+                    if ( this.menuOpen && 'Escape' === event.key ) {
+                        event.stopPropagation();
+                    }
+                } }
                 onChange={(option) => {
                     this.props.onChange(option.value);
                 }}
@@ -57,6 +70,7 @@ export default class FieldDropdown extends Component {
                     }),
                 }}
                 { ...customProps }
+                { ...this.context }
             />
         );
     }

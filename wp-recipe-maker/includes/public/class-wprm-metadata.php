@@ -20,13 +20,15 @@
 class WPRM_Metadata {
 	/**
 	 * Version for the recipe metadata cache format/hash.
-	 * Version 9: use the cached written-review total instead of the selected sample count, leaving out a zero reviewCount.
+	 * Version 9: the cache holds metadata with HTML entities, decoded once when read.
+	 * Version 10: use the cached written-review total instead of the selected sample count.
+	 * Version 12: leave out a zero reviewCount. Skips 11 and 10, used by support patches for 10.9.1, and 9, used by 10.9.2.
 	 *
 	 * @since    10.8.1
 	 * @access   private
 	 * @var      int METADATA_CACHE_VERSION Version for the recipe metadata cache.
 	 */
-	const METADATA_CACHE_VERSION = 9;
+	const METADATA_CACHE_VERSION = 12;
 
 	/**
 	 * List of recipes we've already outputted the metadata for.
@@ -398,12 +400,30 @@ class WPRM_Metadata {
 	}
 
 	/**
-	 * Get sanitized metadata for a recipe.
+	 * Get sanitized metadata for a recipe, with HTML entities decoded.
 	 *
 	 * @since	10.3.0
 	 * @param	object $recipe Recipe to get the sanitized metadata for.
 	 */
 	public static function get_sanitized_metadata( $recipe ) {
+		$metadata = self::get_sanitized_metadata_with_entities( $recipe );
+
+		if ( ! apply_filters( 'wprm_recipe_metadata_decode_entities', true, $recipe ) ) {
+			return $metadata;
+		}
+
+		return self::decode_metadata_entities( $metadata );
+	}
+
+	/**
+	 * Get sanitized metadata for a recipe, with HTML entities still in place.
+	 *
+	 * The cache stores this form, so it is decoded exactly once when read.
+	 *
+	 * @since	10.9.2
+	 * @param	object $recipe Recipe to get the sanitized metadata for.
+	 */
+	private static function get_sanitized_metadata_with_entities( $recipe ) {
 		if ( ! self::metadata_cache_enabled( $recipe ) ) {
 			return self::sanitize_metadata( self::get_metadata( $recipe ) );
 		}
@@ -413,7 +433,9 @@ class WPRM_Metadata {
 			return self::sanitize_metadata( self::get_metadata( $recipe ) );
 		}
 
-		$hash = self::get_metadata_cache_hash( $recipe );
+		// Resolve the author once so a filtered URL is identical in the hash and the cached output.
+		$author = in_array( $recipe->type(), array( 'food', 'howto' ), true ) ? self::get_metadata_author( $recipe ) : null;
+		$hash = self::get_metadata_cache_hash( $recipe, $author );
 		$cache = get_post_meta( $recipe_id, 'wprm_metadata_cache', true );
 
 		if ( is_array( $cache ) && isset( $cache['version'], $cache['hash'], $cache['metadata'] ) && self::METADATA_CACHE_VERSION === $cache['version'] && hash_equals( $hash, (string) $cache['hash'] ) ) {
@@ -421,20 +443,23 @@ class WPRM_Metadata {
 			// recipe metadata can be returned as-is. This only reads local state and queues
 			// background work; provider requests never run in this visitor request.
 			$recipe->videos_metadata();
-			return $cache['metadata'];
+
+			// Characters the database could not store are cached as entities, see WPRM_Meta_Storage.
+			return WPRM_Meta_Storage::decode( $cache['metadata'] );
 		}
 
-		$metadata = self::sanitize_metadata( self::get_metadata( $recipe ) );
+		$metadata = self::sanitize_metadata( self::get_metadata( $recipe, $author ) );
 
-		update_post_meta(
+		// Verified, so a cache altered by the database character set is never served.
+		WPRM_Meta_Storage::update(
 			$recipe_id,
 			'wprm_metadata_cache',
-			array(
+			wp_slash( array(
 				'version' => self::METADATA_CACHE_VERSION,
 				'hash' => $hash,
 				'metadata' => $metadata,
 				'updated' => time(),
-			)
+			) )
 		);
 
 		return $metadata;
@@ -465,12 +490,27 @@ class WPRM_Metadata {
 	}
 
 	/**
+	 * Resolve the author shared by the Recipe and its video creator fallbacks.
+	 *
+	 * @param object $recipe Recipe being serialized.
+	 * @return array Author name and optional URL before metadata sanitization.
+	 */
+	private static function get_metadata_author( $recipe ) {
+		$name = $recipe->author_meta();
+		return array(
+			'name' => $name,
+			'url'  => '' !== (string) $name ? $recipe->author_meta_url() : '',
+		);
+	}
+
+	/**
 	 * Get hash for the current metadata cache dependencies.
 	 *
 	 * @since	10.8.1
 	 * @param	object $recipe Recipe to get the metadata for.
+	 * @param array|null $author Resolved author, or null for a recipe without structured data.
 	 */
-	private static function get_metadata_cache_hash( $recipe ) {
+	private static function get_metadata_cache_hash( $recipe, $author ) {
 		$recipe_id = self::get_recipe_id( $recipe );
 		$parent_post_id = 0;
 		$settings = array();
@@ -500,6 +540,7 @@ class WPRM_Metadata {
 			'rating_count' => $recipe_id ? get_post_meta( $recipe_id, 'wprm_rating_count', true ) : '',
 			'rating_average' => $recipe_id ? get_post_meta( $recipe_id, 'wprm_rating_average', true ) : '',
 			'video_metadata_updated' => $recipe_id ? get_post_meta( $recipe_id, 'wprm_video_metadata_updated', true ) : '',
+			'author' => $author,
 			'settings' => $settings,
 			'filters' => array(
 				'wprm_recipe_field' => self::get_filter_signature( 'wprm_recipe_field' ),
@@ -623,16 +664,63 @@ class WPRM_Metadata {
 	}
 
 	/**
+	 * Decode HTML entities in sanitized metadata so it contains the actual characters.
+	 *
+	 * Recipe fields are stored as HTML, and databases that cannot store emoji keep them
+	 * as numeric entities. Run this once, after sanitize_metadata(): decoding before
+	 * the tags are stripped would turn encoded text into markup or remove it.
+	 * Angle brackets stay encoded, so no decoded text can affect the script element the
+	 * metadata is printed in, whichever JSON encoder outputs it.
+	 *
+	 * @since	10.9.2
+	 * @param	mixed  $metadata Sanitized metadata.
+	 * @param	string $key      Key of the value being decoded.
+	 * @return	mixed Metadata with entities decoded.
+	 */
+	public static function decode_metadata_entities( $metadata, $key = '' ) {
+		// URLs, identifiers and schema.org enumerations are kept exactly as they are, including lists of them.
+		$skip_keys = array( '@context', '@type', '@id', 'url', 'image', 'contentUrl', 'embedUrl', 'thumbnailUrl', 'suitableForDiet' );
+		if ( in_array( $key, $skip_keys, true ) ) {
+			return $metadata;
+		}
+
+		if ( is_array( $metadata ) ) {
+			foreach ( $metadata as $child_key => $value ) {
+				$metadata[ $child_key ] = self::decode_metadata_entities( $value, $child_key );
+			}
+			return $metadata;
+		}
+
+		if ( ! is_string( $metadata ) || false === strpos( $metadata, '&' ) ) {
+			return $metadata;
+		}
+
+		// Decode each entity once, so double-encoded text keeps one level of encoding.
+		$decoded = preg_replace_callback(
+			'/&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/',
+			function( $matches ) {
+				$character = html_entity_decode( $matches[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				return '<' === $character || '>' === $character ? $matches[0] : $character;
+			},
+			$metadata
+		);
+
+		return null === $decoded ? $metadata : $decoded;
+	}
+
+	/**
 	 * Expand safe fallback text for inline instruction shortcodes.
 	 *
 	 * This deliberately parses attributes instead of executing shortcode callbacks. All
 	 * remaining shortcode syntax is handled by the recursive metadata sanitizer.
 	 *
+	 * Public since 20.0.0: the recipe email (Email me this recipe) uses it too.
+	 *
 	 * @since    10.8.3
 	 * @param    string $text Instruction text.
 	 * @param    object $recipe Recipe being serialized, independent of template context.
 	 */
-	private static function expand_instruction_metadata_shortcodes( $text, $recipe ) {
+	public static function expand_instruction_metadata_shortcodes( $text, $recipe ) {
 		if ( ! is_string( $text ) || false === strpos( $text, '[wprm-' ) ) {
 			return $text;
 		}
@@ -757,8 +845,9 @@ class WPRM_Metadata {
 	 * @param    mixed  $video_metadata Video metadata.
 	 * @param    object $recipe         Recipe the video belongs to.
 	 * @param    bool   $is_upload      Whether the video was uploaded to the Media Library.
+	 * @param array|null $author Previously resolved recipe author, if available.
 	 */
-	public static function add_video_creator( $video_metadata, $recipe, $is_upload = false ) {
+	public static function add_video_creator( $video_metadata, $recipe, $is_upload = false, $author = null ) {
 		if ( ! is_array( $video_metadata ) || isset( $video_metadata['author'] ) ) {
 			return $video_metadata;
 		}
@@ -776,7 +865,8 @@ class WPRM_Metadata {
 			$fallback = WPRM_Settings::get( 'metadata_video_creator_fallback' );
 
 			if ( $recipe && ( 'all' === $fallback || ( 'uploads' === $fallback && $is_upload ) ) ) {
-				$name = $recipe->author_meta();
+				$author = $author ?? self::get_metadata_author( $recipe );
+				$name = $author['name'];
 
 				if ( $name ) {
 					$source = 'recipe_author';
@@ -785,7 +875,7 @@ class WPRM_Metadata {
 						'name' => $name,
 					);
 
-					$url = $recipe->author_meta_url();
+					$url = $author['url'];
 					if ( $url ) {
 						$creator['url'] = $url;
 					}
@@ -837,8 +927,9 @@ class WPRM_Metadata {
 	 *
 	 * @since    1.0.0
 	 * @param		 object $recipe Recipe to get the metadata for.
+	 * @param array|null $author Previously resolved author, if available.
 	 */
-	public static function get_metadata( $recipe ) {
+	public static function get_metadata( $recipe, $author = null ) {
 		if ( ! $recipe ) {
 			return false;
 		}
@@ -852,7 +943,7 @@ class WPRM_Metadata {
 
 		// Get the correct metadata for each recipe type.
 		if ( 'food' === $recipe->type() || 'howto' === $recipe->type() ) {
-			$metadata = self::get_metadata_details( $recipe );
+			$metadata = self::get_metadata_details( $recipe, $author );
 		} else {
 			$metadata = array();
 		}
@@ -873,8 +964,9 @@ class WPRM_Metadata {
 	 *
 	 * @since	5.11.0
 	 * @param	object $recipe Recipe to get the metadata for.
+	 * @param array|null $recipe_author Previously resolved author, if available.
 	 */
-	public static function get_metadata_details( $recipe ) {
+	public static function get_metadata_details( $recipe, $recipe_author = null ) {
 		// Essentials.
 		$metadata = array(
 			'@context' => 'https://schema.org/',
@@ -882,13 +974,14 @@ class WPRM_Metadata {
 			'name' => $recipe->name(),
 		);
 
-		$author_name = trim( self::sanitize_metadata( $recipe->author_meta() ) );
+		$recipe_author = $recipe_author ?? self::get_metadata_author( $recipe );
+		$author_name = trim( self::sanitize_metadata( $recipe_author['name'] ) );
 		if ( '' !== $author_name ) {
 			$metadata['author'] = array(
 				'@type' => 'Person',
 				'name' => $author_name,
 			);
-			$author_url = $recipe->author_meta_url();
+			$author_url = $recipe_author['url'];
 			if ( $author_url ) {
 				$metadata['author']['url'] = $author_url;
 			}
@@ -938,7 +1031,7 @@ class WPRM_Metadata {
 		if ( $recipe->video_metadata() ) {
 			$metadata['video'] = self::sanitize_video_metadata_description( $recipe->video_metadata(), $recipe );
 			$metadata['video']['@type'] = 'VideoObject';
-			$metadata['video'] = self::add_video_creator( $metadata['video'], $recipe, (bool) ( $recipe->video_id() && get_post( $recipe->video_id() ) ) );
+			$metadata['video'] = self::add_video_creator( $metadata['video'], $recipe, (bool) ( $recipe->video_id() && get_post( $recipe->video_id() ) ), $recipe_author );
 			$check_video_parts = true;
 		}
 
@@ -950,12 +1043,12 @@ class WPRM_Metadata {
 				);
 
 				if ( $recipe->servings() && ( $recipe->servings_unit() || $recipe->servings_nutrition() ) ) {
-					$yield[] = trim( $recipe->servings() . ' ' . $recipe->servings_unit() );
+					$yield[] = trim( $recipe->servings() . ' ' . $recipe->servings_unit_for_servings() );
 				}
 
 				$metadata['recipeYield'] = $yield;
 			} else {
-				$metadata['yield'] = $recipe->servings() . ' ' . $recipe->servings_unit();
+				$metadata['yield'] = $recipe->servings() . ' ' . $recipe->servings_unit_for_servings();
 			}
 		}
 
@@ -1017,7 +1110,7 @@ class WPRM_Metadata {
 					if ( '' === $metadata_ingredient ) {
 						continue;
 					}
-					if ( WPRM_Settings::get( 'metadata_include_ingredient_notes' ) && trim( $ingredient['notes'] ) !== '' ) {
+					if ( WPRM_Settings::get( 'metadata_include_ingredient_notes' ) && trim( $ingredient['notes'] ?? '' ) !== '' ) {
 						$ingredient_notes = ' (' . $ingredient['notes'] . ')';
 
 						// Only add notes if it doesn't put ingredient over the 135 limit.
@@ -1042,7 +1135,7 @@ class WPRM_Metadata {
 					}
 					
 					$name = $ingredient['name'];
-					if ( WPRM_Settings::get( 'metadata_include_ingredient_notes' ) && trim( $ingredient['notes'] ) !== '' ) {
+					if ( WPRM_Settings::get( 'metadata_include_ingredient_notes' ) && trim( $ingredient['notes'] ?? '' ) !== '' ) {
 						$name .= ' (' . $ingredient['notes'] . ')';
 					}
 					$metadata_material['name'] = $name;
@@ -1127,7 +1220,7 @@ class WPRM_Metadata {
 						if ( $video_metadata ) {
 							$metadata_instruction['video'] = self::sanitize_video_metadata_description( $video_metadata, $recipe );
 							$metadata_instruction['video']['@type'] = 'VideoObject';
-							$metadata_instruction['video'] = self::add_video_creator( $metadata_instruction['video'], $recipe, 'upload' === $video_type );
+							$metadata_instruction['video'] = self::add_video_creator( $metadata_instruction['video'], $recipe, 'upload' === $video_type, $recipe_author );
 						}
 					}
 
@@ -1316,7 +1409,7 @@ class WPRM_Metadata {
 
 		// Food Recipe only metadata.
 		if ( 'food' === $recipe->type() ) {
-			// Category & Cuisine.
+			// Category & Cuisine. Entities are decoded once in get_sanitized_metadata().
 			$courses = $recipe->tags( 'course' );
 			if ( count( $courses ) > 0 ) {
 				$metadata['recipeCategory'] = wp_list_pluck( $courses, 'name' );

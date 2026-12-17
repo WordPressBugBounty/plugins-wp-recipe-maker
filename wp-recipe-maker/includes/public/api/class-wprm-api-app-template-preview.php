@@ -79,9 +79,12 @@ class WPRM_Api_App_Template_Preview {
 				$scaled = $source ? imagescale( $source, 720 ) : false;
 				if ( $scaled ) {
 					ob_start(); imagejpeg( $scaled, null, 75 ); $image_data = ob_get_clean();
-					imagedestroy( $scaled );
 				}
-				if ( $source ) { imagedestroy( $source ); }
+				// Images free themselves since PHP 8.0, and imagedestroy() is deprecated since 8.5.
+				if ( PHP_VERSION_ID < 80000 ) {
+					if ( $scaled ) { imagedestroy( $scaled ); }
+					if ( $source ) { imagedestroy( $source ); }
+				}
 			}
 			$html = str_replace( WPRM_URL . 'assets/images/demo-recipe.jpg', 'data:image/jpeg;base64,' . base64_encode( $image_data ), $html );
 		}

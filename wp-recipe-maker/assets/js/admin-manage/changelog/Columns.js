@@ -2,6 +2,8 @@ import React from 'react';
 import he from 'he';
 
 import TextFilter from '../general/TextFilter';
+import DetailsList, { detailText } from '../general/DetailsList';
+import { detailsToText, idWithName } from '../table/exportValues';
 import { __wprm } from 'Shared/Translations';
 
 const SETTINGS_SOURCE_LABELS = {
@@ -23,7 +25,7 @@ const renderObjectMeta = ( value ) => {
     }
 
     return Object.keys( value ).map( ( field, index ) => (
-        <div key={ index }><strong>{ field }:</strong> { value[ field ].toString() }</div>
+        <div key={ index }><strong>{ field }:</strong> { detailText( value[ field ] ) }</div>
     ));
 };
 
@@ -33,6 +35,7 @@ export default {
             {
                 Header: __wprm( 'Date' ),
                 id: 'created_at',
+                dateFormat: 'datetime',
                 accessor: 'created_at',
                 width: 150,
                 Filter: (props) => (<TextFilter {...props}/>),
@@ -47,6 +50,12 @@ export default {
                 Header: __wprm( 'Change Details' ),
                 id: 'meta',
                 accessor: 'meta',
+                exportValue: ( meta, row ) => {
+                    if ( 'settings_updated' === row.type && meta && Array.isArray( meta.changes ) ) {
+                        return meta.changes.map( ( change ) => `${ change.label ? change.label : change.id }: ${ formatSettingsChangeValue( change.before ) } → ${ formatSettingsChangeValue( change.after ) }` ).join( '; ' );
+                    }
+                    return detailsToText( meta );
+                },
                 width: 200,
                 sortable: false,
                 filterable: false,
@@ -82,7 +91,15 @@ export default {
             },{
                 Header: __wprm( 'Object ID' ),
                 id: 'object_id',
+                // The server filters an ID on digits only.
+                filterNumeric: true,
                 accessor: 'object_id',
+                exportValue: ( objectId, row ) => {
+                    if ( row.object_meta && 'settings' === row.object_meta.type ) {
+                        return row.object_meta.name ? row.object_meta.name : __wprm( 'Plugin Settings' );
+                    }
+                    return idWithName( 'recipe' )( objectId, row );
+                },
                 width: 300,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -122,6 +139,13 @@ export default {
                 Header: __wprm( 'Object Details' ),
                 id: 'object_meta',
                 accessor: 'object_meta',
+                exportValue: ( objectMeta ) => {
+                    if ( objectMeta && 'settings' === objectMeta.type ) {
+                        const source = objectMeta.source && SETTINGS_SOURCE_LABELS[ objectMeta.source ] ? SETTINGS_SOURCE_LABELS[ objectMeta.source ] : objectMeta.source;
+                        return `${ __wprm( 'Source' ) }: ${ source ? source : __wprm( 'n/a' ) }; ${ __wprm( 'Changed Settings' ) }: ${ objectMeta.changed_count ? objectMeta.changed_count : 0 }`;
+                    }
+                    return detailsToText( objectMeta );
+                },
                 width: 300,
                 sortable: false,
                 filterable: false,
@@ -154,7 +178,10 @@ export default {
             },{
                 Header: __wprm( 'User ID' ),
                 id: 'user_id',
+                // The server filters an ID on digits only.
+                filterNumeric: true,
                 accessor: 'user_id',
+                exportValue: idWithName( 'user' ),
                 width: 150,
                 Filter: (props) => (<TextFilter {...props}/>),
                 Cell: row => {
@@ -179,22 +206,11 @@ export default {
                 Header: __wprm( 'User Details' ),
                 id: 'user_meta',
                 accessor: 'user_meta',
+                exportValue: detailsToText,
                 width: 200,
                 sortable: false,
                 filterable: false,
-                Cell: row => (
-                    <div>
-                        {
-                            typeof row.value === 'object'
-                            ?
-                            Object.keys( row.value ).map( ( field, index ) => (
-                                <div key={ index }><strong>{ field }:</strong> { row.value[ field ].toString() }</div>
-                            ))
-                            :
-                            null
-                        }
-                    </div>
-                ),
+                Cell: row => <DetailsList value={ row.value } />,
             }
         ];
 

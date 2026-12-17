@@ -69,6 +69,11 @@ class WPRM_Api_Manage_Analytics {
 		// Parameters.
 		$params = $request->get_params();
 
+		// The counts next to the table's views.
+		if ( WPRM_Manage_Counts::wanted( $params ) ) {
+			return WPRM_Manage_Counts::respond( $params, array( __CLASS__, __FUNCTION__ ) );
+		}
+
 		$page = isset( $params['page'] ) ? intval( $params['page'] ) : 0;
 		$page_size = isset( $params['pageSize'] ) ? intval( $params['pageSize'] ) : 25;
 		$sorted = isset( $params['sorted'] ) ? $params['sorted'] : array( array( 'id' => 'id', 'desc' => true ) );
@@ -91,7 +96,7 @@ class WPRM_Api_Manage_Analytics {
 				$value = $filter['value'];
 				switch( $filter['id'] ) {
 					case 'created_at':
-						$args['filter'][] = 'DATE_FORMAT(created_at, "%Y-%m-%d %T") LIKE "%' . esc_sql( $wpdb->esc_like( esc_attr( $value ) ) ) . '%"';
+						$args['filter'][] = WPRM_Manage_Date_Filter::where( 'created_at', $value );
 						break;
 					case 'rating':
 						if ( 'all' !== $value ) {
@@ -99,7 +104,12 @@ class WPRM_Api_Manage_Analytics {
 						}
 						break;
 					case 'type':
-						$args['filter'][] = 'type LIKE "%' . esc_sql( $wpdb->esc_like( $value ) ) . '%"';
+						if ( 'is:share' === $value ) {
+							// Every share button, and the Pin button.
+							$args['filter'][] = '( type LIKE "%share%" OR type = "pin-button" )';
+						} else {
+							$args['filter'][] = 'type LIKE "%' . esc_sql( $wpdb->esc_like( $value ) ) . '%"';
+						}
 						break;
 					case 'approved':
 						if ( 'yes' === $value ) {
@@ -109,19 +119,23 @@ class WPRM_Api_Manage_Analytics {
 						}
 						break;
 					case 'user_id':
-						$args['filter'][] = 'user_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'user_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 					case 'ip':
 						$args['filter'][] = 'ip LIKE "%' . esc_sql( $wpdb->esc_like( $value ) ) . '%"';
 						break;
 					case 'comment_id':
-						$args['filter'][] = 'comment_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'comment_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 					case 'recipe_id':
-						$args['filter'][] = 'recipe_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ). '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'recipe_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 					case 'post_id':
-						$args['filter'][] = 'post_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ). '%"';
+						// Only digits filter on an ID (review 7); other text matches nothing.
+						$args['filter'][] = ctype_digit( trim( (string) $value ) ) ? 'post_id LIKE "%' . esc_sql( $wpdb->esc_like( intval( $value ) ) ) . '%"' : '1 = 0';
 						break;
 					case 'visitor_id':
 						$args['filter'][] = 'visitor_id LIKE "%' . esc_sql( $wpdb->esc_like( $value ) ) . '%"';
@@ -129,11 +143,37 @@ class WPRM_Api_Manage_Analytics {
 				}
 			}
 
-			if ( $args['filter'] ) {
-				$args['where'] = implode( ' AND ', $args['filter'] );
-			}
 		}
-		
+
+		// A link to the rows of one recipe, post or user, like #/rating/recipe_id=12: exactly those.
+		$fixed = isset( $params['filter'] ) && is_array( $params['filter'] ) && 2 === count( $params['filter'] ) ? array_values( $params['filter'] ) : false;
+		if ( $fixed && in_array( $fixed[0], array( 'recipe_id', 'post_id', 'user_id' ), true ) ) {
+			$args['filter'][] = $fixed[0] . ' = ' . intval( $fixed[1] );
+		}
+
+		// The search box: the actions on the recipes with that name (or ID).
+		$search = WPRM_Manage_Recipe_Search::from_request( $params );
+		if ( '' !== $search ) {
+			$search_recipe_ids = WPRM_Manage_Recipe_Search::recipe_ids( $search );
+
+			// No recipe found: no row either. Actions on a comment are stored with recipe 0.
+			$args['filter'][] = $search_recipe_ids ? 'recipe_id IN (' . WPRM_Manage_Recipe_Search::in_list( $search_recipe_ids ) . ')' : '1 = 0';
+		}
+
+		if ( $args['filter'] ) {
+			$args['where'] = implode( ' AND ', $args['filter'] );
+		}
+
+		// One of the counts next to the views (WPRM_Manage_Counts): only how many actions match,
+		// without reading a row or counting the whole table again.
+		if ( ! empty( $params['count_only'] ) ) {
+			return rest_ensure_response(
+				array(
+					'filtered' => WPRM_Analytics_Database::count( isset( $args['where'] ) ? $args['where'] : '' ),
+				)
+			);
+		}
+
 		$query = WPRM_Analytics_Database::get( $args );
 
 		$total = $query['total'] ? $query['total'] : 0;
@@ -161,8 +201,10 @@ class WPRM_Api_Manage_Analytics {
 
 			// Add post data.
 			if ( $row->post_id ) {
-				$row->post = get_the_title( $row->post_id );
-				$row->post_link = get_edit_post_link( $row->post_id );
+				// The title is for who may read that post, the edit link for who may also edit it.
+				$can_read_post = WPRM_Recipe_Manager::current_user_can_read_post( $row->post_id );
+				$row->post = $can_read_post ? get_the_title( $row->post_id ) : '';
+				$row->post_link = $can_read_post && current_user_can( 'edit_post', $row->post_id ) ? get_edit_post_link( $row->post_id ) : '';
 			}
 		}
 

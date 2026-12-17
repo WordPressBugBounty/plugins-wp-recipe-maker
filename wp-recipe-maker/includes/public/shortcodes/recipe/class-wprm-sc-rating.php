@@ -50,6 +50,33 @@ class WPRM_SC_Rating extends WPRM_Template_Shortcode {
 					'value' => 'stars-details',
 				),
 			),
+			'details_format' => array(
+				'default' => 'settings',
+				'type' => 'dropdown',
+				'options' => array(
+					'settings' => 'Rating Details Settings',
+					'votes' => 'Vote Count ("12 votes")',
+					'votes-parentheses' => 'Vote Count in Parentheses ("(12 votes)")',
+					'average-votes' => 'Average Before Stars, Vote Count After',
+				),
+				'dependency' => array(
+					array(
+						'id' => 'display',
+						'value' => 'stars',
+						'type' => 'inverse'
+					),
+					array(
+						'id' => 'display',
+						'value' => 'average',
+						'type' => 'inverse'
+					),
+					array(
+						'id' => 'display',
+						'value' => 'count',
+						'type' => 'inverse'
+					),
+				),
+			),
 			'text_style' => array(
 				'default' => 'normal',
 				'type' => 'dropdown',
@@ -177,7 +204,19 @@ class WPRM_SC_Rating extends WPRM_Template_Shortcode {
 			// Add custom class if set.
 			if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
-			$output .= '<div class="' . esc_attr( implode( ' ', $classes ) ) . '">' . WPRM_Rating::get_formatted_rating( $rating, $decimals ) . '</div>';
+			$format = WPRM_Rating::sanitize_details_format( $atts['details_format'] );
+
+			if ( 'settings' === $format ) {
+				$output .= '<div class="' . esc_attr( implode( ' ', $classes ) ) . '">' . WPRM_Rating::get_formatted_rating( $rating, $decimals ) . '</div>';
+			} else {
+				// Compact formats ignore the rating details settings. The JavaScript update after voting uses the same data.
+				$classes[] = 'wprm-recipe-rating-details-' . $format;
+				$data = ' data-format="' . esc_attr( $format ) . '"';
+				$data .= ' data-vote="' . esc_attr( _n( 'vote', 'votes', 1, 'wp-recipe-maker' ) ) . '"';
+				$data .= ' data-votes="' . esc_attr( _n( 'vote', 'votes', 2, 'wp-recipe-maker' ) ) . '"';
+
+				$output .= '<div class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $data . '>' . WPRM_Rating::get_compact_formatted_rating( $rating, $decimals, $format ) . '</div>';
+			}
 		} elseif ( 'average' === $atts['display'] ) {
 			$classes = array(
 				'wprm-recipe-rating-average',
@@ -228,8 +267,8 @@ class WPRM_SC_Rating extends WPRM_Template_Shortcode {
 
 		// Only output when there is an actual rating or users can rate.
 		if ( $rating_value ) {
-			// Output style for star color.
-			$output .= self::get_stars_style( $id, $atts );
+			// Gradients for partially filled stars, only when this rating has one.
+			$output .= self::get_stars_style( $id, $atts, $rating_value );
 
 			// Get classes.
 			$classes = array(
@@ -275,41 +314,69 @@ class WPRM_SC_Rating extends WPRM_Template_Shortcode {
 	}
 
 	/**
-	 * Get style output for the stars container.
+	 * Get the partial star gradients for a stars container.
+	 *
+	 * Full stars get their color from the shared rating-stars.scss rule and the --wprm-star-color property
+	 * get_star_style() sets on every star. Only stars that are partially filled need a gradient of their own.
 	 *
 	 * @since    8.7.0
-	 * @param    mixed 	 $id  	ID for the stars container.
-	 * @param    mixed	 $atts	Options passed along with the shortcode.
+	 * @param    mixed 	 $id  	        ID for the stars container.
+	 * @param    mixed	 $atts	        Options passed along with the shortcode.
+	 * @param    mixed	 $rating_value  Rating the stars show. Null when it can still change on the page (user ratings).
 	 */
-	public static function get_stars_style( $id, $atts ) {
-		$output = '';
-		$color = esc_attr( $atts['icon_color'] );
+	public static function get_stars_style( $id, $atts, $rating_value = null ) {
+		if ( null !== $rating_value && ! self::has_partial_star( $rating_value ) ) {
+			return '';
+		}
 
-		// Output style for star color.
-		$output .= '<style>';
-		$output .= '#' . $id . ' .wprm-rating-star.wprm-rating-star-full svg * { fill: ' . $color . '; }';
-		$output .= '#' . $id . ' .wprm-rating-star.wprm-rating-star-33 svg * { fill: url(#' . $id . '-33); }';
-		$output .= '#' . $id . ' .wprm-rating-star.wprm-rating-star-50 svg * { fill: url(#' . $id . '-50); }';
-		$output .= '#' . $id . ' .wprm-rating-star.wprm-rating-star-66 svg * { fill: url(#' . $id . '-66); }';
-		$output .= 'linearGradient#' . $id . '-33 stop { stop-color: ' . $color . '; }';
-		$output .= 'linearGradient#' . $id . '-50 stop { stop-color: ' . $color . '; }';
-		$output .= 'linearGradient#' . $id . '-66 stop { stop-color: ' . $color . '; }';
+		$color = esc_attr( $atts['icon_color'] );
+		$stop = function( $offset, $opacity ) use ( $color ) {
+			return '<stop offset="' . $offset . '%" style="stop-color:' . $color . ';stop-opacity:' . $opacity . '" />';
+		};
+		$rtl = is_rtl();
+		$gradient = function( $name, $filled ) use ( $id, $stop, $rtl ) {
+			// The filled part starts on the left, or on the right for right-to-left languages.
+			$stops = $rtl
+				? $stop( 0, 0 ) . $stop( 100 - $filled, 0 ) . $stop( 100 - $filled, 1 ) . $stop( 100, 1 )
+				: $stop( 0, 1 ) . $stop( $filled, 1 ) . $stop( $filled, 0 ) . $stop( 100, 0 );
+
+			return '<linearGradient id="' . $id . '-' . $name . '">' . $stops . '</linearGradient>';
+		};
+
+		// The gradient has to be referenced by id, so these three rules stay with the stars.
+		$output = '<style>';
+		foreach ( array( '33', '50', '66' ) as $name ) {
+			$output .= '#' . $id . ' .wprm-rating-star.wprm-rating-star-' . $name . ' svg * { fill: url(#' . $id . '-' . $name . '); }';
+		}
 		$output .= '</style>';
 
-		// Definitions for quarter and half stars.
-		$output .= '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="display:block;width:0px;height:0px">';
-		if ( is_rtl() ) {
-			$output .= '<defs><linearGradient id="' . $id .'-33"><stop offset="0%" stop-opacity="0" /><stop offset="66%" stop-opacity="0" /><stop offset="66%" stop-opacity="1" /><stop offset="100%" stop-opacity="1" /></linearGradient></defs>';
-			$output .= '<defs><linearGradient id="' . $id .'-50"><stop offset="0%" stop-opacity="0" /><stop offset="50%" stop-opacity="0" /><stop offset="50%" stop-opacity="1" /><stop offset="100%" stop-opacity="1" /></linearGradient></defs>';
-			$output .= '<defs><linearGradient id="' . $id .'-66"><stop offset="0%" stop-opacity="0" /><stop offset="33%" stop-opacity="0" /><stop offset="33%" stop-opacity="1" /><stop offset="100%" stop-opacity="1" /></linearGradient></defs>';
-		} else {
-			$output .= '<defs><linearGradient id="' . $id .'-33"><stop offset="0%" stop-opacity="1" /><stop offset="33%" stop-opacity="1" /><stop offset="33%" stop-opacity="0" /><stop offset="100%" stop-opacity="0" /></linearGradient></defs>';
-			$output .= '<defs><linearGradient id="' . $id .'-50"><stop offset="0%" stop-opacity="1" /><stop offset="50%" stop-opacity="1" /><stop offset="50%" stop-opacity="0" /><stop offset="100%" stop-opacity="0" /></linearGradient></defs>';
-			$output .= '<defs><linearGradient id="' . $id .'-66"><stop offset="0%" stop-opacity="1" /><stop offset="66%" stop-opacity="1" /><stop offset="66%" stop-opacity="0" /><stop offset="100%" stop-opacity="0" /></linearGradient></defs>';
-		}
-		$output .= '</svg>';
+		$output .= '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="display:block;width:0px;height:0px"><defs>';
+		$output .= $gradient( '33', 33 );
+		$output .= $gradient( '50', 50 );
+		$output .= $gradient( '66', 66 );
+		$output .= '</defs></svg>';
 
 		return $output;
+	}
+
+	/**
+	 * Whether a rating shows a partially filled star, using the same thresholds as get_stars().
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $rating_value Average rating.
+	 */
+	public static function has_partial_star( $rating_value ) {
+		$rating_value = floatval( $rating_value );
+
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$difference = $rating_value - $i + 1;
+
+			if ( $i > $rating_value && 0 < $difference && $difference <= 0.66 ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -324,6 +391,12 @@ class WPRM_SC_Rating extends WPRM_Template_Shortcode {
 
 		$style .= ' style="';
 		$style .= 'font-size: ' . esc_attr( $atts['icon_size' ] ) . ';';
+
+		// Color for the shared full star rule in rating-stars.scss.
+		$color = isset( $atts['icon_color'] ) ? trim( $atts['icon_color'] ) : '';
+		if ( '' !== $color ) {
+			$style .= '--wprm-star-color: ' . esc_attr( $color ) . ';';
+		}
 
 		if ( '0px' !== $atts['icon_padding'] ) {
 			$style .= 'padding: ' . esc_attr( $atts['icon_padding'] ) . ';';

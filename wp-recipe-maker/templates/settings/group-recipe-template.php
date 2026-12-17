@@ -51,6 +51,8 @@ $recipe_template = array(
 					'description' => __( 'Default template to use for the food recipes on your website.', 'wp-recipe-maker' ),
 					'type' => 'dropdownTemplateModern',
 					'default' => 'meadow',
+					// Ends the dropdown with a row that leads to more designs in WPRM Kitchen.
+					'kitchen_designs' => true,
 				),
 				array(
 					'id' => 'default_howto_recipe_template_modern',
@@ -58,6 +60,8 @@ $recipe_template = array(
 					'description' => __( 'Default template to use for the how-to instructions on your website.', 'wp-recipe-maker' ),
 					'type' => 'dropdownTemplateModern',
 					'default' => 'compact-howto',
+					// Ends the dropdown with a row that leads to more designs in WPRM Kitchen.
+					'kitchen_designs' => true,
 					'dependency' => WPRM_Settings::get_recipe_type_template_dependency( 'howto' ),
 				),
 				array(
@@ -66,7 +70,24 @@ $recipe_template = array(
 					'description' => __( 'Default template to use for the "other (no metadata)" recipes on your website.', 'wp-recipe-maker' ),
 					'type' => 'dropdownTemplateModern',
 					'default' => 'meadow',
+					// Ends the dropdown with a row that leads to more designs in WPRM Kitchen.
+					'kitchen_designs' => true,
 					'dependency' => WPRM_Settings::get_recipe_type_template_dependency( 'other' ),
+				),
+			),
+		),
+		array(
+			'name' => __( 'Template Fonts', 'wp-recipe-maker' ),
+			'settings' => array(
+				array(
+					'id' => 'template_builtin_fonts',
+					'name' => __( 'Load fonts of built-in templates', 'wp-recipe-maker' ),
+					'description' => __( 'Built-in templates like Meadow are designed with their own fonts. Enable to have WP Recipe Maker load those fonts for your visitors. When disabled, visitors only see them if your site already loads the same fonts (through your theme, for example).', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					// Replaced by the site's own default (WPRM_Template_Fonts::set_setting_default()): on for a
+					// new install, off for an existing site and until decided. Resetting the settings turns it on.
+					'default' => false,
+					'sanitize' => array( 'WPRM_Template_Fonts', 'sanitize_setting' ),
 				),
 			),
 		),

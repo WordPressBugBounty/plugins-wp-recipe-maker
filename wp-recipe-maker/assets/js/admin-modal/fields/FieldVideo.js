@@ -1,6 +1,7 @@
 import React, { Fragment } from 'react';
 
 import Media from '../general/Media';
+import FieldMediaTile from './FieldMediaTile';
 import FieldTextarea from './FieldTextarea';
 
 import { __wprm } from 'Shared/Translations';
@@ -21,6 +22,19 @@ const FieldVideo = (props) => {
     return (
         <div className="wprm-admin-modal-field-video">
             {
+                props.tile && ! hasEmbed
+                ?
+                <FieldMediaTile icon="movie" image={ hasUpload && ( props.thumb || wprm_admin_modal.images.video ) } onClick={ selectVideo }>
+                    <button type="button" className="button-link" onClick={ selectVideo }>{ hasUpload ? __wprm( 'Change Video' ) : __wprm( 'Upload Video' ) }</button>
+                    {
+                        hasUpload
+                        ?
+                        <button type="button" className="button-link" onClick={ () => props.onChange( 0, '' ) }>{ __wprm( 'Remove Video' ) }</button>
+                        :
+                        <button type="button" className="button-link" onClick={ () => props.onChange( -1, '' ) }>{ __wprm( 'Embed Video' ) }</button>
+                    }
+                </FieldMediaTile>
+                :
                 hasVideo
                 ?
                 <Fragment>
@@ -28,17 +42,25 @@ const FieldVideo = (props) => {
                         hasUpload
                         ?
                         <div className="wprm-admin-modal-field-video-preview">
-                            <img
+                            <button
+                                type="button"
+                                className="wprm-admin-modal-field-media-preview-button"
+                                aria-label={ __wprm( 'Change Video' ) }
                                 onClick={ selectVideo }
-                                src={ props.thumb || wprm_admin_modal.images.video }
-                            />
-                            <a
-                                href="#"
+                            >
+                                <img
+                                    src={ props.thumb || wprm_admin_modal.images.video }
+                                    alt=""
+                                />
+                            </button>
+                            <button
+                                type="button"
+                                className="button-link"
                                 onClick={ (e) => {
                                     e.preventDefault();
                                     props.onChange( 0, '' );
                                 } }
-                            >{ __wprm( 'Remove Video' ) }</a>
+                            >{ __wprm( 'Remove Video' ) }</button>
                         </div>
                         :
                         <Fragment>
@@ -49,23 +71,26 @@ const FieldVideo = (props) => {
                                 }}
                                 placeholder={ __wprm( 'Use URL to the video (e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ) or the full embed code.' ) }
                             />
-                            <a
-                                href="#"
+                            <button
+                                type="button"
+                                className="button-link"
                                 onClick={ (e) => {
                                     e.preventDefault();
                                     props.onChange( 0, '', '' );
                                 } }
-                            >{ __wprm( 'Remove Video' ) }</a>
+                            >{ __wprm( 'Remove Video' ) }</button>
                         </Fragment>
                     }
                 </Fragment>
                 :
                 <Fragment>
                     <button
+                        type="button"
                         className="button button-secondary button-compact"
                         onClick={ selectVideo }
                     >{ __wprm( 'Upload Video' ) }</button>
                     <button
+                        type="button"
                         className="button button-secondary button-compact"
                         onClick={ (e) => {
                             e.preventDefault();

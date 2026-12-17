@@ -3,144 +3,147 @@ Contributors: BrechtVds, BirtheVdm
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=QG7KZMGFU325Y
 Tags: recipe, recipes, food, cooking, schema
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 10.9.3
+Stable tag: 20.0.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-The easy and user-friendly recipe plugin for everyone. Automatic JSON-LD metadata for food AND how-to recipes will improve your SEO!
+Customizable recipe cards for food bloggers, with a no-code Template Editor and automatic Recipe schema for Google. Free to use.
 
 == Description ==
 
-[WP Recipe Maker](https://bootstrapped.ventures/wp-recipe-maker/) is the easy recipe plugin that everyone can use. An easy workflow allows you to add recipes to any post or page with automatic JSON-LD metadata for your recipes. This metadata will improve your SEO and get you more visitors!
+WP Recipe Maker gives food bloggers customizable recipe cards and automatically adds Recipe schema to help search engines understand their recipes. It's free to use on any number of sites.
 
-https://www.youtube.com/watch?v=lbt01DL03DU
+Already have a recipe written out? Paste it into the recipe editor and review the ingredients and steps before adding them. As you edit, you can preview the card at desktop or phone width. Publish it in any WordPress post or page, where readers can jump to the recipe, print a copy, or leave a star rating with their comment.
 
-Would you like to see the plugin in action before installing it? We have a [WP Recipe Maker demo website](https://demo.wprecipemaker.com) showcasing all of the features! 
+[See WP Recipe Maker in action](https://demo.wprecipemaker.com/).
 
-> <strong>Get the most out of this plugin!</strong><br>
-> Join the [WP Recipe Maker Email Course](https://www.getdrip.com/forms/86388969/submissions/new) and we'll help you get started and learn all the tips and trick for using WPRM.
+= What the free plugin includes =
 
-= Features =
-An overview of WP Recipe Maker features:
+**Recipe SEO**
 
-*   Compatible with both the Classic Editor and new **Gutenberg** editor
-*   Includes an **Elementor block** and shortcode can be used in other page builders
-*   **Easy workflow** to add recipes to any post or page
-*   Uses schema.org/Recipe JSON-LD metadata optimised for **Google Recipe search**
-*   Uses schema.org/How-to JSON-LD metadata optimised for **non-food recipes and instructions**
-*   Supports both regular and **Guided Recipes** for Google metadata
-*   Shoppable ingredients with **Instacart, Walmart, Chicory, ...**
-*   Google **AMP** compatible
-*   Integrates recipe metadata with **Yoast SEO and Rank Math schema graph**
-*   Option to **disable metadata per recipe** if you want to publish non-food or DIY recipes
-*   Compatible with **Pinterest Rich Pins** and a setting to easily opt out
-*   Outputs ItemList metadata for **Recipe Roundup** posts
-*   **Associate ingredients with instructions** to have them show up exactly where needed
-*   **Keyboard accessible and AMP compatible ratings** for comments
-*   Interactive **print recipe** page with room for ads and optional credit to your website
-*   **Fallback recipe** shows up when the plugin is disabled
-*   Include a **recipe video** in the template and metadata
-*   Add **photos or videos** to any step of the recipe
-*   Print recipe and **jump to recipe** shortcodes
-*   Temperature shortcode with **oven symbols**
-*   This plugin is **fully responsive**, your recipes will look good on any device
-*   Easily change the look and feel to fit your website in the **Template Editor**
-*   Structure your ingredients and instructions in **groups** (e.g. icing and cake batter)
-*   **Full text search** for your recipes
-*   Access your recipes through the WordPress **REST API**
-*   Built-in **SEO check** for your recipe metadata
-*   Compatible with **RTL** languages
-*   **Import your recipes** from other plugins (see below)
+* WP Recipe Maker automatically adds Recipe structured data in JSON-LD format. This can make your recipes eligible for rich results in Google Search.
+* Open Checks in the recipe editor to see which details are missing and jump to the field that needs attention. WP Recipe Maker also integrates with the Yoast SEO and Rank Math schema graphs.
+* Add ItemList schema to recipe roundups and HowTo schema to non-food tutorials.
 
-= WP Recipe Maker Premium =
+**Managing your recipes**
 
-Looking for some more advanced functionality? We also have the [WP Recipe Maker Premium](https://bootstrapped.ventures/wp-recipe-maker/) add-on available with the following features:
+* On the Manage page, save a combination of filters, columns, and sorting as a view. When you return to your recipe list, open that view to pick up where you left off.
 
-*   Use **ingredient links** for linking to products or other recipes
-*   **Adjustable servings** make it easy for your visitors
-*   Display all nutrition data in a **nutrition label**
-*   **User Ratings** make it easier for visitors to vote
-*   Add a mobile-friendly **kitchen timer** to your recipes
-*   More **Premium templates** for a unique recipe template
-*   Create custom **recipe taxonomies** like price level, difficulty, ...
-*   Use **checkboxes** for your ingredients and instructions
-*   Import recipes from the **Paprika app**
+**Customizable recipe cards**
 
-Even more add-ons can add the following functionality:
+* Start with a free template and personalize it with drag-and-drop blocks.
+* Connect your site to [WPRM Kitchen](https://kitchen.wprecipemaker.com/templates) to browse and add more free recipe cards.
+* Adjust the layout, colors, and fonts in the Template Editor to match your site.
+* Preview a draft design with one of your own recipes at desktop or phone width. Readers see the new design when you publish it.
 
-*   Integration with a **Nutrition API** for automatic nutrition facts
-*   **Unit Conversion** to reach an international audience with a different unit system
-*   Have your users send in recipes through the **Recipe Submission** form
-*   Give your visitors the power of **Recipe Collections** for favourites, meal planning and more
+**Features for your readers**
 
-= Import Options =
+* Give readers a jump-to-recipe button and a print view where they can choose the text size and whether to include photos.
+* Add a recipe video or show a photo or video alongside an individual step.
+* Let readers shop for ingredients with optional Instacart, Walmart, and Chicory integrations. Availability and setup vary by provider and region.
 
-Currently using another recipe plugin? No problem! You can easily migrate all your existing recipes to WP Recipe Maker if you're using any of the following plugins:
+**WordPress editor support**
 
-*   Tasty Recipes
-*   WP Delicious
-*   Create by Mediavine
-*   EasyRecipe
-*   WP Ultimate Recipe
-*   Recipe Card Blocks by WPZOOM
-*   Meal Planner Pro
-*   BigOven
-*   ZipList and Zip Recipes
-*   Yummly
-*   Yumprint Recipe Card
-*   FoodiePress
-*   Cooked
-*   Cookbook
-*   Simple Recipe Pro
-*   Purr Recipe Plugin
-*   Recipes by Simmer
-*   WordPress.com shortcode
-*   JSON-LD HTML Script
-*   Recipes Generator (JSON-LD embed code only)
-*   Multi Rating (ratings only)
-*   (Need anything else? Just ask!)
+* Insert the WPRM Recipe block in the block editor or use the WP Recipe Maker button in the Classic Editor.
+* Add a recipe with the Elementor widget or the Divi 5 recipe module. You can also use the recipe shortcode in other page builders.
 
-This plugin is in active development. Feel free to contact us with any feature requests or ideas.
+= Paid plans (optional) =
+
+Premium, Pro, and Elite install alongside the free plugin, so your recipes stay where they are. Premium adds adjustable servings, Cook Mode, in-card ratings, and affiliate links. With Premium, you can also request three personalized recipe card designs for your site in WPRM Kitchen at no extra cost. Pro adds nutrition calculation, unit conversion, and custom recipe fields. Elite adds Recipe Collections, meal planning, and recipe submissions. [Compare free and paid plans](https://bootstrapped.ventures/wp-recipe-maker/free-vs-premium/).
+
+= Import from another recipe plugin =
+
+WP Recipe Maker can import recipes from Tasty Recipes, WP Delicious, Create (formerly Create by Mediavine), WP Ultimate Recipe, Recipe Card Blocks by WPZOOM, Cooked, and other supported plugins.
+
+Back up your site and install WP Recipe Maker alongside your current plugin. Start with one recipe and check its ingredient quantities and formatting before importing the rest. The [step-by-step import guide](https://help.bootstrapped.ventures/wp-recipe-maker/import-export/importing-recipes-from-other-plugins/) lists the supported plugins and walks you through the process.
 
 == Installation ==
 
-1. Upload the `wp-recipe-maker` directory (directory included) to the `/wp-content/plugins/` directory
-1. Activate the plugin through the 'Plugins' menu in WordPress
-1. Add recipes using the "WP Recipe Maker" button when editing posts or pages
+1. In your WordPress dashboard, go to Plugins > Add New Plugin and search for "WP Recipe Maker". Click Install Now, then Activate.
+2. Open a post or page. Add the WPRM Recipe block in the block editor or click the WP Recipe Maker button in the Classic Editor to create your first recipe.
 
 == Frequently asked questions ==
 
-= Where can I find a demo and some more documentation? =
-Check out the [WP Recipe Maker sales site](https://bootstrapped.ventures/wp-recipe-maker/), [demo website](https://demo.wprecipemaker.com) and [WPRM documentation](https://help.bootstrapped.ventures/collection/1-wp-recipe-maker) for more information on all of the features!
+= Is WP Recipe Maker free? =
 
-= What's the difference with WP Ultimate Recipe? =
+Yes! You can use WP Recipe Maker for free on any number of sites. If you choose a paid plan later, keep the free plugin active alongside the add-on.
 
-[WP Ultimate Recipe](http://www.wpultimaterecipe.com/) is the popular recipe plugin that we released in 2013 and have been working on ever since. This gave us a great idea of what most food bloggers are looking for.
+= Where can I find a demo and documentation? =
 
-Why the new plugin? A few structural choices we made early on have caused WP Ultimate Recipe to be quite complex and not 100% compatible with all themes. With WP Recipe Maker we're building the perfect recipe plugin from scratch, without all the baggage of years of development.
+Explore the [WP Recipe Maker demo](https://demo.wprecipemaker.com/) to see the recipe cards in action. The [help documentation](https://help.bootstrapped.ventures/wp-recipe-maker/) has step-by-step guides to recipe cards, templates, and troubleshooting. You can also join the [WP Recipe Maker email course](https://www.getdrip.com/forms/86388969/submissions/new) for help getting started.
 
-WP Ultimate Recipe is still in active development and will be maintained alongside this new alternative.
+= Do you offer support? =
 
-= Do you offer any support? =
+Yes! Email [support@bootstrapped.ventures](mailto:support@bootstrapped.ventures) with your question. Our support team includes the people who build WP Recipe Maker.
 
-Yes! We pride ourselves on offering awesome support and almost always answer support questions within 24 hours. Send us an email at [support@bootstrapped.ventures](mailto:support@bootstrapped.ventures) whenever you have a question or suggestion!
+= Where do I report security bugs? =
 
-= Where do I report security bugs found in this plugin? =
-Please report security bugs found in the source code of the WP Recipe Maker plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/2aa3f3f5-8afc-4851-922c-1c181283227b). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
+Please report security vulnerabilities through our [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/2aa3f3f5-8afc-4851-922c-1c181283227b). Patchstack handles verification, CVE assignment, and notifying our developers.
 
 == Screenshots ==
 
-1. Example recipe using the default Meadow template.
-2. Example recipe using the Chic template.
-3. A powerful manage pages gives you full control over your recipes.
-4. The recipe input form.
-5. Fully compatible with the Gutenberg Block Editor.
-6. Fully compatible with the Classic Editor.
-7. Our Template Editor allows you to completely customize the look and feel.
+1. A recipe card using the Meadow template.
+2. A recipe card using the Chic template.
+3. Search, filter, and organize recipes on the Manage page.
+4. Add ingredients, instructions, photos, and other details in the recipe editor.
+5. Insert a recipe card with the WPRM Recipe block in the block editor.
+6. Add a recipe using the WP Recipe Maker button in the Classic Editor.
+7. Customize your recipe card's layout and styling in the Template Editor.
+8. Lemon Ricotta Pancakes in the Glacier recipe card template (Premium).
+9. Show nutrition facts per serving on the recipe card (Premium).
+10. Let readers rate a recipe and leave a comment directly from the recipe card (Premium).
 
 == Changelog ==
+
+= 20.0.0 =
+* Feature: AI Agents access through the Abilities API and MCP
+* Feature: Update existing recipes when changing the plural of an ingredient or unit
+* Feature: Optional plural for the servings unit
+* Feature: Timeline style for recipe times
+* Feature: Individual pill styling for recipe tags
+* Feature: Load external roundup details directly from websites, reducing reliance on Microlink API limits
+* Feature: Tips get five new styles and an optional label
+* Feature: As many custom recipe times as you want
+* Feature: Completely redesigned recipe editor with live desktop and mobile previews
+* Feature: Paste an entire recipe and automatically separate ingredients and instructions
+* Feature: Compare and restore previous recipe revisions
+* Feature: Save custom views on the Manage page
+* Feature: Configurable recipe checks with direct links to missing information
+* Feature: Settings history with the ability to restore previous values
+* Feature: Template drafts and version history
+* Feature: Find and remove missing items from Roundup Lists
+* Improvement: Prevent simultaneous saves of the same recipe from overwriting each other
+* Improvement: More Template Editor layout options, including borders, rounded corners, shadows, overlays and visibility controls
+* Improvement: Responsive image sizing and focal point controls
+* Improvement: Row backgrounds, alternating colors, spacing and dividers for recipe sections
+* Improvement: More recipe control styling and alignment options, including vertical alignment, a text media toggle and jump navigation dividers
+* Improvement: Redesigned roundup editor with a clearer layout and preview option
+* Improvement: Friendlier error messages
+* Improvement: Respect statistics consent from the WP Consent API in local Recipe Analytics and remove the visitor cookie when consent is withdrawn
+* Improvement: Shorten the default Recipe Analytics visitor cookie lifetime to 90 days and make it configurable with a filter
+* Improvement: Accessibility of admin controls
+* Improvement: Redesigned print page header with an Options panel on phones, remembered choices and a faster PDF download
+* Improvement: Faster recipe pages with deferred, on-demand scripts and styles
+* Improvement: Redesigned Manage, Settings and Template Editor interfaces
+* Improvement: Redesigned dashboard, reports, import and onboarding experience
+* Fix: Singular/plural unit and ingredient names when merging or renaming terms
+* Fix: Preserve recipe data on databases with limited character sets
+* Fix: Visible instruction media when set to start hidden without a toggle
+* Fix: Page jumping when toggling instruction media
+* Fix: Ingredient ranges like "½ to 1" could be calculated as a negative amount
+* Fix: Instacart quantities for ingredient ranges
+* Fix: Pasting non-breaking spaces into the rich text editor
+* Fix: Prevent PHP errors when saving recipes through REST API integrations that send JSON-encoded recipe data
+* Fix: Backslashes in recipe fields being removed incorrectly
+* Fix: Switching fonts in the Template Editor could stop a font from loading
+* Fix: Recipe date and status with the public recipe type are stored correctly in every timezone
+* Fix: Refresh the author name and URL in recipe metadata when the author changes
+* Fix: Recipe times showed the unit twice in RSS feeds
+* Fix: Prevent the Force video ratio setting from collapsing Raptive video ads in recipe cards
+* Fix: Respect membership restrictions when displaying recipe cards and including recipe data in the page footer
+* Fix: Missing Roundup List ItemList metadata when post content is rendered multiple times
 
 = 10.9.3 =
 * Fix: Harden tooltip handling to prevent stored cross-site scripting (thanks to Santh through Patchstack for reporting)
@@ -682,6 +685,10 @@ Please report security bugs found in the source code of the WP Recipe Maker plug
 For earlier versions, please refer to [our full changelog](https://help.bootstrapped.ventures/article/124-wp-recipe-maker-changelog).
 
 == Upgrade notice ==
+
+= 20.0.0 =
+Existing recipes carry over. Update Free and any paid add-on together to 20.0.0. Analytics now honors Days to Keep even with tracking off. If records are already overdue at the first check with tracking off, cleanup pauses for one month while it stays off. Choose Unlimited to keep all records.
+
 = 10.9.3 =
 Security fixes for tooltips and membership restrictions, plus print page and PublishPress Revisions fixes.
 
@@ -858,3 +865,17 @@ Update to prevent issues with editing templates
 
 = 9.0.0 =
 Some great new features and improvements
+
+== External services ==
+
+You can create, publish and display recipes without any of these services. Some optional features contact a service automatically when you use them or when a visitor views a recipe that includes them.
+
+* **Roundups.** When an editor loads link details, Automatic mode tries your server first. If that fails or the editor selects [Microlink](https://microlink.io/), your server sends the link and any configured API key. Choose **Self-hosted only** in Recipe Roundup settings to disable this. [Terms](https://microlink.io/terms) · [Privacy](https://microlink.io/privacy)
+* **Recipe templates.** Connecting to [WPRM Kitchen](https://kitchen.wprecipemaker.com/) shares site details, recipe count and an access token. Kitchen can then exchange templates with your site and check installed template versions. If you request personalized designs, Kitchen reads a public recipe page you choose. Our team reviews your request and uses AI to create designs from your preferences. [Privacy](https://kitchen.wprecipemaker.com/privacy)
+* **Help and email tips.** The Help page loads [Help Scout](https://www.helpscout.com/company/legal/privacy/) for support, prefilling your name and email, and [Loom](https://www.atlassian.com/legal/privacy-policy) for the tutorial video. When you use Write to support with Include my site details checked, your message includes your site URL, versions, theme, editor and active plugins. Searching Help downloads search data from [Bootstrapped Ventures](https://bootstrapped.ventures/privacy-policy/) and matches your query in your browser. Signing up for the email course sends your email, site URL and consent choice to [Drip](https://www.drip.com/privacy).
+* **Recipe videos.** To retrieve video details, your server sends the embedded video URL or ID to its host, such as [YouTube](https://www.youtube.com/t/terms), [Vimeo](https://vimeo.com/legal/privacy) or [Mediavine](https://www.mediavine.com/video-player-terms-of-service/). YouTube Data API lookups are on by default and include an API key and your site URL. [Google privacy policy](https://policies.google.com/privacy)
+* **Pinning and analytics.** Pin buttons load [Pinterest](https://policy.pinterest.com/en/privacy-policy) when displayed unless you choose **Link only**. Enabling Google Analytics tracking sends recipe interactions and identifiers through your site's existing [Google tag](https://policies.google.com/privacy).
+* **Shopping buttons.** To create an [Instacart](https://docs.instacart.com/developer_platform_api/guide/terms_and_policies/developer_terms/) link, your site sends the recipe title, image URL, servings and ingredients through [Bootstrapped Ventures](https://bootstrapped.ventures/privacy-policy/), along with your site URL and plugin version.
+* **Shopping widgets.** Enabling [Jupiter](https://www.jupiter.shop/privacy) loads its script on public pages. [eMeals/Walmart](https://emeals.com/privacy/), [Chicory](https://chicory.co/product-privacy-policy/) and [SmartWithFood](https://www.smartwithfood.com/general-terms-and-conditions) load their widgets when displayed. Using SmartWithFood passes the recipe name, image, servings and ingredients to its shopping basket.
+* **Other integrations.** Buttons for [Grow](https://www.mediavine.com/legal-and-privacy-center/), [CookPal](https://recipetoapp.com/privacy-policy/) and [MyShopping.Help](https://www.myshopping.help/terms-of-service) use the integration already installed on your site. Author photos use your WordPress avatar provider, which may be [Gravatar](https://support.gravatar.com/privacy-and-security/).
+* **Going back to version 10.9.** When an administrator opens the "Go back to version 10.9" window and WP Recipe Maker Premium, Pro or Elite is installed, your site asks [Bootstrapped Ventures](https://bootstrapped.ventures/) for the download of that earlier version, and asks again when they confirm. This sends your license key, the edition, the version asked for and your site URL; it is not sent when only the free plugin is installed. In that window the administrator can say why they go back. Only when they pick an answer or type something, and confirm, that answer is sent with the versions of WordPress, PHP and the plugins, the edition and the site language, and an email address only when they tick "You may contact me about this". The site URL and license key are not part of that answer; the shop uses your server's IP address to limit how many answers one sender can leave and does not store it with the answer. The `wprm_go_back_reason_url` filter removes the question (return an empty string) or sends the answers to another https address. [Privacy](https://bootstrapped.ventures/privacy-policy/)

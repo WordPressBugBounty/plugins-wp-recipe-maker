@@ -1,70 +1,262 @@
-.wprm-admin-modal-bulk-edit {
-    max-width: 500px;
-
-    .wprm-admin-modal-bulk-edit-container {
-        overflow: scroll;
-        padding: 10px;
+.wprm-admin-modal.wprm-admin-modal-bulk-edit {
+    // The window itself is the shared frame (general/frame.scss).
+    .wprm-admin-modal-bulk-edit-fields,
+    .wprm-admin-modal-bulk-edit-choices {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
     }
 
+    legend,
     .wprm-admin-modal-bulk-edit-label {
-        font-weight: bold;
-        font-size: 16px;
-        margin-top: 20px;
-        margin-bottom: 5px;
+        padding: 0;
+        margin: 0 0 var(--wprm-modal-space-2);
+        font-size: 14px;
+        font-weight: 600;
+    }
 
-        &:first-child {
+    // One column of actions, in groups, with Delete apart at the end (ActionChoices.js).
+    .wprm-admin-modal-bulk-edit-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    // A group's name in small capitals with a rule to the edge, so groups stand apart.
+    .wprm-admin-modal-bulk-edit-group {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        margin: var(--wprm-modal-space-3) 0 2px;
+        padding: 0 10px;
+        color: var(--wprm-modal-color-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+
+        &::after {
+            content: "";
+            flex: 1 1 auto;
+            border-top: 1px solid var(--wprm-modal-color-border);
+        }
+    }
+
+    .wprm-admin-modal-bulk-edit-actions-danger {
+        margin-top: var(--wprm-modal-space-2);
+        padding-top: var(--wprm-modal-space-2);
+        border-top: 1px solid var(--wprm-modal-color-border-light);
+    }
+
+    .wprm-admin-modal-bulk-edit-action {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        width: 100%;
+        min-height: 34px;
+        margin: 0;
+        padding: 6px 10px;
+        border: 1px solid transparent;
+        border-radius: var(--wprm-modal-radius);
+        background: none;
+        color: var(--wprm-modal-color-text);
+        font: inherit;
+        line-height: 1.4;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--wprm-modal-color-subtle);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: -2px;
+        }
+
+        // The chosen action: tinted, like the row Bulk Edit came back from.
+        &:has(:checked) {
+            background: var(--wprm-modal-color-accent-light);
+        }
+
+        &:has(:disabled) {
+            cursor: default;
+            opacity: 0.6;
+        }
+
+        input {
+            flex: none;
+            margin: 0;
+        }
+    }
+
+    .wprm-admin-modal-bulk-edit-action-text {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .wprm-admin-modal-bulk-edit-action-hint,
+    .wprm-admin-modal-bulk-edit-step-hint {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .wprm-admin-modal-bulk-edit-step-hint {
+        margin: 2px 0 0;
+    }
+
+    .wprm-admin-modal-bulk-edit-action-danger {
+        color: #b32d2e;
+    }
+
+    // The title already asks what to do: the question is only for screen readers, and the
+    // list starts with its first group. The radio rows line up with the window's padding.
+    .wprm-admin-modal-bulk-edit-choices {
+        margin: 0 -10px;
+
+        > legend {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        > legend + .wprm-admin-modal-bulk-edit-group {
+            margin-top: 0;
+        }
+
+        > legend + .wprm-admin-modal-bulk-edit-actions {
             margin-top: 0;
         }
     }
 
-    .wprm-admin-modal-bulk-edit-action {
-        margin-bottom: 5px;
+    // Step 2: back to all actions, then the action and its options.
+    .wprm-admin-modal-bulk-edit-step-header {
+        margin-bottom: var(--wprm-modal-space-3);
+    }
 
-        input {
-            width: 16px;
-            height: 16px;
-            margin-top: 1px;
-            border-color: hsl(0,0%,80%);
+    .wprm-admin-modal-bulk-edit-back {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-1);
+        margin: 0 0 var(--wprm-modal-space-2) -2px;
+        text-decoration: none;
+    }
 
-            &:checked:before {
-                margin: 3px;
-                width: 8px;
-                height: 8px;
-            }
-        }
+    // Over the frame's own heading spacing (general/frame.scss).
+    .wprm-admin-modal-bulk-edit-step-header h3.wprm-admin-modal-bulk-edit-step-title {
+        margin: 0;
+        font-size: 15px;
+        outline: 0;
+    }
 
-        label {
-            font-size: 14px;
-            line-height: 20px;
+    // The apply button of an action that removes things for good.
+    .wprm-recipe-editor-dialog-footer .button.wprm-admin-modal-bulk-edit-danger-button {
+        border-color: #b32d2e;
+        background: #b32d2e;
+        color: #fff;
+
+        &:hover,
+        &:focus {
+            border-color: #8a2424;
+            background: #8a2424;
+            color: #fff;
         }
     }
 
-    .wprm-admin-modal-bulk-edit-options {
-        label.wprm-admin-modal-bulk-edit-checkbox {
-            display: block;
+    .wprm-admin-modal-bulk-edit-warning {
+        margin: var(--wprm-modal-space-1) 0 0;
+        color: #b32d2e;
+    }
 
-            font-size: 14px;
-            line-height: 16px;
+    .wprm-admin-modal-bulk-edit-options > :first-child {
+        margin-top: 0;
+    }
 
-            margin-top: 20px;
+    // The select control draws its own focus ring around the search input.
+    .wprm-dialog-select__control input:focus {
+        box-shadow: none;
+        outline: none;
+    }
 
-            input {
-                margin: 0;
-            }
+    .wprm-admin-modal-bulk-edit-label { margin-top: var(--wprm-modal-space-4); }
+    // A checkbox with its label, and a quiet line under it.
+    .wprm-admin-modal-bulk-edit-checkbox {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--wprm-modal-space-2);
+        margin-top: var(--wprm-modal-space-3);
+
+        .wprm-admin-modal-field-checkbox {
+            flex: none;
+            margin: 2px 0 0;
         }
     }
 
-    .wprm-admin-modal-field-container-equipment {
-        input {
-            &:nth-of-type(1) {
-                max-width: 65px;
-            }
-            &:nth-of-type(2) {
-                margin: 0 5px;
-            }
-            &:nth-of-type(3) {
-                max-width: 150px;
-            }
+    // The result of an export: the file, and the button that saves it in the footer.
+    .wprm-admin-modal-bulk-edit-download {
+        h3.wprm-admin-modal-bulk-edit-step-title {
+            margin: 0;
+            font-size: 15px;
         }
+    }
+
+    .wprm-admin-modal-bulk-edit-download-file {
+        display: flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        margin: var(--wprm-modal-space-3) 0;
+        padding: 10px 12px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        background: var(--wprm-modal-color-subtle);
+
+        svg {
+            flex: none;
+            color: var(--wprm-modal-color-muted);
+        }
+    }
+
+    .wprm-admin-modal-bulk-edit-download-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .wprm-admin-modal-bulk-edit-download-again {
+        flex: none;
+    }
+
+    .wprm-admin-modal-bulk-edit-download-next {
+        margin: 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    // A link as a button: its icon and text on one line.
+    .wprm-recipe-editor-dialog-footer a.button.wprm-admin-modal-bulk-edit-download-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+
+        svg {
+            flex: none;
+        }
+    }
+
+    .wprm-admin-modal-field-container-equipment input {
+        min-width: 0;
+        &:first-of-type { max-width: 65px; }
+        &:nth-of-type(2) { margin: 0 5px; }
+        &:nth-of-type(3) { max-width: 150px; }
     }
 }

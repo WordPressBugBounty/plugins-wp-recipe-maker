@@ -47,6 +47,42 @@ class WPRM_Recipe {
 	private $parsed_fields = array();
 
 	/**
+	 * Array meta values read with WPRM_Meta_Storage::read_array(), by meta key.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array    $parsed_meta Parsed array meta values.
+	 */
+	private $parsed_meta = array();
+
+	/**
+	 * Fields whose stored value could not be read, as field => reason.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array    $meta_issues Unreadable fields.
+	 */
+	private $meta_issues = array();
+
+	/**
+	 * Array fields people author, by field name. Their meta key is wprm_ followed by the field.
+	 * Unreadable values of these are reported and protected from accidental overwrites.
+	 * Each lists the keys get_data() uses for the field.
+	 *
+	 * @since    20.0.0
+	 * @var      array
+	 */
+	const USER_ARRAY_FIELDS = array(
+		'ingredients' => array( 'ingredients', 'ingredients_flat' ),
+		'instructions' => array( 'instructions', 'instructions_flat' ),
+		'equipment' => array( 'equipment' ),
+		'servings_advanced' => array( 'servings_advanced' ),
+		'checks_set_aside' => array( 'checks_set_aside' ),
+		'submission_user' => array(),
+		'nutrition' => array(),
+	);
+
+	/**
 	 * Get new recipe object from associated post.
 	 *
 	 * @since    1.0.0
@@ -59,11 +95,18 @@ class WPRM_Recipe {
 	/**
 	 * Get recipe data.
 	 *
+	 * With $fields, the fields that take time to build (MANAGE_FIELD_GROUPS) are only built
+	 * when one of their keys is asked for. The Manage table asks for what its shown columns use.
+	 *
 	 * @since    1.0.0
-	 * @param    string $context Data context.
+	 * @param    string     $context Data context.
+	 * @param    array|null $fields  Top-level keys that are needed, or null for every field.
 	 */
-	public function get_data( $context = 'default' ) {
+	public function get_data( $context = 'default', $fields = null ) {
 		$recipe = array();
+		$want = function( $key ) use ( $fields ) {
+			return null === $fields || in_array( $key, $fields, true );
+		};
 
 		// Technical Fields.
 		$recipe['id'] = $this->id();
@@ -85,7 +128,9 @@ class WPRM_Recipe {
 		$recipe['pin_image_url'] = $this->pin_image_url( array( 150, 999 ) );
 		$recipe['pin_image_repin_id'] = $this->pin_image_repin_id();
 		$recipe['name'] = $this->name();
-		$recipe['summary'] = str_ireplace( '<br>', '<br/>', $this->summary() ); // Otherwise new editor detects change.
+		if ( $want( 'summary' ) ) {
+			$recipe['summary'] = str_ireplace( '<br>', '<br/>', $this->summary() ); // Otherwise new editor detects change.
+		}
 
 		$recipe['author_display'] = $this->author_display( true );
 		$recipe['author_name'] = $this->custom_author_name();
@@ -94,6 +139,7 @@ class WPRM_Recipe {
 		$recipe['cost'] = $this->cost();
 		$recipe['servings'] = $this->servings();
 		$recipe['servings_unit'] = $this->servings_unit();
+		$recipe['servings_unit_plural'] = $this->servings_unit_plural();
 		$recipe['servings_nutrition'] = $this->servings_nutrition();
 		$recipe['servings_advanced_enabled'] = $this->servings_advanced_enabled();
 		$recipe['servings_advanced'] = $this->servings_advanced();
@@ -105,64 +151,118 @@ class WPRM_Recipe {
 		$recipe['custom_time'] = $this->custom_time();
 		$recipe['custom_time_zero'] = $this->custom_time_zero();
 		$recipe['custom_time_label'] = $this->custom_time_label();
+		$recipe['custom_times'] = $this->custom_times();
 
-		$recipe['tags'] = array();
-		$taxonomies = WPRM_Taxonomies::get_taxonomies();
-		foreach ( $taxonomies as $taxonomy => $options ) {
-			$key = substr( $taxonomy, 5 ); // Get rid of wprm_.
-			$recipe['tags'][ $key ] = $this->tags( $key );
+		if ( $want( 'tags' ) ) {
+			$recipe['tags'] = array();
+			$taxonomies = WPRM_Taxonomies::get_taxonomies();
+			foreach ( $taxonomies as $taxonomy => $options ) {
+				$key = substr( $taxonomy, 5 ); // Get rid of wprm_.
+				$recipe['tags'][ $key ] = $this->tags( $key );
+			}
 		}
 
-		$recipe['equipment'] = $this->equipment();
+		if ( $want( 'equipment' ) ) {
+			$recipe['equipment'] = $this->equipment();
+		}
 
 		// Ingredients & Instructions.
-		$recipe['ingredients'] = $this->ingredients();
-		$recipe['instructions'] = $this->instructions();
+		if ( $want( 'ingredients' ) ) {
+			$recipe['ingredients'] = $this->ingredients();
+		}
+		if ( $want( 'instructions' ) ) {
+			$recipe['instructions'] = $this->instructions();
+		}
 
-		$recipe['ingredients_flat'] = $this->ingredients_flat();
-		$recipe['instructions_flat'] = $this->instructions_flat();
+		// The editor's flat lists, never a column.
+		if ( null === $fields ) {
+			$recipe['ingredients_flat'] = $this->ingredients_flat();
+			$recipe['instructions_flat'] = $this->instructions_flat();
+		}
 
 		// Recipe Notes.
 		$recipe['video_id'] = $this->video_id();
-		$recipe['video_embed'] = $this->video_embed();
+		if ( $want( 'video_embed' ) ) {
+			$recipe['video_embed'] = $this->video_embed();
+		}
 		$recipe['video_thumb_url'] = $this->video_thumb_url();
-		$recipe['notes'] = $this->notes();
+		if ( $want( 'notes' ) ) {
+			$recipe['notes'] = $this->notes();
+		}
 
 		// Recipe Nutrition.
-		$recipe['nutrition'] = $this->nutrition();
+		if ( $want( 'nutrition' ) ) {
+			$recipe['nutrition'] = $this->nutrition();
+		}
 
 		// Custom Fields.
-		$recipe['custom_fields'] = $this->custom_fields();
+		if ( $want( 'custom_fields' ) ) {
+			$recipe['custom_fields'] = $this->custom_fields();
+		}
 
 		// Other fields.
 		$recipe['ingredient_links_type'] = $this->ingredient_links_type();
 		$recipe['unit_system'] = $this->unit_system( true );
+		$recipe['checks_set_aside'] = $this->checks_set_aside();
 
 		if ( 'api' === $context ) {
 			$recipe = $this->add_ingredient_unit_forms( $recipe );
 			$recipe['rating'] = WPRM_Rating::get_ratings_summary_for( $this->id() );
 			$recipe['parent_post_id'] = $this->parent_post_id();
+			// Anybody who reads the recipe gets this data, the post it is in is for who may read that post.
+			$recipe['parent_post'] = WPRM_Recipe_Manager::current_user_can_read_post( $this->parent_post_id() ) ? $this->parent_post_details() : null;
+
+			// Lets the recipe modal notice changes made elsewhere after it loaded the recipe.
+			$recipe['version'] = WPRM_Ability_Recipe_Projection::version( $this );
 		} elseif ( 'export' === $context ) {
 			$recipe['image_url'] = $this->image_url( 'full' );
 			$recipe['pin_image_url'] = $this->pin_image_url( 'full' );
 		} elseif ( 'manage' === $context ) {
 			$recipe['editable'] = current_user_can( 'edit_post', $this->id() );
+			$recipe['password_protected'] = 'public' === WPRM_Settings::get( 'post_type_structure' ) && '' !== $this->post_password();
 
-			$recipe['seo'] = $this->seo();
+			// Only who can edit a recipe gets its password, as in WPRM_Api_Recipe.
+			if ( ! $recipe['editable'] ) {
+				$recipe['post_password'] = '';
+			}
+
+			// The post this recipe is in, as far as the current user may read it.
+			$parent = WPRM_Recipe_Manager::get_parent_post_manage_data( $this->parent_post_id() );
+			$parent_hidden = $parent['parent_post_hidden'];
+
+			// The stored SEO messages name that post.
+			if ( $want( 'seo' ) ) {
+				$recipe['seo'] = $parent_hidden ? WPRM_Seo_Checker::get_seo_without_parent_title( $this ) : $this->seo();
+				$recipe['seo_test_url'] = WPRM_Seo_Checker::get_test_url( $this );
+			}
 			$recipe['seo_priority'] = $this->seo_priority();
-			$recipe['seo_test_url'] = WPRM_Seo_Checker::get_test_url( $this );
-			$recipe['rating'] = WPRM_Rating::get_ratings_summary_for( $this->id() );
-			$recipe['image_dimensions'] = $this->image_dimensions();
-	
-			$recipe['permalink'] = $this->permalink( true );
-	
+
+			// Comment and user ratings are queried per recipe.
+			if ( $want( 'rating' ) ) {
+				$recipe['rating'] = WPRM_Rating::get_ratings_summary_for( $this->id() );
+			}
+			$recipe['rating_count'] = intval( get_post_meta( $this->id(), 'wprm_rating_count', true ) );
+
+			if ( $want( 'image_dimensions' ) ) {
+				$recipe['image_dimensions'] = $this->image_dimensions();
+			}
+
+			if ( $parent_hidden ) {
+				// The recipe links to that post, unless recipes have their own URL (WPRM_Post_Type::recipe_permalink()).
+				$own_permalink = 'public' === WPRM_Settings::get( 'post_type_structure' ) && 'recipe' === WPRM_Settings::get( 'post_type_permalink_priority' );
+				$recipe['permalink'] = $own_permalink ? get_permalink( $this->id() ) : '';
+			} else {
+				$recipe['permalink'] = $this->permalink( true );
+			}
+
 			// Parent Post.
 			$recipe['parent_post_id'] = $this->parent_post_id();
-			$recipe['parent_post'] = $this->parent_post();
-			$recipe['parent_post_url'] = $this->parent_url();
-			$recipe['parent_post_edit_url'] = $this->parent_edit_url();
-			$recipe['parent_post_language'] = $this->parent_post_language();
-	
+			$recipe['parent_post'] = $parent['parent_post'];
+			$recipe['parent_post_url'] = $parent['parent_post_url'];
+			$recipe['parent_post_edit_url'] = $parent['parent_post_edit_url'];
+			$recipe['parent_post_hidden'] = $parent_hidden;
+			$recipe['parent_post_language'] = $parent_hidden ? false : $this->parent_post_language();
+
 			// Authors.
 			$recipe['author'] = $this->author();
 			$recipe['post_author_name'] = $this->post_author_name();
@@ -296,15 +396,133 @@ class WPRM_Recipe {
 	 * manage-data filter runs, avoiding duplicate response serialization without
 	 * changing the data shape received by existing filter callbacks.
 	 *
+	 * With $fields, the large fields no column of the table shows are left out too, so a table
+	 * with a few columns doesn't send every ingredient and instruction.
+	 *
 	 * @since    10.8.2
+	 * @param    array|null $fields Top-level keys the shown columns use, or null for every field.
 	 */
-	public function get_data_manage_table() {
-		$recipe = $this->get_data( 'manage' );
-		$recipe = apply_filters( 'wprm_recipe_manage_data', $recipe, $this, 'table' );
+	public function get_data_manage_table( $fields = null ) {
+		$fields = is_array( $fields ) ? self::manage_table_fields( $fields ) : null;
+		$requested = $fields;
+
+		// Only build fewer fields when every callback on wprm_recipe_manage_data can take that,
+		// and nothing is on wprm_recipe_manage_table_data, which has always had every field.
+		// The response leaves out what wasn't asked for either way.
+		if ( null !== $fields && ( has_filter( 'wprm_recipe_manage_table_data' ) || ! self::manage_data_callbacks_take_fields() ) ) {
+			$fields = null;
+		}
+
+		// Build the preview after extensions have supplied their instruction groups.
+		$preview = null === $requested || in_array( 'instruction_preview', $requested, true );
+		if ( $preview && null !== $fields ) {
+			$fields[] = 'instructions';
+		}
+		$recipe = $this->get_data( 'manage', $fields );
+
+		/**
+		 * Recipe data for the Manage page.
+		 *
+		 * For the Manage table ('table'), $fields lists the top-level keys its shown columns use,
+		 * and only those of the large fields (summary, ingredients, instructions, notes, nutrition,
+		 * tags, ...) are in $recipe. Null means every key is there, as before 20.0.0.
+		 *
+		 * A callback declares that it handles such a list by asking for the 4th argument
+		 * (add_filter( 'wprm_recipe_manage_data', $callback, 10, 4 )). As long as any callback
+		 * on this filter asks for fewer, every request builds the full data and passes null.
+		 *
+		 * @since 4.1.0
+		 * @since 20.0.0 $fields.
+		 * @param array       $recipe  Recipe data.
+		 * @param WPRM_Recipe $object  Recipe.
+		 * @param string      $context 'table' or 'full'.
+		 * @param array|null  $fields  Keys asked for, or null for every key.
+		 */
+		$recipe = apply_filters( 'wprm_recipe_manage_data', $recipe, $this, 'table', $fields );
 
 		unset( $recipe['ingredients_flat'], $recipe['instructions_flat'] );
 
-		return apply_filters( 'wprm_recipe_manage_table_data', $recipe, $this );
+		// Its callbacks get what they got before 20.0.0: every field but the flat lists.
+		$recipe = apply_filters( 'wprm_recipe_manage_table_data', $recipe, $this );
+
+		if ( $preview && isset( $recipe['instructions'] ) && is_array( $recipe['instructions'] ) ) {
+			$recipe['instruction_preview'] = WPRM_Manage_Instructions::preview( $recipe['instructions'], $this );
+		}
+
+		if ( is_array( $requested ) && is_array( $recipe ) ) {
+			foreach ( self::manage_table_large_fields() as $field ) {
+				if ( ! in_array( $field, $requested, true ) ) {
+					unset( $recipe[ $field ] );
+				}
+			}
+		}
+
+		return $recipe;
+	}
+
+	/**
+	 * Whether every callback on wprm_recipe_manage_data asks for its 4th argument ($fields), so
+	 * it can be given only the fields the table asks for (see get_data_manage_table()).
+	 *
+	 * @since    20.0.0
+	 */
+	public static function manage_data_callbacks_take_fields() {
+		global $wp_filter;
+
+		if ( empty( $wp_filter['wprm_recipe_manage_data'] ) || ! is_object( $wp_filter['wprm_recipe_manage_data'] ) ) {
+			return true;
+		}
+
+		foreach ( $wp_filter['wprm_recipe_manage_data']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( intval( $callback['accepted_args'] ) < 4 ) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The fields the Manage table asks for, with the keys that go with them: the Checks column
+	 * reads seo and seo_test_url, for example.
+	 *
+	 * @since    20.0.0
+	 * @param    array $fields Top-level keys the shown columns use.
+	 */
+	public static function manage_table_fields( $fields ) {
+		$fields = array_values( array_filter( $fields, 'is_string' ) );
+
+		if ( in_array( 'seo', $fields, true ) ) {
+			$fields[] = 'seo_test_url';
+		}
+
+		return array_values( array_unique( $fields ) );
+	}
+
+	/**
+	 * Fields of the Manage table data that can be large, left out when no shown column uses them.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function manage_table_large_fields() {
+		return apply_filters( 'wprm_recipe_manage_table_large_fields', array(
+			'summary',
+			'tags',
+			'equipment',
+			'ingredients',
+			'instructions',
+			'video_embed',
+			'notes',
+			'nutrition',
+			'custom_fields',
+			'unit_conversion',
+			'seo',
+			'seo_test_url',
+			'rating',
+			'image_dimensions',
+		) );
 	}
 
 	/**
@@ -363,7 +581,21 @@ class WPRM_Recipe {
 		}
 
 		if ( isset( $this->meta[ $field ] ) ) {
-			return $this->meta[ $field ][0];
+			$value = $this->meta[ $field ][0];
+
+			// Characters the database could not store are saved as entities, see WPRM_Meta_Storage.
+			if ( is_string( $value ) && false !== strpos( $value, '&#' ) && ! WPRM_Meta_Storage::is_raw_key( $field ) ) {
+				if ( is_serialized( $value ) ) {
+					$unserialized = self::unserialize( $value );
+					// A serialized string inside is left alone, decoding it would break its lengths. See meta_array().
+					$value = is_array( $unserialized ) ? WPRM_Meta_Storage::decode( $unserialized ) : $value;
+				} else {
+					$value = WPRM_Meta_Storage::decode( $value );
+				}
+				$this->meta[ $field ][0] = $value;
+			}
+
+			return $value;
 		}
 
 		return $default;
@@ -376,14 +608,121 @@ class WPRM_Recipe {
 	 * @param	 mixed $maybe_serialized Potentially serialized data.
 	 */
 	public function unserialize( $maybe_serialized ) {
-		$unserialized = @maybe_unserialize( $maybe_serialized );
+		if ( ! is_serialized( $maybe_serialized ) ) {
+			return $maybe_serialized;
+		}
+
+		// Never instantiate objects from stored values.
+		$unserialized = @unserialize( trim( $maybe_serialized ), array( 'allowed_classes' => false ) );
 
 		if ( false === $unserialized ) {
 			$maybe_serialized = preg_replace('/\s+/', ' ', $maybe_serialized );
-			$unserialized = unserialize( preg_replace_callback( '!s:(\d+):"(.*?)";!', array( $this, 'regex_replace_serialize' ), $maybe_serialized ) );
+			$unserialized = @unserialize( preg_replace_callback( '!s:(\d+):"(.*?)";!', array( $this, 'regex_replace_serialize' ), $maybe_serialized ), array( 'allowed_classes' => false ) );
 		}
 
 		return $unserialized;
+	}
+
+	/**
+	 * Get an array meta value, read from its raw stored row with WPRM_Meta_Storage::read_array().
+	 *
+	 * Parsed once per recipe object. Extra serialization layers are recovered, values that
+	 * cannot be read return an empty array and, for fields people author, show up in meta_issues().
+	 *
+	 * @since    20.0.0
+	 * @param    string $meta_key Meta key, like wprm_ingredients.
+	 * @param    string $field    Field for the shape check, like ingredients. See WPRM_Meta_Storage::read_array().
+	 * @param    array  $args     Optional. See WPRM_Meta_Storage::read_array().
+	 * @return   array
+	 */
+	public function meta_array( $meta_key, $field, $args = array() ) {
+		if ( ! array_key_exists( $meta_key, $this->parsed_meta ) ) {
+			if ( ! $this->meta ) {
+				$this->meta = get_post_custom( $this->id() );
+			}
+
+			// The raw row, not meta(): that decodes entities, which must only happen after unwrapping.
+			$raw = isset( $this->meta[ $meta_key ][0] ) ? $this->meta[ $meta_key ][0] : null;
+			$issue = null;
+			$this->parsed_meta[ $meta_key ] = WPRM_Meta_Storage::read_array( $raw, $field, $issue, $args );
+
+			if ( $issue ) {
+				WPRM_Meta_Storage::log_issue( $this->id(), $field, $issue );
+
+				if ( 'unrecoverable' === $issue['status'] && 'wprm_' . $field === $meta_key && array_key_exists( $field, self::USER_ARRAY_FIELDS ) ) {
+					$this->meta_issues[ $field ] = $issue['reason'];
+				}
+			}
+		}
+
+		return $this->parsed_meta[ $meta_key ];
+	}
+
+	/**
+	 * Fields people author whose stored value could not be read.
+	 *
+	 * @since    20.0.0
+	 * @return   array Reason by field, like array( 'ingredients' => 'malformed' ).
+	 */
+	public function meta_issues() {
+		$issues = array();
+
+		foreach ( array_keys( self::USER_ARRAY_FIELDS ) as $field ) {
+			if ( $this->has_unrecoverable_meta( $field ) ) {
+				$issues[ $field ] = $this->meta_issues[ $field ];
+			}
+		}
+
+		return $issues;
+	}
+
+	/**
+	 * Whether the stored value of a field people author could not be read.
+	 * Saving that field would replace the stored value, which might still be repaired by hand.
+	 *
+	 * @since    20.0.0
+	 * @param    string $field Field, like ingredients or equipment.
+	 * @return   bool
+	 */
+	public function has_unrecoverable_meta( $field ) {
+		if ( ! array_key_exists( $field, self::USER_ARRAY_FIELDS ) ) {
+			return false;
+		}
+
+		$this->meta_array( 'wprm_' . $field, $field );
+		return isset( $this->meta_issues[ $field ] );
+	}
+
+	/**
+	 * Keys of get_data() that hold fields whose stored value could not be read.
+	 * Leave these out of snapshots and exports, so restoring or importing them cannot clear the field.
+	 *
+	 * @since    20.0.0
+	 * @return   array
+	 */
+	public function unreadable_data_keys() {
+		$keys = array();
+
+		foreach ( array_keys( $this->meta_issues() ) as $field ) {
+			$keys = array_merge( $keys, self::USER_ARRAY_FIELDS[ $field ] );
+		}
+
+		return $keys;
+	}
+
+	/**
+	 * Remove the fields whose stored value could not be read from recipe data.
+	 *
+	 * @since    20.0.0
+	 * @param    array $data Recipe data, from get_data().
+	 * @return   array
+	 */
+	public function without_unreadable_data( $data ) {
+		foreach ( $this->unreadable_data_keys() as $key ) {
+			unset( $data[ $key ] );
+		}
+
+		return $data;
 	}
 
 	/**
@@ -565,7 +904,7 @@ class WPRM_Recipe {
 	 * @since	5.0.0
 	 */
 	public function submission_author() {
-		return self::unserialize( $this->meta( 'wprm_submission_user', array() ) );
+		return $this->meta_array( 'wprm_submission_user', 'submission_user' );
 	}
 
 	/**
@@ -603,6 +942,16 @@ class WPRM_Recipe {
 	 */
 	public function custom_fields() {
 		return apply_filters( 'wprm_recipe_custom_fields', array(), $this );
+	}
+
+	/**
+	 * Site checks set aside for this recipe ("Not for this recipe" in the editor's Checks).
+	 *
+	 * @since	20.0.0
+	 * @return	array Check ids, see WPRM_Modal_Checks.
+	 */
+	public function checks_set_aside() {
+		return WPRM_Modal_Checks::sanitize_ids( $this->meta_array( 'wprm_checks_set_aside', 'checks_set_aside' ) );
 	}
 
 	/**
@@ -671,7 +1020,7 @@ class WPRM_Recipe {
 	 * @since    8.0.0
 	 */
 	public function seo() {
-		$seo = self::unserialize( $this->meta( 'wprm_seo', array() ) );
+		$seo = $this->meta_array( 'wprm_seo', 'seo' );
 
 		// Not calculated yet.
 		if ( empty( $seo ) ) {
@@ -1013,7 +1362,8 @@ class WPRM_Recipe {
 			}
 
 			$output .= '][/video]';
-		} elseif ( $this->video_embed() ) {
+		} elseif ( ! WPRM_Template_Shortcodes::is_print_template() && $this->video_embed() ) {
+			// Print pages can bypass consent scripts. Skip embeds before resolving players or previews.
 			$embed_code = $this->video_embed();
 
 			// Check if it's a regular URL.
@@ -1116,11 +1466,14 @@ class WPRM_Recipe {
 	 * @since    5.11.0
 	 */
 	public function videos_metadata() {
-		$metadata = self::unserialize( $this->meta( 'wprm_video_metadata', array() ) );
+		$metadata = $this->meta_array( 'wprm_video_metadata', 'video_metadata' );
 
 		// Backwards compatibility.
 		if ( ! is_array( $metadata ) || ! isset( $metadata['main'] ) || ! isset( $metadata['instructions'] ) ) {
 			$metadata = false;
+		} else {
+			// Characters the database cannot store are saved as entities.
+			$metadata = WPRM_MetadataVideo::decode_metadata( $metadata );
 		}
 
 		// Check if refresh of metadata is needed.
@@ -1145,7 +1498,8 @@ class WPRM_Recipe {
 	 * @since    1.0.0
 	 */
 	public function name() {
-		return apply_filters( 'wprm_recipe_field', $this->post->post_title, 'name', $this );
+		// WordPress saves emoji as entities when the posts table can't store them.
+		return apply_filters( 'wprm_recipe_field', WPRM_Meta_Storage::decode( $this->post->post_title ), 'name', $this );
 	}
 
 	/**
@@ -1154,13 +1508,16 @@ class WPRM_Recipe {
 	 * @since    1.0.0
 	 */
 	public function nutrition() {
-		$deprecated_nutrition = $this->meta( 'wprm_nutrition', false );
+		if ( ! $this->meta ) {
+			$this->meta = get_post_custom( $this->id() );
+		}
 
-		// Migration required after version 5.3.0.
-		if ( false !== $deprecated_nutrition ) {
+		// Migration required after version 5.3.0. Unreadable values are kept for a manual repair.
+		if ( isset( $this->meta['wprm_nutrition'] ) && ! $this->has_unrecoverable_meta( 'nutrition' ) ) {
 			// Migrate deprecated nutrition meta.
-			$deprecated_nutrition = self::unserialize( $deprecated_nutrition );
-			$meta = array();
+			$deprecated_nutrition = $this->meta_array( 'wprm_nutrition', 'nutrition' );
+			$meta = $this->meta;
+			$migrated_meta = array();
 
 			$migrate_values = array(
 				'vitamin_a' => 5000,
@@ -1171,6 +1528,11 @@ class WPRM_Recipe {
 
 			foreach ( $deprecated_nutrition as $nutrient => $value ) {
 				if ( false !== $value ) {
+					$modern_key = 'wprm_nutrition_' . $nutrient;
+					// Never let a legacy row overwrite a modern nutrition value already stored on the recipe.
+					if ( isset( $this->meta[ $modern_key ][0] ) && '' !== $this->meta[ $modern_key ][0] && false !== $this->meta[ $modern_key ][0] ) {
+						continue;
+					}
 
 					if ( array_key_exists( $nutrient, $migrate_values ) ) {
 						$percentage = $value;
@@ -1183,14 +1545,20 @@ class WPRM_Recipe {
 						$value = is_numeric( $percentage ) ? round( $migrate_values[ $nutrient ] * ( floatval( $percentage ) / 100 ), 1 ) : '';
 					}
 
-					// Save in post meta and emulate.
-					update_post_meta( $this->id(), 'wprm_nutrition_' . $nutrient, $value );
-					$meta[ 'wprm_nutrition_' . $nutrient ] = array( $value );
+					$migrated_meta[ $modern_key ] = wp_slash( $value );
+					$meta[ $modern_key ] = array( $value );
 				}
 			}
 
-			// Delete old postmeta.
-			delete_post_meta( $this->id(), 'wprm_nutrition' );
+			// Verify every migrated key stored (including already-matching values) before deleting the source row.
+			$failed = $migrated_meta ? WPRM_Meta_Storage::update_many( $this->id(), $migrated_meta ) : array();
+			if ( ! $failed ) {
+				delete_post_meta( $this->id(), 'wprm_nutrition' );
+				unset( $this->meta['wprm_nutrition'] );
+				foreach ( $migrated_meta as $meta_key => $meta_value ) {
+					$this->meta[ $meta_key ] = array( wp_unslash( $meta_value ) );
+				}
+			}
 		} else {
 			$meta = $this->meta;
 		}
@@ -1206,7 +1574,7 @@ class WPRM_Recipe {
 			$value = $meta_value[0];
 
 			if ( '' !== $value && false !== $value ) {
-				$nutrition[ $nutrient ] = 'serving_unit' === $nutrient ? $value : floatval( $value );
+				$nutrition[ $nutrient ] = 'serving_unit' === $nutrient ? WPRM_Meta_Storage::decode( $value ) : floatval( $value );
 			}
 		}
 
@@ -1229,7 +1597,7 @@ class WPRM_Recipe {
 	 * @since    1.1.0
 	 */
 	public function rating() {
-		$rating = self::unserialize( $this->meta( 'wprm_rating', array() ) );
+		$rating = $this->meta_array( 'wprm_rating', 'rating' );
 
 		// Recalculate if rating has not been set yet.
 		if ( empty( $rating ) ) {
@@ -1267,6 +1635,26 @@ class WPRM_Recipe {
 	}
 
 	/**
+	 * Get the optional plural form of the recipe servings unit.
+	 *
+	 * @since	20.0.0
+	 */
+	public function servings_unit_plural() {
+		return $this->meta( 'wprm_servings_unit_plural', '' );
+	}
+
+	/**
+	 * Get the servings unit form to display for a number of servings.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $servings Number of servings. Defaults to the recipe servings.
+	 */
+	public function servings_unit_for_servings( $servings = false ) {
+		$servings = false === $servings ? $this->servings() : $servings;
+		return WPRM_Recipe_Parser::get_servings_unit_form( $servings, $this->servings_unit(), $this->servings_unit_plural() );
+	}
+
+	/**
 	 * Get the optional nutritional portion count for the complete base recipe.
 	 * Stored outside the nutrient meta namespace so it is never a nutrition fact.
 	 *
@@ -1291,7 +1679,7 @@ class WPRM_Recipe {
 	 * @since	8.0.0
 	 */
 	public function servings_advanced() {
-		$servings_advanced = self::unserialize( $this->meta( 'wprm_servings_advanced', array() ) );
+		$servings_advanced = $this->meta_array( 'wprm_servings_advanced', 'servings_advanced' );
 
 		$defaults = array(
 			'shape' => 'round',
@@ -1355,12 +1743,14 @@ class WPRM_Recipe {
 	}
 
 	/**
-	 * Get the recipe custom time.
+	 * Get the recipe custom time: the time of the first custom time.
+	 *
+	 * Returns the stored meta as before 20.0.0 when it is there, see custom_times().
 	 *
 	 * @since    2.2.0
 	 */
 	public function custom_time() {
-		return $this->meta( 'wprm_custom_time', 0 );
+		return $this->first_custom_time_field( 'wprm_custom_time', 'time', 0 );
 	}
 
 	/**
@@ -1369,7 +1759,7 @@ class WPRM_Recipe {
 	 * @since	 5.0.0
 	 */
 	public function custom_time_zero() {
-		return $this->meta( 'wprm_custom_time_zero', false );
+		return $this->first_custom_time_field( 'wprm_custom_time_zero', 'zero', false );
 	}
 
 	/**
@@ -1378,7 +1768,77 @@ class WPRM_Recipe {
 	 * @since    2.2.0
 	 */
 	public function custom_time_label() {
-		return $this->meta( 'wprm_custom_time_label', '' );
+		return $this->first_custom_time_field( 'wprm_custom_time_label', 'label', '' );
+	}
+
+	/**
+	 * Get a field of the first custom time. Every save also stores it in a meta of its own,
+	 * which is returned when it holds that value: with the same value and type as before there
+	 * could be several custom times. Without that meta, or when clearing it removed the first
+	 * custom time (see custom_times()), it comes from the list.
+	 *
+	 * @since	20.0.0
+	 * @param	string $meta_key Meta key of the field.
+	 * @param	string $key      Key of the field in a custom time entry.
+	 * @param	mixed  $default  Value without a first custom time.
+	 * @return	mixed
+	 */
+	private function first_custom_time_field( $meta_key, $key, $default ) {
+		$times = $this->custom_times();
+		$first = $times ? $times[0][ $key ] : $default;
+
+		$missing = new stdClass();
+		$value = $this->meta( $meta_key, $missing );
+
+		if ( $missing !== $value ) {
+			if ( 'time' === $key ) {
+				$same = is_scalar( $value ) && max( 0, intval( $value ) ) === $first;
+			} elseif ( 'zero' === $key ) {
+				$same = (bool) $value === $first;
+			} else {
+				$same = is_scalar( $value ) && (string) $value === $first;
+			}
+
+			if ( $same ) {
+				return $value;
+			}
+		}
+
+		return $first;
+	}
+
+	/**
+	 * Get all custom times of the recipe, in order.
+	 *
+	 * Recipes saved before 20.0.0 only have the single custom time fields, which become
+	 * the first entry. Those fields always hold the first entry, as every save copies it
+	 * there, so they win when they differ from the list: an older plugin version or code
+	 * writing the meta directly changed them since. A single field without its meta changes
+	 * nothing, so code that stores only the list keeps every entry.
+	 *
+	 * @since	20.0.0
+	 * @return	array List of custom times with a label, time in minutes and zero (show 0 minutes).
+	 */
+	public function custom_times() {
+		if ( ! isset( $this->parsed_fields['custom_times'] ) ) {
+			$stored = $this->meta( 'wprm_custom_times', false );
+			$stored = false === $stored ? array() : self::unserialize( $stored );
+
+			$missing = new stdClass();
+			$fields = array();
+			foreach ( array( 'custom_time', 'custom_time_zero', 'custom_time_label' ) as $field ) {
+				$value = $this->meta( 'wprm_' . $field, $missing );
+
+				if ( $missing !== $value ) {
+					$fields[ $field ] = $value;
+				}
+			}
+
+			$times = WPRM_Recipe_Sanitizer::sanitize_custom_times( $stored );
+			$this->parsed_fields['custom_times'] = $fields ? WPRM_Recipe_Sanitizer::merge_first_custom_time( $times, $fields ) : $times;
+		}
+
+		return $this->parsed_fields['custom_times'];
 	}
 
 	/**
@@ -1427,7 +1887,7 @@ class WPRM_Recipe {
 	 * @since	5.2.0
 	 */
 	public function equipment() {
-		$equipment_array = self::unserialize( $this->meta( 'wprm_equipment', array() ) );
+		$equipment_array = $this->meta_array( 'wprm_equipment', 'equipment' );
 		$terms = $this->tags( 'equipment' );
 
 		// Existing equipment may not have a stored UID. Keep persisted IDs stable when
@@ -1466,8 +1926,7 @@ class WPRM_Recipe {
 	 */
 	public function ingredients() {
 		if ( ! isset( $this->parsed_fields['ingredients'] ) ) {
-			$ingredients = self::unserialize( $this->meta( 'wprm_ingredients', array() ) );
-			$this->parsed_fields['ingredients'] = is_array( $ingredients ) ? $ingredients : array();
+			$this->parsed_fields['ingredients'] = $this->meta_array( 'wprm_ingredients', 'ingredients' );
 		}
 
 		return apply_filters( 'wprm_recipe_field', $this->parsed_fields['ingredients'], 'ingredients', $this );
@@ -1588,8 +2047,7 @@ class WPRM_Recipe {
 	 */
 	public function instructions() {
 		if ( ! isset( $this->parsed_fields['instructions'] ) ) {
-			$instructions = self::unserialize( $this->meta( 'wprm_instructions', array() ) );
-			$this->parsed_fields['instructions'] = is_array( $instructions ) ? $instructions : array();
+			$this->parsed_fields['instructions'] = $this->meta_array( 'wprm_instructions', 'instructions' );
 		}
 
 		return apply_filters( 'wprm_recipe_field', $this->parsed_fields['instructions'], 'instructions', $this );
@@ -1656,6 +2114,7 @@ class WPRM_Recipe {
 						$instruction['tip_style'] = isset( $instruction['tip_style'] ) ? $instruction['tip_style'] : '';
 						$instruction['tip_accent'] = isset( $instruction['tip_accent'] ) ? $instruction['tip_accent'] : '';
 						$instruction['tip_text_color'] = isset( $instruction['tip_text_color'] ) ? $instruction['tip_text_color'] : '';
+						$instruction['tip_label'] = isset( $instruction['tip_label'] ) ? $instruction['tip_label'] : '';
 						unset( $instruction['image'] );
 						unset( $instruction['video'] );
 						unset( $instruction['ingredients'] );
@@ -1744,6 +2203,28 @@ class WPRM_Recipe {
 	}
 
 	/**
+	 * Describe the parent post for the recipe editor: its ID, title, status and URL.
+	 * Does not check who is asking, get_data( 'api' ) only uses it for a post the current user may read.
+	 *
+	 * @since    20.0.0
+	 * @return   array|null Null when the recipe is not in a post.
+	 */
+	public function parent_post_details() {
+		$parent = $this->parent_post();
+
+		if ( ! $parent ) {
+			return null;
+		}
+
+		return array(
+			'id' => (int) $parent->ID,
+			'title' => get_the_title( $parent ),
+			'status' => $parent->post_status,
+			'url' => get_permalink( $parent->ID ),
+		);
+	}
+
+	/**
 	 * Get the parent post ID.
 	 *
 	 * @since    1.0.0
@@ -1762,13 +2243,21 @@ class WPRM_Recipe {
 	}
 
 	/**
-	 * Get the parent post name.
+	 * Get the parent post name. Empty when the parent is not public and the current user
+	 * may not read it, see WPRM_Recipe_Manager::current_user_can_see_parent_post().
 	 *
 	 * @since    10.2.0
+	 * @return   string
 	 */
 	public function parent_post_name() {
 		$parent_post_id = $this->parent_post_id();
-		return $parent_post_id ? get_the_title( $parent_post_id ) : '';
+
+		// The title of a post that is not public is only for who may read it.
+		if ( ! $parent_post_id || ! WPRM_Recipe_Manager::current_user_can_see_parent_post( $parent_post_id ) ) {
+			return '';
+		}
+
+		return get_the_title( $parent_post_id );
 	}
 
 	/**
@@ -1805,9 +2294,11 @@ class WPRM_Recipe {
 	}
 
 	/**
-	 * Get the parent post URL.
+	 * Get the parent post URL. WordPress itself gives the plain URL ("?p=", "?page_id="), without
+	 * the slug, for a post that is not public to who may not read it.
 	 *
 	 * @since    1.16.0
+	 * @return   string|false False when the parent post no longer exists.
 	 */
 	public function parent_url() {
 		$parent_post_id = $this->parent_post_id();

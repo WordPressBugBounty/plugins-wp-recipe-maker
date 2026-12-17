@@ -1,0 +1,397 @@
+// The "⋯" menu of ingredient, equipment and instruction rows (plan section 14).
+
+.wprm-recipe-editor-row-menu {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.wprm-recipe-editor-row-menu-button {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: var(--wprm-modal-radius, 4px);
+    background: transparent;
+    color: var(--wprm-modal-color-muted, #646970);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        border-color: var(--wprm-modal-color-border, #dcdcde);
+        background: var(--wprm-modal-color-subtle, #f6f7f7);
+        color: var(--wprm-modal-color-text, #1e1e1e);
+    }
+}
+
+.wprm-recipe-editor-popover.wprm-recipe-editor-row-menu-popover {
+    z-index: 40;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 238px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    .wprm-recipe-editor-row-menu-item {
+        display: block;
+        width: 100%;
+        padding: 6px var(--wprm-modal-space-2, 8px);
+        border: 0;
+        border-radius: var(--wprm-modal-radius, 4px);
+        background: transparent;
+        color: var(--wprm-modal-color-text, #1e1e1e);
+        text-align: left;
+        cursor: pointer;
+
+        &:hover:not([disabled]),
+        &:focus-visible {
+            background: var(--wprm-modal-color-subtle, #f6f7f7);
+        }
+
+        &[disabled] {
+            color: var(--wprm-modal-color-muted, #646970);
+            opacity: 0.6;
+            cursor: default;
+        }
+    }
+
+    .wprm-recipe-editor-row-menu-group {
+        margin: var(--wprm-modal-space-1, 4px) 0;
+        padding: var(--wprm-modal-space-1, 4px) 0;
+        border-top: 1px solid var(--wprm-modal-color-border-light, #f0f0f1);
+        border-bottom: 1px solid var(--wprm-modal-color-border-light, #f0f0f1);
+    }
+
+    .wprm-recipe-editor-row-menu-heading {
+        padding: 2px var(--wprm-modal-space-2, 8px);
+        color: var(--wprm-modal-color-muted, #646970);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+}
+
+.wprm-recipe-editor-phone .wprm-recipe-editor-row-menu-popover .wprm-recipe-editor-row-menu-item {
+    min-height: 44px;
+}
+
+@media (pointer: coarse) {
+    .wprm-recipe-editor-row-menu-popover .wprm-recipe-editor-row-menu-item {
+        min-height: 44px;
+    }
+}
+
+// Marks on a row of the plain view (plan section 20, item 22): what the row has in the
+// section's other views. A row shows a mark only for what it has; a press opens that view
+// at the row.
+.wprm-recipe-editor-row-marks {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    vertical-align: middle;
+}
+
+.wprm-recipe-editor-row-mark-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--wprm-modal-radius, 4px);
+    background: var(--wprm-modal-color-accent-light, color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 10%, #fff));
+    color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--wprm-modal-color-border, #c3c4c7);
+    }
+}
+
+// The room of a mark this row doesn't have, so the marks it has stay in their own columns.
+.wprm-recipe-editor-row-mark-placeholder {
+    flex: none;
+    width: 26px;
+    height: 26px;
+}
+
+// A row's marks and menu stay on one line next to its fields.
+.wprm-recipe-editor {
+    .wprm-admin-modal-field-ingredient-after-container,
+    .wprm-admin-modal-field-equipment-after-container {
+        flex: none;
+    }
+
+    .wprm-admin-modal-field-ingredient-after-container-icons,
+    .wprm-admin-modal-field-equipment-after-container-icons {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 2px;
+    }
+}
+
+// A phone's row has no room for them; the views are a tap away in the section's header and
+// the row's "⋯" menu. The mark of a split stays: it is the only sign of one. Without columns
+// beside the fields, a phone needs no placeholders either.
+.wprm-recipe-editor-phone .wprm-recipe-editor-row-mark-button:not([data-mark="split"]),
+.wprm-recipe-editor-phone .wprm-recipe-editor-row-mark-placeholder {
+    display: none;
+}
+
+// The name of a group above its rows, in a view of a list (Links, Conversion).
+.wprm-recipe-editor-view-group {
+    margin: var(--wprm-modal-space-2, 8px) 0 6px;
+    color: var(--wprm-modal-color-muted, #646970);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+}
+
+// The row a mark led to, in the view it opened: lit for a moment.
+.wprm-recipe-editor-row-target {
+    animation: wprm-recipe-editor-row-target 1.6s ease-out;
+}
+
+@keyframes wprm-recipe-editor-row-target {
+    0%,
+    40% {
+        background-color: #fcf9e8;
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wprm-recipe-editor-row-target {
+        animation: none;
+        outline: 2px solid #dba617;
+    }
+}
+
+// An empty ingredient or equipment list shows only its entry line, which then looks like
+// the field it is instead of a row waiting under other rows.
+.wprm-admin-modal .wprm-recipe-editor-list-empty {
+    display: none;
+
+    ~ .wprm-recipe-editor-quick-entry {
+        margin-left: 0;
+        margin-right: 0;
+
+        .wprm-recipe-editor-quick-entry-input {
+            border-style: solid;
+            background-color: var(--wprm-modal-color-surface, #fff);
+        }
+    }
+
+    ~ .wprm-recipe-editor-list-links {
+        margin-left: 0;
+    }
+}
+
+// Columns of ingredient and equipment rows, sized from the section instead of the window: the
+// classic modal's media queries (fields/ingredients.scss, fields/equipment.scss) assumed a list as
+// wide as the screen and squeezed the notes beside the sidebar. The name takes a share of the
+// section's width, so it is the same in the header and in every row, and the notes the rest.
+// The px term stands for the columns around it: handle, amount, unit and the row's icons. A name
+// rarely needs more than 280px, so on a wide section the notes get the rest. The unit fits
+// "tablespoons" on one line.
+.wprm-recipe-editor:not(.wprm-recipe-editor-phone) {
+    #wprm-admin-modal-fields-group-ingredients,
+    #wprm-admin-modal-fields-group-equipment {
+        container-type: inline-size;
+    }
+
+    // The icons beside the fields have one width in the whole list, so every row's notes end
+    // in the same place, also on a row without marks, and the entry line ends there too, as the
+    // next row. 38px is the "⋯" button (28px) with the icons' 5px margins; each slot (a mark,
+    // the one of a split included) is 26px with a 2px gap. The list sets how many slots it needs:
+    // one for each kind of mark a row in it has.
+    .wprm-admin-modal-field-ingredient-edit-container,
+    .wprm-admin-modal-field-equipment-edit-container {
+        --wprm-recipe-editor-row-icons: calc(38px + var(--wprm-recipe-editor-row-icon-slots, 0) * 28px);
+    }
+
+    .wprm-admin-modal-field-ingredient-edit-container .wprm-admin-modal-field-ingredient-after-container,
+    .wprm-admin-modal-field-equipment-edit-container .wprm-admin-modal-field-equipment-after-container {
+        display: flex;
+        justify-content: flex-end;
+        min-width: var(--wprm-recipe-editor-row-icons);
+    }
+
+    .wprm-admin-modal-field-ingredient-edit-container,
+    .wprm-admin-modal-field-equipment-edit-container {
+        > .wprm-recipe-editor-quick-entry {
+            margin-right: var(--wprm-recipe-editor-row-icons);
+        }
+
+        // An empty list is only its entry line, as wide as the section.
+        > .wprm-recipe-editor-list-empty ~ .wprm-recipe-editor-quick-entry {
+            margin-right: 0;
+        }
+    }
+
+    .wprm-admin-modal-field-ingredient-header-container .wprm-admin-modal-field-ingredient-header,
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container > * {
+        min-width: 0;
+        margin-right: 5px;
+    }
+
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container {
+        flex-wrap: nowrap;
+    }
+
+    .wprm-admin-modal-field-ingredient-header-container .wprm-admin-modal-field-ingredient-header:nth-of-type(1),
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container .wprm-admin-modal-field-ingredient-amount {
+        flex: 0 0 75px;
+    }
+
+    .wprm-admin-modal-field-ingredient-header-container .wprm-admin-modal-field-ingredient-header:nth-of-type(2),
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container .wprm-admin-modal-field-ingredient-unit {
+        flex: 0 0 115px;
+    }
+
+    .wprm-admin-modal-field-ingredient-header-container .wprm-admin-modal-field-ingredient-header:nth-of-type(3),
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container .wprm-admin-modal-field-ingredient-name-container {
+        flex: 0 0 clamp(160px, 55cqi - 185px, 280px);
+    }
+
+    // A row's connector button sits in the name's column, before the input (FieldIngredient.js).
+    // When a row in the list shows one, the "Name" heading moves over the input: past the empty
+    // connector's 26px and its 5px margin. A longer connector still widens its own row.
+    .wprm-admin-modal-field-ingredient-header-container:has(~ .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-connector-container) .wprm-admin-modal-field-ingredient-header:nth-of-type(3) {
+        box-sizing: border-box;
+        padding-left: 31px;
+    }
+
+    .wprm-admin-modal-field-ingredient-header-container .wprm-admin-modal-field-ingredient-header:nth-of-type(4),
+    .wprm-admin-modal-field-ingredient .wprm-admin-modal-field-ingredient-text-container .wprm-admin-modal-field-ingredient-notes {
+        display: block;
+        flex: 1 1 0;
+        margin-right: 0;
+    }
+
+    .wprm-admin-modal-field-equipment-header-container .wprm-admin-modal-field-equipment-header,
+    .wprm-admin-modal-field-equipment .wprm-admin-modal-field-equipment-text-container > div {
+        display: block;
+        min-width: 0;
+        margin-right: 5px;
+    }
+
+    .wprm-admin-modal-field-equipment .wprm-admin-modal-field-equipment-text-container {
+        flex-wrap: nowrap;
+    }
+
+    .wprm-admin-modal-field-equipment-header-container .wprm-admin-modal-field-equipment-header:nth-of-type(1),
+    .wprm-admin-modal-field-equipment .wprm-admin-modal-field-equipment-text-container > div:nth-of-type(1) {
+        flex: 0 0 75px;
+    }
+
+    .wprm-admin-modal-field-equipment-header-container .wprm-admin-modal-field-equipment-header:nth-of-type(2),
+    .wprm-admin-modal-field-equipment .wprm-admin-modal-field-equipment-text-container > div:nth-of-type(2) {
+        flex: 0 0 clamp(160px, 55cqi - 95px, 280px);
+    }
+
+    .wprm-admin-modal-field-equipment-header-container .wprm-admin-modal-field-equipment-header:nth-of-type(3),
+    .wprm-admin-modal-field-equipment .wprm-admin-modal-field-equipment-text-container > div:nth-of-type(3) {
+        flex: 1 1 0;
+        margin-right: 0;
+    }
+}
+
+// The six-dot drag grip of every row: grey like a resting row, darker while the row is hovered or
+// has focus, and darkest on the grip itself, the way the "⋯" menu at the other end of the row does.
+.wprm-admin-modal-field-ingredient-handle,
+.wprm-admin-modal-field-equipment-handle,
+.wprm-admin-modal-field-instruction-handle,
+.wprm-admin-modal-field-item-handle {
+    --wprm-modal-grip-color: #8c8f94;
+
+    svg circle {
+        fill: var(--wprm-modal-grip-color);
+        transition: fill 0.15s ease;
+    }
+}
+
+.wprm-admin-modal-field-ingredient:is(:hover, :focus-within) .wprm-admin-modal-field-ingredient-handle,
+.wprm-admin-modal-field-ingredient-group:is(:hover, :focus-within) .wprm-admin-modal-field-ingredient-handle,
+.wprm-admin-modal-field-equipment:is(:hover, :focus-within) .wprm-admin-modal-field-equipment-handle,
+.wprm-admin-modal-field-equipment-group:is(:hover, :focus-within) .wprm-admin-modal-field-equipment-handle,
+.wprm-admin-modal-field-instruction:is(:hover, :focus-within) .wprm-admin-modal-field-instruction-handle,
+.wprm-admin-modal-field-instruction-group:is(:hover, :focus-within) .wprm-admin-modal-field-instruction-handle,
+.wprm-admin-modal-field-item:is(:hover, :focus-within) .wprm-admin-modal-field-item-handle {
+    --wprm-modal-grip-color: var(--wprm-modal-color-muted, #646970);
+}
+
+.wprm-admin-modal-field-ingredient-handle:hover,
+.wprm-admin-modal-field-equipment-handle:hover,
+.wprm-admin-modal-field-instruction-handle:hover,
+.wprm-admin-modal-field-item-handle:hover {
+    --wprm-modal-grip-color: var(--wprm-modal-color-text, #1e1e1e);
+}
+
+// Group headers of the ingredient and instruction lists in the recipe editor, and the tips
+// between steps. Their grip shows on the row pointed at or worked in, and while it is dragged:
+// the handle keeps its place and size, so it is grabbed where it was. Touch screens always show
+// it (and the phone's 44px handle, layouts.scss).
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+    // Shown, it keeps the icon's own opacity (shared/icon.scss), like the other rows' grips.
+    .wprm-recipe-editor {
+        .wprm-admin-modal-field-ingredient-group .wprm-admin-modal-field-ingredient-handle .wprm-admin-icon,
+        .wprm-admin-modal-field-instruction-group .wprm-admin-modal-field-instruction-handle .wprm-admin-icon,
+        .wprm-admin-modal-field-instruction-tip .wprm-admin-modal-field-instruction-handle .wprm-admin-icon {
+            transition: opacity 0.1s ease;
+        }
+
+        .wprm-admin-modal-field-ingredient-group:not(:hover, :focus-within, [data-wprm-dragging]) .wprm-admin-modal-field-ingredient-handle .wprm-admin-icon,
+        .wprm-admin-modal-field-instruction-group:not(:hover, :focus-within, [data-wprm-dragging]) .wprm-admin-modal-field-instruction-handle .wprm-admin-icon,
+        .wprm-admin-modal-field-instruction-tip:not(:hover, :focus-within, [data-wprm-dragging]) .wprm-admin-modal-field-instruction-handle .wprm-admin-icon {
+            opacity: 0;
+        }
+    }
+}
+
+.wprm-recipe-editor {
+    // A later group starts a little apart from the rows before it; the first stays flush.
+    // Instruction groups do this inside their line (fields/instructions.scss).
+    .wprm-admin-modal-field-ingredient-group:not(:first-child) {
+        margin-top: 16px;
+    }
+
+    // The ingredients' column headers come first in their list.
+    .wprm-admin-modal-field-ingredient-header-container + .wprm-admin-modal-field-ingredient-group {
+        margin-top: 0;
+    }
+}
+
+// Ingredient group names and roundup text read as plain text until the row is
+// pointed at or edited. Empty fields keep their border, like instruction steps.
+.wprm-recipe-editor .wprm-admin-modal-field-ingredient-group .wprm-admin-modal-field-richtext.wprm-admin-modal-field-ingredient-group-name,
+.wprm-admin-modal-list .wprm-list-text .wprm-admin-modal-field-richtext.wprm-admin-modal-field-item-text {
+    border-color: transparent;
+    transition: border-color 0.1s ease;
+
+    &:has([data-slate-placeholder]) {
+        border-color: hsl(0, 0%, 80%);
+    }
+
+    &:focus-within {
+        border-color: var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+        box-shadow: 0 0 0 1px var(--wprm-modal-color-accent, var(--wprm-admin-accent, #2271b1));
+    }
+}
+
+@media (hover: hover) {
+    .wprm-recipe-editor .wprm-admin-modal-field-ingredient-group:hover .wprm-admin-modal-field-richtext.wprm-admin-modal-field-ingredient-group-name:not(:focus-within),
+    .wprm-admin-modal-list .wprm-admin-modal-field-item:hover .wprm-admin-modal-field-richtext.wprm-admin-modal-field-item-text:not(:focus-within) {
+        border-color: hsl(0, 0%, 80%);
+    }
+}

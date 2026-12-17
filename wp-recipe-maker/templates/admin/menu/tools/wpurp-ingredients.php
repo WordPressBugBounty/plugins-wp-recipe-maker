@@ -9,28 +9,16 @@
  * @subpackage WP_Recipe_Maker/templates/admin/menu/tools
  */
 
-switch ( $field ) {
-	case 'link':
-		$label = __( 'Ingredient Links', 'wp-recipe-maker' );
-		break;
-	case 'group':
-		$label = __( 'Shopping List Group', 'wp-recipe-maker' );
-		break;
-	case 'nutrition':
-		$label = __( 'Nutrition Facts', 'wp-recipe-maker' );
-		break;
-}
-?>
-
-<div class="wrap wprm-tools">
-	<h2><?php esc_html_e( 'Importing WP Ultimate Recipe Ingredients', 'wp-recipe-maker' ); ?> - <?php echo esc_html( $label ); ?></h2>
-	<?php
-	// translators: %d: number of ingredients left to search through.
-	printf( esc_html( _n( 'Searching %d ingredient', 'Searching %d ingredients', count( $ingredients ), 'wp-recipe-maker' ) ), count( $ingredients ) );
-	?>.
-	<?php
-	$progress_bar_type = 'tools';
-	include WPRM_DIR . 'templates/admin/progress-bar.php';
-	?>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wprm_manage' ) ); ?>" id="wprm-tools-finished"><?php esc_html_e( 'Finished succesfully. Click here to continue.', 'wp-recipe-maker' ); ?></a>
-</div>
+$labels = array(
+	'link' => __( 'Import ingredient links', 'wp-recipe-maker' ),
+	'group' => __( 'Import shopping list groups', 'wp-recipe-maker' ),
+	'plural' => __( 'Import ingredient plurals', 'wp-recipe-maker' ),
+	'nutrition' => __( 'Import nutrition facts', 'wp-recipe-maker' ),
+);
+$tool_title = $labels[ $field ];
+$tool_description = __( 'Copy this field from WP Ultimate Recipe. This can create ingredients and overwrite existing values.', 'wp-recipe-maker' );
+$total = count( $ingredients );
+// translators: %d: number of items in this run.
+$scope = sprintf( _n( '%d ingredient', '%d ingredients', $total, 'wp-recipe-maker' ), $total );
+$start_label = __( 'Import from WP Ultimate Recipe', 'wp-recipe-maker' );
+include __DIR__ . '/task.php';

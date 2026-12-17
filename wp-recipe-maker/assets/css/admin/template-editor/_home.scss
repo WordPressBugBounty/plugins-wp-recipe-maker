@@ -1,0 +1,1386 @@
+@use 'tokens' as *;
+
+// First screen, Templates, Where templates are used, preview window, import.
+
+.wprm-te-page {
+	padding: 16px 20px 40px 0;
+	max-width: 1600px;
+
+	a {
+		color: $te-accent-ink;
+	}
+
+	> .wprm-te-notice {
+		margin-bottom: 12px;
+	}
+}
+
+.wprm-te-push {
+	flex: 1;
+}
+
+.wprm-te-page-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin-bottom: 16px;
+	min-height: 36px;
+
+	h1 {
+		margin: 0;
+		padding: 0;
+		font-size: 23px;
+		font-weight: 400;
+		line-height: 1.3;
+
+		// Focus moves here when a screen opens; it is a starting point, not a control.
+		&:focus {
+			outline: none;
+		}
+	}
+}
+
+.wprm-te-page-back {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 4px;
+}
+
+.wprm-te-page-subtitle {
+	color: #50575e;
+	font-size: 13px;
+}
+
+.wprm-te-page-actions {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+.wprm-te-badge-live,
+.wprm-te-badge-draft {
+	font-size: 11px;
+	font-weight: 500;
+	border: 1px solid $te-live;
+	color: $te-live;
+	background: #eef8f0;
+	border-radius: 9px;
+	padding: 0 7px;
+	line-height: 16px;
+	white-space: nowrap;
+	flex: none;
+}
+
+.wprm-te-badge-draft {
+	border-color: #bd8600;
+	color: $te-draft;
+	background: #fcf6e5;
+}
+
+.wprm-te-button-danger.button {
+	color: $te-danger;
+	border-color: $te-danger;
+
+	&:hover,
+	&:focus {
+		color: #8a2424;
+		border-color: #8a2424;
+	}
+}
+
+// The More menu.
+.wprm-te-menu-wrap {
+	position: relative;
+}
+
+.wprm-te-menu {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 4px);
+	// Above the preview bar's popovers (Find a recipe), which close when it opens.
+	z-index: 60;
+	min-width: 260px;
+	margin: 0;
+	padding: 4px 0;
+	background: #fff;
+	border: 1px solid $te-line-strong;
+	border-radius: 4px;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+	list-style: none;
+
+	li {
+		margin: 0;
+	}
+
+	button,
+	a {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		width: 100%;
+		text-align: left;
+		border: 0;
+		background: none;
+		padding: 8px 14px;
+		color: $te-ink;
+		text-decoration: none;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: $te-accent-soft;
+			outline: none;
+		}
+	}
+}
+
+// The first screen.
+.wprm-te-home > .wprm-te-kitchen-invitation {
+	flex-wrap: wrap;
+
+	> span {
+		flex-basis: 300px;
+
+		strong {
+			display: block;
+		}
+	}
+}
+
+.wprm-te-home > .wprm-te-kitchen-invitation > .button-compact {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+
+.wprm-te-home-body {
+	display: grid;
+	grid-template-columns: 290px minmax(0, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+
+.wprm-te-home-places {
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow: hidden;
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		margin: 0;
+		border-bottom: 1px solid $te-line;
+	}
+}
+
+.wprm-te-home-place {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	border: 0;
+	background: #fff;
+	padding: 14px 14px;
+	text-align: left;
+	cursor: pointer;
+	color: $te-ink;
+
+	&:hover {
+		background: #f6f7f7;
+	}
+
+	// The chosen place: a tint, no bar at the side (round 6).
+	&.is-on {
+		background: $te-accent-soft;
+	}
+
+	&:focus-visible {
+		outline: 2px solid $te-accent;
+		outline-offset: -2px;
+	}
+}
+
+.wprm-te-home-place-icon {
+	width: 40px;
+	height: 40px;
+	border-radius: 4px;
+	border: 1px solid $te-line;
+	background: #fff;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: #50575e;
+	flex: none;
+}
+
+.wprm-te-home-place-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1;
+	min-width: 0;
+
+	strong {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	span {
+		color: #50575e;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.wprm-te-home-places-note {
+	margin: 0;
+	padding: 12px 14px;
+	color: #50575e;
+	line-height: 1.5;
+}
+
+.wprm-te-home-preview {
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.wprm-te-home-preview-bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 10px;
+	padding: 10px 14px;
+	border-bottom: 1px solid $te-line;
+
+	strong {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	> span:not(.wprm-te-badge-live):not(.wprm-te-push) {
+		color: #50575e;
+	}
+
+	select.wprm-te-select,
+	.wprm-te-select {
+		max-width: 300px;
+	}
+}
+
+.wprm-te-home-canvas {
+	position: relative;
+	height: calc(100vh - 290px);
+	min-height: 420px;
+	background: #f6f7f7;
+	display: flex;
+	justify-content: center;
+	overflow: hidden;
+
+	.wprm-te-canvas {
+		width: 100%;
+	}
+
+	> .wprm-te-muted {
+		align-self: center;
+	}
+}
+
+.wprm-te-preview-loading {
+	align-self: center;
+	margin: auto;
+	color: $te-muted;
+}
+
+.wprm-te-home-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 10px;
+	padding: 12px 14px;
+	border-top: 1px solid $te-line;
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+.wprm-te-home-actions-note {
+	margin-left: auto;
+	color: #50575e;
+}
+
+.wprm-te-templates-kitchen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 18px 0 0;
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+}
+
+// The release notice of an installed Kitchen template.
+.wprm-te-kitchen-release {
+	margin: 10px 0;
+
+	.wprm-te-release-notes {
+		display: block;
+		color: #50575e;
+		margin-top: 2px;
+		white-space: pre-line;
+	}
+}
+
+.wprm-te-library-details-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 8px;
+
+	h2 {
+		margin: 0 6px 0 0;
+		font-size: 18px;
+		font-weight: 600;
+	}
+}
+
+.wprm-te-library-used {
+	margin: 8px 0 0;
+	color: #3c434a;
+}
+
+// Templates: one grid of cards, filtered, with the chosen one on the right.
+.wprm-te-templates-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px 12px;
+	margin-bottom: 16px;
+
+	.wprm-te-search {
+		margin: 0;
+		background: #fff;
+		min-width: 200px;
+	}
+
+	// Keep the full set of filters inside the viewport that also sizes the publish dialog.
+	.wprm-te-segmented {
+		max-width: 100%;
+		flex-wrap: wrap;
+		gap: 1px;
+		background: $te-line-strong;
+
+		button {
+			flex: auto;
+			justify-content: center;
+			border-left: 0;
+		}
+	}
+}
+
+.wprm-te-choosing {
+	margin-bottom: 14px;
+
+	.button {
+		margin-left: auto;
+		flex: none;
+	}
+}
+
+// The page fills the window: the list and the column beside it are as tall as the room down to
+// the bottom of the window (--wprm-te-fill, measured), and end at the same line.
+.wprm-te-page.wprm-te-templates {
+	padding-bottom: 20px;
+}
+
+.wprm-te-templates-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(400px, 44%);
+	gap: 20px;
+	align-items: stretch;
+	height: var(--wprm-te-fill, calc(100vh - 250px));
+}
+
+.wprm-te-templates-grid-wrap {
+	height: 100%;
+	min-height: 0;
+	overflow: auto;
+	padding: 2px 4px 12px 2px;
+}
+
+.wprm-te-templates-group {
+	& + & {
+		margin-top: 18px;
+	}
+
+	h2 {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		margin: 0 0 10px;
+		font-size: 13px;
+		font-weight: 600;
+		color: $te-ink;
+
+		.wprm-te-muted {
+			font-weight: 400;
+		}
+	}
+}
+
+.wprm-te-templates-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		margin: 0;
+		min-width: 0;
+	}
+}
+
+.wprm-te-templates-kitchen-note {
+	margin: 10px 0 0;
+	color: $te-muted;
+	font-size: 12px;
+}
+
+.wprm-te-tcard {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	padding: 0;
+	border: 1px solid $te-line;
+	border-radius: 6px;
+	background: #fff;
+	overflow: hidden;
+	cursor: pointer;
+	text-align: left;
+	color: $te-ink;
+	font: inherit;
+
+	&:hover {
+		border-color: $te-line-strong;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	}
+
+	&.is-on {
+		border-color: $te-accent;
+		box-shadow: 0 0 0 1px $te-accent;
+	}
+
+	&:focus-visible {
+		outline: 2px solid $te-accent;
+		outline-offset: 2px;
+	}
+}
+
+.wprm-te-tcard-picture {
+	display: block;
+	aspect-ratio: 4 / 3;
+	border-bottom: 1px solid $te-line;
+	background: #f6f7f7;
+	overflow: hidden;
+
+	.wprm-te-thumb {
+		width: 100%;
+		height: 100%;
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top;
+	}
+}
+
+.wprm-te-tcard-text {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 8px 10px 9px;
+	min-width: 0;
+}
+
+.wprm-te-tcard-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.wprm-te-tcard-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+	font-size: 13px;
+
+	.wprm-te-tcard.is-on & {
+		color: $te-accent-ink;
+	}
+}
+
+.wprm-te-tcard-about {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 18px;
+	color: $te-muted;
+	font-size: 12px;
+
+	> span:last-child {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.wprm-te-templates-side {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+	height: 100%;
+	min-height: 0;
+	// In a low window the details and the preview do not both fit: the column scrolls.
+	overflow-y: auto;
+}
+
+.wprm-te-templates-details {
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	padding: 16px;
+
+	.wprm-te-notice {
+		margin: 10px 0 0;
+	}
+
+	> p {
+		margin: 8px 0 0;
+	}
+}
+
+.wprm-te-templates-facts {
+	color: $te-muted;
+	font-size: 12px;
+
+	// The slug, to copy for a shortcode or code.
+	.wprm-te-slug {
+		padding: 1px 4px;
+		font-size: 11px;
+		user-select: all;
+	}
+}
+
+.wprm-te-templates-actions,
+.wprm-te-templates-more {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 14px;
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+// A design without a package to add (WPRM Kitchen's catalog did not answer): its own line.
+.wprm-te-kitchen-unavailable {
+	flex-basis: 100%;
+	margin: 0;
+}
+
+.wprm-te-templates-more {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid $te-line;
+}
+
+.wprm-te-templates-where {
+	margin: 10px 0 0 !important;
+}
+
+.wprm-te-templates-design-picture {
+	margin-top: 14px;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow: hidden;
+	max-height: calc(100vh - 420px);
+	overflow-y: auto;
+
+	img {
+		display: block;
+		width: 100%;
+	}
+}
+
+.wprm-te-templates-preview {
+	flex: 1 0 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 280px;
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow: hidden;
+
+	&.is-hidden {
+		display: none;
+	}
+
+	.wprm-te-home-canvas {
+		flex: 1;
+		height: auto;
+		min-height: 0;
+	}
+}
+
+// Under a Kitchen design's live preview, when it leaves out features of Premium.
+.wprm-te-templates-preview-note {
+	margin: 0;
+	padding: 8px 12px;
+	border-top: 1px solid $te-line;
+	color: $te-muted;
+	font-size: 12px;
+}
+
+// Where templates are used.
+.wprm-te-used-table-wrap {
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow-x: auto;
+}
+
+.wprm-te-used-table {
+	width: 100%;
+	border-collapse: collapse;
+
+	th,
+	td {
+		text-align: left;
+		padding: 8px 12px;
+		border-bottom: 1px solid #f0f0f1;
+		vertical-align: top;
+	}
+
+	thead th {
+		background: #f6f7f7;
+		border-bottom: 1px solid $te-line;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	tbody th {
+		font-weight: 400;
+		min-width: 200px;
+
+		strong {
+			display: block;
+			font-weight: 600;
+		}
+
+		span {
+			color: #50575e;
+			font-size: 12px;
+		}
+	}
+
+	tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	td {
+		min-width: 220px;
+	}
+}
+
+.wprm-te-used-cell {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+
+	.wprm-te-select {
+		max-width: 240px;
+	}
+
+	&.is-changed .wprm-te-select {
+		border-color: #bd8600;
+		box-shadow: 0 0 0 1px #bd8600;
+	}
+}
+
+.wprm-te-used-follows,
+.wprm-te-used-off {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.wprm-te-used-off {
+	color: $te-draft;
+}
+
+.wprm-te-used-posts {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 14px;
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	padding: 12px 14px;
+
+	> span {
+		flex: 1;
+	}
+}
+
+.wprm-te-used-post-list {
+	margin: 8px 0 0;
+	padding: 8px 14px;
+	background: #fff;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	list-style: none;
+
+	li {
+		display: flex;
+		gap: 12px;
+		padding: 4px 0;
+		margin: 0;
+	}
+}
+
+.wprm-te-used-bar {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 14px;
+	padding: 12px 14px;
+	background: #fcf6e5;
+	border: 1px solid #bd8600;
+	border-radius: 4px;
+	font-weight: 500;
+}
+
+// The preview window.
+.wprm-te-preview-window .wprm-te-dialog-body {
+	padding: 0 24px 20px;
+	display: flex;
+}
+
+.wprm-te-preview-window-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 300px;
+	gap: 20px;
+	flex: 1;
+	min-height: 0;
+}
+
+.wprm-te-preview-stage {
+	background: #f0f0f1;
+	border-radius: 4px;
+	padding: 12px 14px;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+}
+
+.wprm-te-preview-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 10px;
+	margin-bottom: 10px;
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+}
+
+.wprm-te-preview-columns {
+	display: flex;
+	gap: 16px;
+	flex: 1;
+	min-height: 0;
+	overflow-x: auto;
+}
+
+.wprm-te-preview-column {
+	flex: 1 1 0;
+	min-width: 280px;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+
+	h3 {
+		margin: 0 0 6px;
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: #50575e;
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+
+		> span:first-child {
+			min-width: 0;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.wprm-te-scale {
+			margin-left: auto;
+			text-transform: none;
+			letter-spacing: 0;
+			font-weight: 400;
+		}
+	}
+}
+
+.wprm-te-preview-column-frame {
+	position: relative;
+	flex: 1;
+	min-height: 360px;
+	background: #fff;
+	display: flex;
+	justify-content: center;
+	overflow: hidden;
+
+	&.is-phone {
+		background: transparent;
+	}
+
+	.wprm-te-canvas {
+		height: 100%;
+	}
+}
+
+.wprm-te-print-frame {
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: #fff;
+}
+
+.wprm-te-preview-side {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 0;
+
+	.button-hero {
+		width: 100%;
+		text-align: center;
+		justify-content: center;
+	}
+}
+
+.wprm-te-preview-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0;
+}
+
+.wprm-te-preview-calm {
+	background: #f6f7f7;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	padding: 12px 14px;
+
+	p {
+		margin: 4px 0 0;
+		color: #50575e;
+	}
+}
+
+.wprm-te-preview-steps {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+// Import.
+.wprm-te-import-look {
+	display: grid;
+	grid-template-columns: 260px minmax(0, 1fr);
+	gap: 18px;
+
+	dl {
+		margin: 12px 0;
+
+		dt {
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 0 0 8px;
+		}
+	}
+}
+
+.wprm-te-import-preview {
+	position: relative;
+	height: 480px;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	overflow: hidden;
+	display: flex;
+}
+
+.wprm-te-code-text {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.wprm-te-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+// Narrow screens: stack the list above the preview.
+@media (max-width: 1100px) {
+	.wprm-te-home-body,
+	.wprm-te-templates-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wprm-te-templates-body {
+		height: auto;
+	}
+
+	.wprm-te-templates-grid-wrap {
+		height: auto;
+		max-height: 420px;
+	}
+
+	.wprm-te-templates-side {
+		height: auto;
+		overflow: visible;
+	}
+
+	.wprm-te-templates-preview .wprm-te-home-canvas {
+		flex: none;
+		height: calc(100vh - 410px);
+		min-height: 260px;
+	}
+
+	// The first screen's places become one row above the preview, so the preview and its two
+	// actions fit on the first screen (Neon 2.5). The page header has the same links as the note.
+	.wprm-te-home-body {
+		gap: 12px;
+	}
+
+	.wprm-te-home-places {
+		ul {
+			display: flex;
+			overflow-x: auto;
+		}
+
+		li {
+			flex: 0 0 auto;
+			border-bottom: 0;
+			border-right: 1px solid $te-line;
+		}
+
+		.wprm-te-home-place {
+			padding: 8px 14px 8px 10px;
+			gap: 8px;
+			height: 100%;
+
+			&.is-on {
+				box-shadow: inset 0 -3px 0 $te-accent;
+			}
+		}
+	}
+
+	.wprm-te-home-places-note {
+		display: none;
+	}
+
+	.wprm-te-home-canvas {
+		height: calc(100vh - 410px);
+		min-height: 260px;
+	}
+
+	.wprm-te-preview-window-body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wprm-te-import-look {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 782px) {
+	.wprm-te-page {
+		padding-right: 10px;
+	}
+
+	.wprm-te-page-actions {
+		margin-left: 0;
+	}
+}
+
+// A read-only preview: one page per kind of place, the newest under the one shown until it has
+// its first picture.
+.wprm-te-preview-box {
+	position: relative;
+	flex: 1;
+	align-self: stretch;
+	width: 100%;
+	min-width: 0;
+	min-height: 0;
+}
+
+// "Your draft" that is not there any more, or could not be loaded: said over the preview,
+// which is hidden under it.
+.wprm-te-preview-problem {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	right: 12px;
+	z-index: 3;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	background: $te-notice-warning-bg;
+	border-left: 4px solid $te-notice-warning;
+	padding: 8px 12px;
+}
+
+.wprm-te-preview-box.has-problem .wprm-te-preview-layer {
+	visibility: hidden;
+}
+
+.wprm-te-preview-layer {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	justify-content: center;
+	overflow: hidden;
+
+	&.is-old {
+		z-index: 2;
+	}
+
+	// The newest page failed: its message (and Try again) over the picture shown. Its own frame
+	// is still hidden, so the old picture stays visible under the message.
+	&.is-failed {
+		z-index: 3;
+		pointer-events: none;
+
+		.wprm-te-canvas:not(.is-shown) {
+			background: transparent;
+		}
+
+		.wprm-te-canvas-failure {
+			pointer-events: auto;
+		}
+	}
+
+	> .wprm-te-canvas {
+		height: 100%;
+	}
+}
+
+.wprm-te-preview-column-card {
+	position: absolute;
+	inset: 0;
+	display: flex;
+
+	&.is-hidden {
+		visibility: hidden;
+	}
+}
+
+// A page that changes address: the new one loads under the one shown.
+.wprm-te-swap-frame {
+	position: relative;
+	background: #fff;
+
+	.wprm-te-app & {
+		display: block;
+	}
+}
+
+.wprm-te-swap-frame-item {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: #fff;
+
+	&.is-loading {
+		visibility: hidden;
+	}
+}
+
+.wprm-te-swap-frame-failure {
+	z-index: 2;
+}
+
+.wprm-te-swap-frame-loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+// Shortcode Generator.
+.wprm-te-error-text {
+	color: $te-danger;
+}
+
+.wprm-te-generator-layout {
+	display: grid;
+	grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+
+.wprm-te-generator-side,
+.wprm-te-generator-main {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+
+.wprm-te-generator-layout section {
+	padding: 16px;
+	border: 1px solid $te-line;
+	border-radius: 4px;
+	background: #fff;
+
+	h2 {
+		margin: 0 0 10px;
+		font-size: 14px;
+	}
+
+	h3 {
+		margin: 14px 0 4px;
+		font-size: 12px;
+		color: $te-muted;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	> label {
+		display: block;
+		margin: 10px 0 4px;
+	}
+
+	select,
+	textarea {
+		width: 100%;
+		max-width: 100%;
+	}
+
+	p {
+		margin: 6px 0 0;
+	}
+}
+
+.wprm-te-generator-paste {
+	display: flex;
+	gap: 6px;
+
+	input {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.wprm-te-generator-code textarea {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 13px;
+}
+
+.wprm-te-generator-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+}
+
+.wprm-te-generator-preview {
+	padding: 0 !important;
+	overflow: hidden;
+
+	.wprm-te-generator-preview-bar {
+		padding: 8px 12px;
+		border-bottom: 1px solid $te-line;
+	}
+
+	.wprm-te-canvas {
+		min-height: 320px;
+	}
+}
+
+.wprm-te-generator-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 48px 24px;
+	border: 1px dashed $te-line-strong;
+	border-radius: 4px;
+	color: $te-muted;
+	text-align: center;
+}
+
+@media (max-width: 900px) {
+	.wprm-te-generator-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+// A publication notice takes focus when it appears (the next Tab is Undo).
+.wprm-te-notice[tabindex="-1"] {
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		outline: 2px solid $te-accent;
+		outline-offset: 2px;
+	}
+}
+
+// Small pictures of templates (Thumbnail.js): the template drawn 700 px wide and shrunk.
+.wprm-te-thumb {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	background: linear-gradient(90deg, #f0f0f1 0%, #f6f7f7 50%, #f0f0f1 100%);
+	background-size: 200% 100%;
+	animation: wprm-te-thumb-wait 1.4s ease-in-out infinite;
+
+	&.is-ready,
+	&.is-failed {
+		animation: none;
+		background: #fff;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes wprm-te-thumb-wait {
+	0% { background-position: 100% 0; }
+	100% { background-position: -100% 0; }
+}
+
+.wprm-te-thumb-frame {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border: 0;
+	transform-origin: top left;
+	pointer-events: none;
+	background: #fff;
+}
+
+// A design's picture from Kitchen, until (or instead of) its live drawing.
+.wprm-te-thumb-fallback {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+
+.wprm-te-thumb-note {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: $te-muted;
+	font-size: 12px;
+}
+
+// Small pictures in place of icons: the first screen's places.
+.wprm-te-home-place-icon.wprm-te-thumb {
+	width: 52px;
+	height: 40px;
+	display: block;
+}
+
+.wprm-te-home-place-icon {
+	.wprm-te-thumb-note {
+		font-size: 0;
+	}
+}
+
+// A button that stays pressed (Compare with …) looks like the segmented buttons that are on. As
+// strong as the secondary button rule in app.scss, which it overrides.
+.wprm-te-app,
+.wprm-te-dialog {
+	.button.wprm-te-toggle-button.is-on:not(.button-primary):not(.button-link) {
+		background: $te-accent-soft;
+		border-color: $te-accent;
+		color: $te-accent-ink;
+		font-weight: 600;
+	}
+}

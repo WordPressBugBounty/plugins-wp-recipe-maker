@@ -42,3 +42,84 @@
         padding: var( --wprm-nutrition-pills-vertical-padding ) var( --wprm-nutrition-pills-horizontal-padding );
     }
 }
+
+// Grouped style with column first flow: fields fill the first column from top to bottom, then the second.
+// Both columns share the grid rows, so stripes and row borders line up even when labels wrap.
+.wprm-nutrition-label-container-grouped.wprm-nutrition-label-container-grouped-columns {
+    --wprm-nutrition-columns-rows: 1;
+    --wprm-nutrition-row-background: transparent;
+    --wprm-nutrition-row-alternate-background: transparent;
+    --wprm-nutrition-row-padding-x: 10px;
+    --wprm-nutrition-row-padding-y: 5px;
+    --wprm-nutrition-row-border: 1px solid #eeeeee;
+    --wprm-nutrition-column-divider: 1px solid #eeeeee;
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--wprm-nutrition-columns-rows), auto);
+    grid-auto-flow: column;
+    gap: 0;
+
+    .wprm-nutrition-label-text-nutrition-container {
+        --wprm-nutrition-row-color: var(--wprm-nutrition-row-background);
+
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: break-word;
+        padding: var(--wprm-nutrition-row-padding-y) var(--wprm-nutrition-row-padding-x);
+        background-color: var(--wprm-nutrition-row-color);
+    }
+
+    .wprm-nutrition-columns-row-alternate {
+        --wprm-nutrition-row-color: var(--wprm-nutrition-row-alternate-background);
+    }
+
+    // Long single word labels break inside the cell instead of pushing the value out of it.
+    .wprm-nutrition-label-text-nutrition-label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .wprm-nutrition-label-text-nutrition-value-unit-container {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    &.wprm-nutrition-columns-row-borders .wprm-nutrition-label-text-nutrition-container:not(.wprm-nutrition-columns-row-last) {
+        border-bottom: var(--wprm-nutrition-row-border);
+    }
+
+    &.wprm-nutrition-columns-divider .wprm-nutrition-columns-column-2 {
+        border-inline-start: var(--wprm-nutrition-column-divider);
+    }
+}
+
+// Single column below the selected recipe width, reading the fields in their original order.
+@each $width in 400, 500, 600, 700, 800, 900 {
+    .wprm-recipe.wprm-max-#{$width} .wprm-nutrition-label-container-grouped-columns.wprm-nutrition-columns-stack-#{$width} {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-auto-flow: row;
+
+        .wprm-nutrition-label-text-nutrition-container-empty {
+            display: none;
+        }
+
+        .wprm-nutrition-label-text-nutrition-container {
+            --wprm-nutrition-row-color: var(--wprm-nutrition-row-background);
+            border-inline-start: 0;
+        }
+
+        .wprm-nutrition-label-text-nutrition-container.wprm-nutrition-stacked-row-alternate {
+            --wprm-nutrition-row-color: var(--wprm-nutrition-row-alternate-background);
+        }
+
+        &.wprm-nutrition-columns-row-borders .wprm-nutrition-label-text-nutrition-container {
+            border-bottom: var(--wprm-nutrition-row-border);
+        }
+
+        &.wprm-nutrition-columns-row-borders .wprm-nutrition-label-text-nutrition-container.wprm-nutrition-stacked-row-last {
+            border-bottom: 0;
+        }
+    }
+}

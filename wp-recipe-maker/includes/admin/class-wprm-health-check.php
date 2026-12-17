@@ -29,6 +29,14 @@ class WPRM_Health_Check {
 	private static $health_check_version = '8.0.0';
 
 	/**
+	 * How long the parts of a run are kept. Every part has to last until the end of the run, which
+	 * can take more than an hour on a large site; a new run or a finished one removes them.
+	 *
+	 * @since	20.0.0
+	 */
+	const RUN_LIFETIME = DAY_IN_SECONDS;
+
+	/**
 	 * Get the Health Check data to display on the dashboard page.
 	 *
 	 * @since	8.0.0
@@ -72,6 +80,27 @@ class WPRM_Health_Check {
 			$health_check['urgency'] = 'asap';
 		}
 
+		// The check ran for somebody who reads every post. Its posts are only named for who may read them, and only linked for who may edit them.
+		if ( isset( $health_check['items']['multiple_parents'] ) && is_array( $health_check['items']['multiple_parents'] ) ) {
+			foreach ( $health_check['items']['multiple_parents'] as $recipe_id => $recipe ) {
+				if ( ! isset( $recipe['posts'] ) || ! is_array( $recipe['posts'] ) ) {
+					continue;
+				}
+
+				foreach ( $recipe['posts'] as $index => $post ) {
+					$post_id = isset( $post['id'] ) ? intval( $post['id'] ) : 0;
+					$can_read_post = WPRM_Recipe_Manager::current_user_can_read_post( $post_id );
+
+					if ( ! $can_read_post ) {
+						$health_check['items']['multiple_parents'][ $recipe_id ]['posts'][ $index ]['name'] = '';
+					}
+					if ( ! $can_read_post || ! current_user_can( 'edit_post', $post_id ) ) {
+						$health_check['items']['multiple_parents'][ $recipe_id ]['posts'][ $index ]['edit_url'] = '';
+					}
+				}
+			}
+		}
+
 		// General stuff.
 		$health_check['tool'] = admin_url( 'admin.php?page=wprm_health_check' );
 
@@ -83,6 +112,8 @@ class WPRM_Health_Check {
 	 *
 	 * @since	8.0.0
 	 * @param	mixed $results Health check results to save
+	 *
+	 * @return	true|WP_Error
 	 */
 	public static function save_results( $results ) {
 		$health_check = array(
@@ -92,16 +123,46 @@ class WPRM_Health_Check {
 		);
 
 		update_option( 'wprm_health_check', $health_check, false );
+
+		// Read back: update_option() also answers false for an unchanged value.
+		wp_cache_delete( 'wprm_health_check', 'options' );
+		if ( get_option( 'wprm_health_check' ) !== $health_check ) {
+			return new WP_Error( 'wprm_health_check_not_saved', __( 'The health check results could not be saved. Please run it again.', 'wp-recipe-maker' ) );
+		}
+
+		return true;
 	}
+
+	/**
+	 * Data of the posts checked in this request, saved together at the end of it.
+	 *
+	 * @since	20.0.0
+	 * @var		array
+	 */
+	private static $pending = array();
+
+	/**
+	 * Whether a part of this request could not be kept.
+	 *
+	 * @since	20.0.0
+	 * @var		bool
+	 */
+	private static $flush_failed = false;
 
 	/**
 	 * Starting a new health check.
 	 *
+	 * The data of the checked posts is kept in one small part per request instead of one
+	 * transient holding every post: that one was rewritten after each post and on a large
+	 * site grew too big to save, without anybody noticing.
+	 *
 	 * @since	8.0.0
 	 */
 	public static function start() {
-		delete_transient( 'wprm_health_check_data' );
-		set_transient( 'wprm_health_check_data', array(), HOUR_IN_SECONDS );
+		self::$pending = array();
+		self::$flush_failed = false;
+		self::delete_run();
+		set_transient( 'wprm_health_check_data', array( 'parts' => 0 ), self::RUN_LIFETIME );
 	}
 
 	/**
@@ -112,22 +173,135 @@ class WPRM_Health_Check {
 	 * @param	mixed	$post_data	Data to save for this post.
 	 */
 	public static function save( $id, $post_data ) {
-		$data = get_transient( 'wprm_health_check_data' );
-
-		if ( false !== $data ) {
-			$data[ $id ] = $post_data;
-			set_transient( 'wprm_health_check_data', $data, HOUR_IN_SECONDS );
+		if ( ! self::$pending ) {
+			add_action( 'shutdown', array( __CLASS__, 'flush' ) );
 		}
+
+		self::$pending[ $id ] = $post_data;
+	}
+
+	/**
+	 * Save the data of the posts checked in this request as one part.
+	 *
+	 * @since	20.0.0
+	 *
+	 * @return	bool Whether it was kept and counted.
+	 */
+	public static function flush() {
+		if ( ! self::$pending ) {
+			return true;
+		}
+
+		$pending = self::$pending;
+		self::$pending = array();
+		$run = get_transient( 'wprm_health_check_data' );
+
+		if ( ! is_array( $run ) || ! isset( $run['parts'] ) ) {
+			// No health check running.
+			self::$flush_failed = true;
+			return false;
+		}
+
+		$name = 'wprm_health_check_data_' . intval( $run['parts'] );
+		set_transient( $name, $pending, self::RUN_LIFETIME );
+
+		if ( ! wp_using_ext_object_cache() ) {
+			wp_cache_delete( '_transient_' . $name, 'options' );
+		}
+
+		if ( get_transient( $name ) !== $pending ) {
+			// Not counted: Try again sends the same posts, which are written at the same place.
+			self::$flush_failed = true;
+			return false;
+		}
+
+		$run['parts']++;
+		set_transient( 'wprm_health_check_data', $run, self::RUN_LIFETIME );
+
+		// A part that isn't counted would be overwritten by the next request.
+		if ( ! wp_using_ext_object_cache() ) {
+			wp_cache_delete( '_transient_wprm_health_check_data', 'options' );
+		}
+
+		$kept = get_transient( 'wprm_health_check_data' ) === $run;
+
+		if ( ! $kept ) {
+			self::$flush_failed = true;
+		}
+
+		return $kept;
+	}
+
+	/**
+	 * Whether a health check run is going on, so a failed request can be tried again.
+	 *
+	 * @since	20.0.0
+	 *
+	 * @return	bool
+	 */
+	public static function is_running() {
+		$run = get_transient( 'wprm_health_check_data' );
+		return is_array( $run ) && isset( $run['parts'] );
+	}
+
+	/**
+	 * Remove the data of the last health check run.
+	 *
+	 * @since	20.0.0
+	 */
+	private static function delete_run() {
+		$run = get_transient( 'wprm_health_check_data' );
+
+		if ( is_array( $run ) && isset( $run['parts'] ) ) {
+			for ( $part = 0; $part <= intval( $run['parts'] ); $part++ ) {
+				delete_transient( 'wprm_health_check_data_' . $part );
+			}
+		}
+
+		delete_transient( 'wprm_health_check_data' );
 	}
 
 	/**
 	 * Finished a health check.
 	 *
+	 * Results are only saved when the data of every checked post was kept.
+	 *
 	 * @since	8.0.0
+	 *
+	 * @return	true|WP_Error
 	 */
 	public static function stop() {
-		$data = get_transient( 'wprm_health_check_data' );
-		delete_transient( 'wprm_health_check_data' );
+		// A part of this request that wasn't kept or counted would be missing from the results.
+		if ( ! self::flush() || self::$flush_failed ) {
+			if ( self::is_running() ) {
+				// The run is still there: trying that request again can complete it.
+				return new WP_Error( 'wprm_health_check_part_failed', __( 'The health check could not keep the results of some posts.', 'wp-recipe-maker' ) );
+			}
+		}
+
+		$run = get_transient( 'wprm_health_check_data' );
+		$data = false;
+
+		if ( is_array( $run ) && isset( $run['parts'] ) ) {
+			$data = array();
+
+			for ( $part = 0; $part < intval( $run['parts'] ); $part++ ) {
+				$part_data = get_transient( 'wprm_health_check_data_' . $part );
+
+				if ( ! is_array( $part_data ) ) {
+					$data = false;
+					break;
+				}
+
+				$data = $part_data + $data;
+			}
+		}
+
+		if ( false === $data ) {
+			// Data of earlier requests is gone (or the run expired): only a new run can complete it.
+			self::delete_run();
+			return new WP_Error( 'wprm_health_check_incomplete', __( 'The health check could not keep the results of all posts. Please run it again.', 'wp-recipe-maker' ), array( 'restart' => true ) );
+		}
 
 		if ( false !== $data ) {
 			$results = array();
@@ -239,8 +413,17 @@ class WPRM_Health_Check {
 				$results['compatibility'] = $compatibility;
 			}
 
-			self::save_results( $results );
+			$saved = self::save_results( $results );
+
+			// Keep the checked data when the results couldn't be saved; it expires with its transients.
+			if ( ! is_wp_error( $saved ) ) {
+				self::delete_run();
+			}
+
+			return $saved;
 		}
+
+		return true;
 	}
 
 	/**

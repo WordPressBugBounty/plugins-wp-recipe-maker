@@ -70,6 +70,11 @@ class WPRM_Api_Manage_Taxonomies {
 				'methods' => 'POST',
 				'permission_callback' => array( __CLASS__, 'api_required_permissions' ),
 			) );
+			register_rest_route( 'wp-recipe-maker/v1', '/manage/taxonomy/name-taken', array(
+				'callback' => array( __CLASS__, 'api_manage_taxonomies_name_taken' ),
+				'methods' => 'POST',
+				'permission_callback' => array( __CLASS__, 'api_required_permissions' ),
+			) );
 			register_rest_route( 'wp-recipe-maker/v1', '/manage/taxonomy/shopping-groups', array(
 				'callback' => array( __CLASS__, 'api_manage_taxonomies_shopping_groups' ),
 				'methods' => 'POST',
@@ -108,6 +113,11 @@ class WPRM_Api_Manage_Taxonomies {
 	public static function api_manage_taxonomies( $request ) {
 		// Parameters.
 		$params = $request->get_params();
+
+		// The counts next to the table's views.
+		if ( WPRM_Manage_Counts::wanted( $params ) ) {
+			return WPRM_Manage_Counts::respond( $params, array( __CLASS__, __FUNCTION__ ) );
+		}
 
 		$type = isset( $params['type'] ) ? sanitize_key( $params['type'] ) : '';
 		$taxonomy = 'wprm_' . $type;
@@ -163,48 +173,39 @@ class WPRM_Api_Manage_Taxonomies {
 				$args['wprm_orderby_total_count'] = true;
 				break;
 			case 'plural':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprm_' . $type . '_plural';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprm_' . $type . '_plural', false );
 				break;
 			case 'group':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_ingredient_group';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_ingredient_group', false );
 				break;
 			case 'eafl':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprmp_' . $link_type . '_eafl';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_' . $link_type . '_eafl', true );
 				break;
 			case 'link':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_' . $link_type . '_link';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_' . $link_type . '_link', false );
 				break;
 			case 'link_nofollow':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_' . $link_type . '_link_nofollow';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_' . $link_type . '_link_nofollow', false );
 				break;
 			case 'amazon_asin':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_amazon_asin';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_amazon_asin', false );
 				break;
+			// The Amazon product column: by the product's name.
+			case 'amazon_product':
 			case 'amazon_name':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_amazon_name';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_amazon_name', false );
 				break;
 			case 'amazon_updated':
-				$args['orderby'] = 'meta_value_num';
-				$args['meta_key'] = 'wprmp_amazon_updated';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_amazon_updated', true );
 				break;
 			case 'amazon_status':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wprmp_amazon_status';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wprmp_amazon_status', false );
 				break;
 			case 'wpupg_custom_link':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wpupg_custom_link';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wpupg_custom_link', false );
 				break;
 			case 'wpupg_custom_image':
-				$args['orderby'] = 'meta_value';
-				$args['meta_key'] = 'wpupg_custom_image';
+				$args = WPRM_Manage_Sort::by_meta( $args, 'wpupg_custom_image', false );
 				break;
 			case 'tooltip':
 				$args['orderby'] = 'description';
@@ -226,10 +227,25 @@ class WPRM_Api_Manage_Taxonomies {
 						// Special characters are stored encoded in the database because of the rich text editor.
 						$value = htmlspecialchars( $value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
 
-						$args['search'] = $value;
+						if ( isset( $args['search'] ) && '' !== $args['search'] && '' !== $value ) {
+							// A second text to find, like the search box next to a filter on the
+							// slug: both have to match (see api_manage_taxonomies_query()).
+							$args['wprm_search_also'][] = $value;
+						} else {
+							$args['search'] = $value;
+						}
+						break;
+					case 'count':
+					case 'total_count':
+						// Used by a recipe or not, whatever the status of the recipe (not the trash).
+						if ( 'unused' === $value || 'used' === $value ) {
+							$args['wprm_filter_used'] = $value;
+						}
 						break;
 					case 'plural':
-						if ( '' !== $value ) {
+						if ( 'is:empty' === $value ) {
+							$args['wprm_filter_empty_meta'][] = 'wprm_' . $type . '_plural';
+						} elseif ( '' !== $value ) {
 							$args['meta_query'][] = array(
 								'key' => 'wprm_' . $type . '_plural',
 								'compare' => 'LIKE',
@@ -256,12 +272,44 @@ class WPRM_Api_Manage_Taxonomies {
 						}
 						break;
 					case 'link':
-						if ( '' !== $value ) {
+						if ( 'is:empty' === $value ) {
+							$args['wprm_filter_empty_meta'][] = 'wprmp_' . $link_type . '_link';
+						} elseif ( '' !== $value ) {
 							$args['meta_query'][] = array(
 								'key' => 'wprmp_' . $link_type . '_link',
 								'compare' => 'LIKE',
 								'value' => $value,
 							);
+						}
+						break;
+					// Equipment, "Link in Recipes": what decides the link recipes use (see
+					// recipe_link_source_sql()). Not an address: a cloaked or replaced Easy Affiliate
+					// Links link only gets one when it is output. The Link column filters the stored one.
+					case 'effective_link':
+						if ( 'equipment' === $type && in_array( $value, array( 'eafl', 'own', 'none' ), true ) ) {
+							$args['wprm_recipe_link_source'] = $value;
+						}
+						break;
+					// Equipment: its Amazon product by a text in the product's name, or by its exact ASIN.
+					case 'amazon_lookup':
+						$value = is_scalar( $value ) ? trim( (string) $value ) : '';
+						if ( '' !== $value ) {
+							$lookup = array(
+								'relation' => 'OR',
+								array(
+									'key' => 'wprmp_amazon_name',
+									'compare' => 'LIKE',
+									'value' => $value,
+								),
+							);
+							if ( preg_match( '/^[a-z0-9]{10}$/i', $value ) ) {
+								$lookup[] = array(
+									'key' => 'wprmp_amazon_asin',
+									'compare' => 'IN',
+									'value' => array_unique( array( $value, strtoupper( $value ) ) ),
+								);
+							}
+							$args['meta_query'][] = $lookup;
 						}
 						break;
 					case 'link_nofollow':
@@ -280,13 +328,22 @@ class WPRM_Api_Manage_Taxonomies {
 							);
 						}
 						break;
+					// A product requires a non-empty ASIN.
+					case 'amazon_product':
+						if ( 'yes' === $value ) {
+							$args['meta_query'][] = self::amazon_product_query( true );
+						} elseif ( 'no' === $value ) {
+							$args['meta_query'][] = self::amazon_product_query( false );
+						} else {
+							$args = self::amazon_status_filter( $args, $value );
+						}
+						break;
+					// Existing views use the presence of the ASIN meta key, including a stored empty string.
 					case 'amazon_asin':
 						if ( 'all' !== $value ) {
-							$compare = 'yes' === $value ? 'EXISTS' : 'NOT EXISTS';
-
 							$args['meta_query'][] = array(
 								'key' => 'wprmp_amazon_asin',
-								'compare' => $compare,
+								'compare' => 'yes' === $value ? 'EXISTS' : 'NOT EXISTS',
 							);
 						}
 						break;
@@ -299,6 +356,8 @@ class WPRM_Api_Manage_Taxonomies {
 							);
 						}
 						break;
+					// The older Amazon Product Status column, exactly as it filtered (also in saved views
+					// and the link of the notification emails).
 					case 'amazon_status':
 						if ( 'all' !== $value ) {
 							if ( 'empty' === $value ) {
@@ -568,6 +627,8 @@ class WPRM_Api_Manage_Taxonomies {
 						$row->amazon_image_height = get_term_meta( $row->term_id, 'wprmp_amazon_image_height', true );
 						$row->amazon_updated = get_term_meta( $row->term_id, 'wprmp_amazon_updated', true );
 						$row->amazon_status = get_term_meta( $row->term_id, 'wprmp_amazon_status', true );
+						// The link recipes use ("Link in Recipes"), as they output it.
+						$row->recipe_link = self::equipment_recipe_link( $row->term_id );
 						// Get non-affiliate product URL for linking.
 						if ( $row->amazon_asin && class_exists( 'WPRMP_Amazon' ) ) {
 							$row->amazon_product_url = WPRMP_Amazon::get_product_url( $row->amazon_asin );
@@ -689,6 +750,57 @@ class WPRM_Api_Manage_Taxonomies {
 			}
 		}
 		
+		// More texts to find in the name or slug, next to the one WordPress searches for.
+		if ( isset( $args['wprm_search_also'] ) && is_array( $args['wprm_search_also'] ) ) {
+			foreach ( $args['wprm_search_also'] as $text ) {
+				$like = '%' . $wpdb->esc_like( $text ) . '%';
+				$pieces['where'] .= $wpdb->prepare( ' AND ( t.name LIKE %s OR t.slug LIKE %s )', $like, $like );
+			}
+		}
+
+		// Equipment by what decides the link recipes use (see recipe_link_source_sql()).
+		if ( isset( $args['wprm_recipe_link_source'] ) ) {
+			$sql = self::recipe_link_source_sql();
+			switch ( $args['wprm_recipe_link_source'] ) {
+				case 'eafl':
+					$pieces['where'] .= " AND {$sql['eafl']}";
+					break;
+				case 'own':
+					$pieces['where'] .= " AND NOT {$sql['eafl']} AND {$sql['own']}";
+					break;
+				case 'none':
+					$pieces['where'] .= " AND NOT {$sql['eafl']} AND NOT {$sql['own']}";
+					break;
+			}
+		}
+
+		// Terms no recipe uses, or the ones a recipe does use. A recipe in the trash doesn't count.
+		$used = isset( $args['wprm_filter_used'] ) ? $args['wprm_filter_used'] : false;
+		if ( 'unused' === $used || 'used' === $used ) {
+			$pieces['where'] .= ' AND ' . ( 'unused' === $used ? 'NOT ' : '' ) . "EXISTS (
+				SELECT 1 FROM {$wpdb->term_relationships} used_tr
+				INNER JOIN {$wpdb->posts} used_p ON used_p.ID = used_tr.object_id
+				WHERE used_tr.term_taxonomy_id = tt.term_taxonomy_id
+				AND used_p.post_status != 'trash'
+			)";
+		}
+
+		// Terms with nothing filled in for a field, like no link or no plural. Not a meta query:
+		// its "not there or empty" joins every meta of a term, which counts a term several times.
+		if ( isset( $args['wprm_filter_empty_meta'] ) && is_array( $args['wprm_filter_empty_meta'] ) ) {
+			foreach ( $args['wprm_filter_empty_meta'] as $meta_key ) {
+				$pieces['where'] .= $wpdb->prepare(
+					" AND NOT EXISTS (
+						SELECT 1 FROM {$wpdb->termmeta} empty_tm
+						WHERE empty_tm.term_id = t.term_id
+						AND empty_tm.meta_key = %s
+						AND empty_tm.meta_value != ''
+					)",
+					$meta_key
+				);
+			}
+		}
+
 		$id_search = isset( $args['wprm_search_id'] ) ? $args['wprm_search_id'] : false;
 		if ( $id_search ) {
 			$pieces['where'] .= ' AND t.term_id LIKE \'%' . esc_sql( $wpdb->esc_like( $id_search ) ) . '%\'';
@@ -707,6 +819,223 @@ class WPRM_Api_Manage_Taxonomies {
 		}
 
 		return $pieces;
+	}
+
+	/**
+	 * SQL conditions on an equipment (t.term_id) for what decides the link recipes use, as
+	 * WPRMP_SC_Equipment::link() decides it: 'eafl' while Easy Affiliate Links is active and the
+	 * stored ID is one of its links (in any status: EAFL_Link_Manager::get_link() finds trashed
+	 * ones too, and its shortcode then outputs the name without a link); 'own' for a link of its
+	 * own (an Amazon product's or one set by hand). Each a correlated EXISTS on the term's meta,
+	 * without looking at every link of the site.
+	 *
+	 * @since	20.0.0
+	 * @return	array { eafl, own }
+	 */
+	private static function recipe_link_source_sql() {
+		global $wpdb;
+
+		$eafl = '( 1 = 0 )';
+		if ( class_exists( 'EAFL_Link_Manager' ) && defined( 'EAFL_POST_TYPE' ) ) {
+			$eafl = $wpdb->prepare(
+				"EXISTS ( SELECT 1 FROM {$wpdb->termmeta} wprm_eafl INNER JOIN {$wpdb->posts} wprm_eafl_post ON wprm_eafl_post.ID = CAST( wprm_eafl.meta_value AS UNSIGNED ) AND wprm_eafl_post.post_type = %s WHERE wprm_eafl.term_id = t.term_id AND wprm_eafl.meta_key = %s AND wprm_eafl.meta_value <> '' )",
+				EAFL_POST_TYPE,
+				'wprmp_equipment_eafl'
+			);
+		}
+
+		$own = $wpdb->prepare(
+			"EXISTS ( SELECT 1 FROM {$wpdb->termmeta} wprm_own WHERE wprm_own.term_id = t.term_id AND wprm_own.meta_key = %s AND TRIM( wprm_own.meta_value ) <> '' )",
+			'wprmp_equipment_link'
+		);
+
+		return array( 'eafl' => $eafl, 'own' => $own );
+	}
+
+	/**
+	 * The link recipes use for an equipment, as their equipment list outputs it
+	 * (WPRMP_SC_Equipment::link()): with Easy Affiliate Links active and one of its links stored,
+	 * that plugin's own [eafl] shortcode output, so its cloaking (the shortlink), replacement,
+	 * inactive and trashed links and links without a destination are what visitors get;
+	 * otherwise the equipment's own link (an Amazon product's or one set by hand).
+	 *
+	 * @since	20.0.0
+	 * @param	int $term_id Equipment term ID.
+	 * @return	array {
+	 *     @type string $source      'eafl', 'own' or 'none': what decides it.
+	 *     @type string $state       'link' (one address), 'html' (Easy Affiliate Links HTML in place
+	 *                               of the name, no one address) or 'text' (the name without a link).
+	 *     @type string $href        The address in the recipe (the shortlink of a cloaked link), or ''.
+	 *     @type string $destination Where it leads (the link's URL), or ''.
+	 *     @type bool   $cloaked     Whether $href is Easy Affiliate Links' shortlink.
+	 *     @type int    $eafl_id     The stored Easy Affiliate Links link, 0 without.
+	 *     @type string $eafl_name   Its name.
+	 *     @type int    $used_id     The link output, another one when replaced.
+	 *     @type string $used_name   Its name.
+	 *     @type bool   $replaced    Whether a replacement link is output.
+	 *     @type string $reason      Why there is no link: 'trashed', 'inactive', 'no_destination'.
+	 *     @type bool   $disabled    Whether equipment links are turned off in the settings.
+	 * }
+	 */
+	public static function equipment_recipe_link( $term_id ) {
+		$term_id = intval( $term_id );
+		$result = array(
+			'source' => 'none',
+			'state' => 'text',
+			'href' => '',
+			'destination' => '',
+			'cloaked' => false,
+			'eafl_id' => 0,
+			'eafl_name' => '',
+			'used_id' => 0,
+			'used_name' => '',
+			'replaced' => false,
+			'reason' => '',
+			'disabled' => class_exists( 'WPRM_Settings' ) && false === WPRM_Settings::get( 'equipment_links_enabled' ),
+		);
+
+		$eafl_id = intval( get_term_meta( $term_id, 'wprmp_equipment_eafl', true ) );
+		$eafl_link = $eafl_id && class_exists( 'EAFL_Link_Manager' ) ? EAFL_Link_Manager::get_link( $eafl_id ) : false;
+
+		if ( $eafl_link ) {
+			$result['source'] = 'eafl';
+			$result['eafl_id'] = $eafl_id;
+			$result['eafl_name'] = method_exists( $eafl_link, 'name' ) ? (string) $eafl_link->name() : '';
+
+			// The link the shortcode outputs (Easy Affiliate Links Premium's replacement), to explain.
+			$used = apply_filters( 'eafl_shortcode_link', $eafl_link, $eafl_id );
+			$used_ok = is_object( $used ) && method_exists( $used, 'id' );
+			if ( $used_ok ) {
+				$result['used_id'] = intval( $used->id() );
+				$result['used_name'] = method_exists( $used, 'name' ) ? (string) $used->name() : '';
+				$result['replaced'] = $result['used_id'] !== $eafl_id;
+			}
+
+			// What the recipe outputs, around a marker in place of the equipment's name.
+			$marker = 'wprm-recipe-link-marker';
+			$output = shortcode_exists( 'eafl' ) ? trim( do_shortcode( '[eafl id="' . $eafl_id . '"]' . $marker . '[/eafl]' ) ) : '';
+
+			if ( preg_match( '/<a\s([^>]*)>\s*' . preg_quote( $marker, '/' ) . '\s*<\/a>/i', $output, $anchor ) ) {
+				$result['state'] = 'link';
+				if ( preg_match( '/\shref\s*=\s*("|\')(.*?)\1/i', ' ' . $anchor[1], $href ) ) {
+					$result['href'] = html_entity_decode( $href[2], ENT_QUOTES, 'UTF-8' );
+				}
+				$result['cloaked'] = (bool) preg_match( '/\bclass\s*=\s*("|\')[^"\']*\beafl-link-cloaked\b/i', $anchor[1] );
+				if ( preg_match( '/\sdata-eafl-id\s*=\s*("|\')(\d+)\1/i', ' ' . $anchor[1], $id ) ) {
+					$rendered = EAFL_Link_Manager::get_link( intval( $id[2] ) );
+					if ( $rendered && method_exists( $rendered, 'url' ) ) {
+						$result['destination'] = trim( (string) $rendered->url() );
+					}
+				}
+				if ( ! $result['destination'] && ! $result['cloaked'] ) {
+					$result['destination'] = $result['href'];
+				}
+			} elseif ( '' !== $output && false === strpos( $output, $marker ) ) {
+				// HTML of its own in place of the name: no one address to show or export.
+				$result['state'] = 'html';
+			} else {
+				$result['state'] = 'text';
+				if ( ! $used_ok || ( method_exists( $used, 'post_status' ) && 'trash' === $used->post_status() ) ) {
+					$result['reason'] = 'trashed';
+				} elseif ( method_exists( $used, 'active' ) && 'no' === $used->active() ) {
+					$result['reason'] = 'inactive';
+				} else {
+					$result['reason'] = 'no_destination';
+				}
+			}
+
+			return $result;
+		}
+
+		$own = trim( (string) get_term_meta( $term_id, 'wprmp_equipment_link', true ) );
+		if ( '' !== $own ) {
+			$result['source'] = 'own';
+			$result['state'] = 'link';
+			$result['href'] = $own;
+			$result['destination'] = $own;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Meta query for equipment that has an Amazon product (an ASIN that isn't empty), or that
+	 * has none (no ASIN, or an empty one that older saves left).
+	 *
+	 * @since	20.0.0
+	 * @param	bool $has Whether it has one.
+	 */
+	private static function amazon_product_query( $has ) {
+		if ( $has ) {
+			return array(
+				'key' => 'wprmp_amazon_asin',
+				'compare' => '!=',
+				'value' => '',
+			);
+		}
+
+		return array(
+			'relation' => 'OR',
+			array(
+				'key' => 'wprmp_amazon_asin',
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key' => 'wprmp_amazon_asin',
+				'compare' => '=',
+				'value' => '',
+			),
+		);
+	}
+
+	/**
+	 * Filter equipment on the availability of its Amazon product, for the Amazon Product column:
+	 * one availability type, any but in stock ('not_in_stock') or the ones the notification
+	 * settings watch ('notification_statuses'). The older status column keeps its own filter.
+	 *
+	 * @since	20.0.0
+	 * @param	array  $args  Term query arguments.
+	 * @param	string $value Filter value.
+	 */
+	private static function amazon_status_filter( $args, $value ) {
+		$value = is_string( $value ) ? $value : '';
+
+		if ( '' === $value || 'all' === $value ) {
+			return $args;
+		}
+
+		if ( 'empty' === $value ) {
+			$args['meta_query'][] = self::amazon_product_query( false );
+			return $args;
+		}
+
+		// The availability only counts for equipment that has a product.
+		$args['meta_query'][] = self::amazon_product_query( true );
+
+		if ( 'not_in_stock' === $value ) {
+			// Any status that is not "IN_STOCK" (see api_manage_taxonomies_query()).
+			$args['wprm_filter_not_in_stock'] = true;
+			$args['meta_query'][] = array(
+				'key' => 'wprmp_amazon_status',
+				'compare' => 'EXISTS',
+			);
+		} elseif ( 'notification_statuses' === $value ) {
+			$notification_statuses = class_exists( 'WPRMP_Amazon_Status_Notifications' ) ? WPRMP_Amazon_Status_Notifications::get_notification_statuses() : array();
+
+			$args['meta_query'][] = array(
+				'key' => 'wprmp_amazon_status',
+				'compare' => ! empty( $notification_statuses ) ? 'IN' : '=',
+				'value' => ! empty( $notification_statuses ) ? array_values( $notification_statuses ) : '__wprm_no_notification_status__',
+			);
+		} else {
+			$args['meta_query'][] = array(
+				'key' => 'wprmp_amazon_status',
+				'compare' => '=',
+				'value' => sanitize_text_field( $value ),
+			);
+		}
+
+		return $args;
 	}
 
 	/**
@@ -765,10 +1094,57 @@ class WPRM_Api_Manage_Taxonomies {
 				// Add new term ID to recipes using the old term ID.
 				$recipe_ids = self::get_recipe_ids_for_term( $old_term->term_id, $old_term->taxonomy );
 				$merge_succeeded = true;
+
+				if ( 'wprm_ingredient' === $old_term->taxonomy ) {
+					// Plural forms are only used when explicitly configured.
+					$new_ingredient_plural = get_term_meta( $new_term->term_id, 'wprm_ingredient_plural', true );
+					$old_ingredient_plural = get_term_meta( $old_term->term_id, 'wprm_ingredient_plural', true );
+				}
+
+				if ( 'wprm_ingredient_unit' === $old_term->taxonomy ) {
+					// Plural forms are only used when explicitly configured.
+					$new_unit_plural = get_term_meta( $new_term->term_id, 'wprm_ingredient_unit_plural', true );
+					$old_unit_plural = get_term_meta( $old_term->term_id, 'wprm_ingredient_unit_plural', true );
+				}
+
+				// Preflight affected recipes before changing any meta or term relationships so a
+				// mix of readable and unreadable recipes cannot partially apply a failed merge.
+				$required_field = false;
+				if ( 'wprm_ingredient' === $old_term->taxonomy || 'wprm_ingredient_unit' === $old_term->taxonomy ) {
+					$required_field = 'ingredients';
+				} elseif ( 'wprm_equipment' === $old_term->taxonomy ) {
+					$required_field = 'equipment';
+				}
+
+				if ( $required_field ) {
+					foreach ( $recipe_ids as $recipe_id ) {
+						$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
+
+						// A recipe this user may not open (someone else's private recipe) can't be
+						// rewritten, and would keep the term that is about to be deleted.
+						if ( ! $recipe ) {
+							return new WP_Error(
+								'wprm_merge_recipe_not_accessible',
+								__( 'A recipe that uses it can\'t be opened with your account, so it can\'t be moved to the other one. Ask an administrator to merge these.', 'wp-recipe-maker' ),
+								array( 'status' => 403 )
+							);
+						}
+						if ( $recipe->has_unrecoverable_meta( $required_field ) ) {
+							return rest_ensure_response( false );
+						}
+					}
+				}
+
 				foreach ( $recipe_ids as $recipe_id ) {
 					if ( 'wprm_ingredient' === $old_term->taxonomy ) {
 						$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 						if ( ! $recipe ) {
+							continue;
+						}
+
+						// The stored ingredients can't be read, so they may still use the old term. Keep it and this recipe as is.
+						if ( $recipe->has_unrecoverable_meta( 'ingredients' ) ) {
+							$merge_succeeded = false;
 							continue;
 						}
 		
@@ -782,13 +1158,15 @@ class WPRM_Api_Manage_Taxonomies {
 									$ingredient['id'] = $new_term->term_id;
 									$new_name = $new_term->name;
 
-									// Check if we need to use plural.
-									if ( '' === $ingredient['unit'] && 1.0 !== floatval( $ingredient['amount'] ) ) {
-										$plural = get_term_meta( $new_term->term_id, 'wprm_ingredient_plural', true );
-
-										if ( $plural ) {
-											$new_name = $plural;
-										}
+									// Only ingredients without a unit use the plural name.
+									if ( ! isset( $ingredient['unit'] ) || '' === $ingredient['unit'] ) {
+										$new_name = WPRM_Recipe_Parser::get_form_for_amount(
+											isset( $ingredient['amount'] ) ? $ingredient['amount'] : '',
+											isset( $ingredient['name'] ) ? $ingredient['name'] : '',
+											$new_term->name,
+											$new_ingredient_plural,
+											array( $old_ingredient_plural )
+										);
 									}
 
 									$ingredient['name'] = $new_name;
@@ -805,60 +1183,28 @@ class WPRM_Api_Manage_Taxonomies {
 							continue;
 						}
 		
-						update_post_meta( $recipe->id(), 'wprm_ingredients', $new_ingredients );
+						// update_post_meta() unslashes, so slash first to keep literal backslashes.
+						WPRM_Meta_Storage::update( $recipe->id(), 'wprm_ingredients', wp_slash( $new_ingredients ) );
 					} else if ( 'wprm_ingredient_unit' === $old_term->taxonomy ) {
 						$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 						if ( ! $recipe ) {
 							continue;
 						}
-		
-						$new_ingredients = array();
-						foreach ( $recipe->ingredients() as $ingredient_group ) {
-							$new_ingredient_group = $ingredient_group;
-							$new_ingredient_group['ingredients'] = array();
-		
-							foreach ( $ingredient_group['ingredients'] as $ingredient ) {
-								if ( isset( $ingredient['unit_id'] ) && intval( $ingredient['unit_id'] ) === $old_term->term_id ) {
-									$ingredient['unit_id'] = $new_term->term_id;
-									$new_name = $new_term->name;
 
-									// Check if we need to use plural.
-									if ( 1.0 !== floatval( $ingredient['amount'] ) ) {
-										$plural = get_term_meta( $new_term->term_id, 'wprm_ingredient_unit_plural', true );
-
-										if ( $plural ) {
-											$new_name = $plural;
-										}
-									}
-									$ingredient['unit'] = $new_name;
-								}
-
-								// Check converted as well.
-								if ( isset( $ingredient['converted'] ) ) {
-									foreach ( $ingredient['converted'] as $system => $conversion ) {
-										if ( isset( $ingredient['converted'][ $system ]['unit_id'] ) && intval( $ingredient['converted'][ $system ]['unit_id'] ) === $old_term->term_id ) {
-											$ingredient['converted'][ $system ]['unit_id'] = $new_term->term_id;
-
-											$new_name = $new_term->name;
-
-											// Check if we need to use plural.
-											if ( 1.0 !== floatval( $ingredient['converted'][ $system ]['amount'] ) ) {
-												$plural = get_term_meta( $new_term->term_id, 'wprm_ingredient_unit_plural', true );
-
-												if ( $plural ) {
-													$new_name = $plural;
-												}
-											}
-											$ingredient['converted'][ $system ]['unit'] = $new_name;
-										}
-									}
-								}
-
-								$new_ingredient_group['ingredients'][] = $ingredient;
-							}
-		
-							$new_ingredients[] = $new_ingredient_group;
+						// The stored ingredients can't be read, so they may still use the old term. Keep it and this recipe as is.
+						if ( $recipe->has_unrecoverable_meta( 'ingredients' ) ) {
+							$merge_succeeded = false;
+							continue;
 						}
+		
+						$new_ingredients = WPRM_Recipe_Parser::replace_ingredient_unit_term(
+							$recipe->ingredients(),
+							$old_term->term_id,
+							$new_term->term_id,
+							$new_term->name,
+							$new_unit_plural,
+							array( $old_unit_plural )
+						);
 		
 						$relationship_updated = WPRM_Recipe_Saver::replace_term_relationships( $recipe->id(), 'wprm_ingredient_unit', array( $old_term->term_id => $new_term->term_id ) );
 						if ( ! $relationship_updated ) {
@@ -866,10 +1212,17 @@ class WPRM_Api_Manage_Taxonomies {
 							continue;
 						}
 		
-						update_post_meta( $recipe->id(), 'wprm_ingredients', $new_ingredients );
+						// update_post_meta() unslashes, so slash first to keep literal backslashes.
+						WPRM_Meta_Storage::update( $recipe->id(), 'wprm_ingredients', wp_slash( $new_ingredients ) );
 					} else if ( 'wprm_equipment' === $old_term->taxonomy ) {
 						$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 						if ( ! $recipe ) {
+							continue;
+						}
+
+						// The stored equipment can't be read, so they may still use the old term. Keep it and this recipe as is.
+						if ( $recipe->has_unrecoverable_meta( 'equipment' ) ) {
+							$merge_succeeded = false;
 							continue;
 						}
 		
@@ -888,7 +1241,8 @@ class WPRM_Api_Manage_Taxonomies {
 							continue;
 						}
 		
-						update_post_meta( $recipe->id(), 'wprm_equipment', $new_equipment );
+						// update_post_meta() unslashes, so slash first to keep literal backslashes.
+						WPRM_Meta_Storage::update( $recipe->id(), 'wprm_equipment', wp_slash( $new_equipment ) );
 					} else {
 						// Append new term.
 						$relationship_updated = WPRM_Recipe_Saver::replace_term_relationships( $recipe_id, $new_term->taxonomy, array( $old_term->term_id => $new_term->term_id ) );
@@ -950,6 +1304,11 @@ class WPRM_Api_Manage_Taxonomies {
 					$wpdb->query( $wpdb->prepare( sprintf( "INSERT INTO %s (`term_id`, `meta_key`, `meta_value`) SELECT %%d, `meta_key`, `meta_value` FROM %s WHERE `term_id` = %%d", $wpdb->termmeta, $wpdb->termmeta ), $new_term['term_id'], $existing_id ) );
 
 					return rest_ensure_response( true );
+				}
+
+				// A name that is taken is said as such, like when creating a term.
+				if ( is_wp_error( $new_term ) && 'term_exists' === $new_term->get_error_code() ) {
+					return new WP_Error( 'term_exists', __( 'A term with this name already exists.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
 				}
 			}
 		}
@@ -1127,7 +1486,8 @@ class WPRM_Api_Manage_Taxonomies {
 			// Do once.
 			if ( 'export' === $action['type'] ) {
 				if ( class_exists( 'WPRMP_Export_Taxonomies' ) ) {
-					return WPRMP_Export_Taxonomies::bulk_edit_export( $ids );
+					// A download for this user. Nothing is written to a file.
+					return WPRM_Export_Download::prepare( 'terms', $ids );
 				} else {
 					return false;
 				}
@@ -1142,6 +1502,18 @@ class WPRM_Api_Manage_Taxonomies {
 
 			$query = new WP_Term_Query( $args );
 			$terms = $query->terms ? array_values( $query->terms ) : array();
+
+			// Check the entire batch before changing any HTML.
+			if ( 'wprm_equipment' === $taxonomy && 'change-html' === $action['type'] ) {
+				if ( array_diff( $ids, wp_list_pluck( $terms, 'term_id' ) ) ) {
+					return new WP_Error( 'wprm_equipment_missing', __( 'Equipment not found.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
+				}
+				foreach ( $terms as $term ) {
+					if ( ! WPRM_Api_Equipment::can_edit_affiliate_html( $term->term_id ) ) {
+						return new WP_Error( 'wprm_equipment_forbidden', __( 'You cannot edit this equipment.', 'wp-recipe-maker' ), array( 'status' => 403 ) );
+					}
+				}
+			}
 
 			foreach ( $terms as $term ) {
 				switch ( $action['type'] ) {
@@ -1173,8 +1545,11 @@ class WPRM_Api_Manage_Taxonomies {
 						break;
 					case 'change-html':
 						if ( 'wprm_equipment' === $taxonomy ) {
-							$html = trim( $action['options'] );
-							update_term_meta( $term->term_id, 'wprmp_equipment_affiliate_html', $html );
+							$html = WPRM_Api_Equipment::allowed_affiliate_html( $action['options'] );
+							update_term_meta( $term->term_id, 'wprmp_equipment_affiliate_html', wp_slash( $html ) );
+							if ( $html !== get_term_meta( $term->term_id, 'wprmp_equipment_affiliate_html', true ) ) {
+								return new WP_Error( 'wprm_equipment_save_failed', __( 'Could not save equipment HTML.', 'wp-recipe-maker' ), array( 'status' => 500 ) );
+							}
 						}
 						break;
 					case 'create-nutrition':
@@ -1223,6 +1598,70 @@ class WPRM_Api_Manage_Taxonomies {
 		return rest_ensure_response( array(
 			'term_id' => $term_id,
 		) );
+	}
+
+	/**
+	 * Whether another term of a taxonomy already has a name, for renaming on the Manage page:
+	 * WordPress itself lets two terms share a name, and a recipe only ever finds one of them.
+	 * Looks at every term with the name, as term_exists() only gives one and tries the slug
+	 * first, which a renamed term keeps. Never creates a term.
+	 *
+	 * @since    20.0.0
+	 * @param    WP_REST_Request $request Current request. `type` is the taxonomy without its
+	 *                                    prefix, `name` the name, `exclude` the term that is
+	 *                                    being renamed.
+	 */
+	public static function api_manage_taxonomies_name_taken( $request ) {
+		$params = $request->get_params();
+
+		$type = isset( $params['type'] ) ? sanitize_key( $params['type'] ) : '';
+		$taxonomy = 'wprm_' . $type;
+		$name = isset( $params['name'] ) && is_string( $params['name'] ) ? trim( $params['name'] ) : '';
+		$exclude = isset( $params['exclude'] ) ? intval( $params['exclude'] ) : 0;
+
+		$none = array( 'term_id' => 0 );
+
+		if ( ! $type || ! taxonomy_exists( $taxonomy ) || '' === $name ) {
+			return rest_ensure_response( $none );
+		}
+
+		// The name as a save stores it. WordPress takes a slash off the names it looks up.
+		$sanitized = WPRM_Recipe_Sanitizer::sanitize_html( $name );
+
+		if ( '' === $sanitized ) {
+			return rest_ensure_response( $none );
+		}
+
+		$terms = get_terms( array(
+			'taxonomy' => $taxonomy,
+			'name' => wp_slash( $sanitized ),
+			'hide_empty' => false,
+			'exclude' => $exclude ? array( $exclude ) : array(),
+			'orderby' => 'term_id',
+			'order' => 'ASC',
+		) );
+
+		if ( is_wp_error( $terms ) || ! is_array( $terms ) ) {
+			return rest_ensure_response( $none );
+		}
+
+		// The database also matches other accents ("cafe" for "café"). Only the same name, in
+		// any capitals, is "taken".
+		$plain = function( $text ) {
+			$text = html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		};
+
+		foreach ( $terms as $term ) {
+			if ( $plain( $term->name ) === $plain( $sanitized ) ) {
+				return rest_ensure_response( array(
+					'term_id' => $term->term_id,
+					'name' => $term->name,
+				) );
+			}
+		}
+
+		return rest_ensure_response( $none );
 	}
 }
 

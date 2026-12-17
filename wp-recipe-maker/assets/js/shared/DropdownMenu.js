@@ -3,6 +3,42 @@ import React from 'react';
 import Tippy from '@tippyjs/react';
 import 'tippy.js/dist/tippy.css';
 
+/**
+ * Escape closes an open menu, also from one of its items, and puts focus back on the button
+ * that opened it when focus was in the menu.
+ */
+const closeOnEscape = {
+    name: 'closeOnEscape',
+    defaultValue: true,
+    fn( instance ) {
+        const getDocument = () => instance.reference.ownerDocument || document;
+        const onKeyDown = ( event ) => {
+            if ( 'Escape' !== event.key || ! instance.state.isVisible ) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            const focusInMenu = instance.popper.contains( getDocument().activeElement );
+            instance.hide();
+            if ( focusInMenu ) {
+                const trigger = instance.reference.matches( 'button, a, [tabindex]' ) ? instance.reference : instance.reference.querySelector( 'button, a, [tabindex]' );
+                if ( trigger ) {
+                    trigger.focus();
+                }
+            }
+        };
+        const stopListening = () => getDocument().removeEventListener( 'keydown', onKeyDown, true );
+
+        return {
+            onShow() {
+                getDocument().addEventListener( 'keydown', onKeyDown, true );
+            },
+            onHide: stopListening,
+            onDestroy: stopListening,
+        };
+    },
+};
+
 const DropdownMenu = (props) => {
     const { children, items, placement = 'top', onItemClick } = props;
 
@@ -43,18 +79,20 @@ const DropdownMenu = (props) => {
                 const className = `wprm-dropdown-menu-item${isDisabled ? ' wprm-dropdown-menu-item-disabled' : ''}`;
 
                 return (
-                    <div
+                    <button
+                        type="button"
                         key={index}
                         className={className}
+                        aria-disabled={isDisabled ? true : undefined}
                         onClick={isDisabled ? undefined : (e) => handleItemClick(item, e)}
                     >
                         {item.icon && (
-                            <span className="wprm-dropdown-menu-item-icon">
+                            <span className="wprm-dropdown-menu-item-icon" aria-hidden="true">
                                 {item.icon}
                             </span>
                         )}
                         <span className="wprm-dropdown-menu-item-label">{item.label}</span>
-                    </div>
+                    </button>
                 );
             })}
         </div>
@@ -65,6 +103,9 @@ const DropdownMenu = (props) => {
             content={menuContent}
             interactive={true}
             trigger="click"
+            // A list of buttons the trigger shows and hides (Tippy sets its aria-expanded), not a tooltip.
+            role=""
+            plugins={ [ closeOnEscape ] }
             placement={placement}
             popperOptions={{
                 modifiers: [

@@ -12,6 +12,7 @@
 // Include reusable components.
 require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-advanced-list.php' );
 require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-label-container.php' );
+require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-list-rows.php' );
 require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-section-header.php' );
 require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-checkbox.php' );
 require_once( WPRM_DIR . 'includes/public/shortcodes/reusable/class-wprm-shortcode-reusable-collapsible-button.php' );
@@ -344,6 +345,109 @@ class WPRM_Shortcode_Helper {
 			echo $output . '<br/>';
 		}
 		die();
+	}
+
+	/**
+	 * Sanitize a free size value: a non-negative length or a single CSS variable.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $value Raw value, like 5px, 0.25em, 0 or var(--my-gap).
+	 * @return	string Clean value or an empty string when invalid or empty.
+	 */
+	public static function sanitize_css_size( $value ) {
+		if ( ! is_string( $value ) && ! is_numeric( $value ) ) {
+			return '';
+		}
+
+		$value = trim( (string) $value );
+
+		if ( preg_match( '/^(\d{1,4}(?:\.\d{1,3})?|\.\d{1,3})(px|em|rem|%)?$/i', $value, $match ) ) {
+			if ( 0.0 === floatval( $match[1] ) ) {
+				return '0';
+			}
+
+			// Unitless numbers come from typing in the number field before picking a unit.
+			$unit = isset( $match[2] ) && '' !== $match[2] ? strtolower( $match[2] ) : 'px';
+			return $match[1] . $unit;
+		}
+
+		// A single variable without fallback, for template palette values. Case is kept.
+		if ( preg_match( '/^var\(--[a-zA-Z0-9_-]{1,60}\)$/', $value ) ) {
+			return $value;
+		}
+
+		return '';
+	}
+
+	/**
+	 * Attributes for the optional outer margin and icon gap of button-like links.
+	 * Both are empty by default, which keeps the spacing from the stylesheet.
+	 *
+	 * @since	20.0.0
+	 */
+	public static function get_link_spacing_atts() {
+		return array(
+			'button_margin' => array(
+				'name' => __( 'Outer Margin', 'wp-recipe-maker' ),
+				'default' => '',
+				'type' => 'size',
+				'help' => __( 'Space around the button on all sides, for example 0 for none. Leave empty to keep the default margin.', 'wp-recipe-maker' ),
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'text',
+					'type' => 'inverse',
+				),
+			),
+			'icon_gap' => array(
+				'name' => __( 'Icon Gap', 'wp-recipe-maker' ),
+				'default' => '',
+				'type' => 'size',
+				'help' => __( 'Space between the icon and the text. Leave empty to keep the default (a regular space). Not used without text.', 'wp-recipe-maker' ),
+				'dependency' => array(
+					'id' => 'icon',
+					'value' => '',
+					'type' => 'inverse',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Get the optional outer margin and icon gap for one button-like link.
+	 * Nothing changes while both attributes are empty.
+	 *
+	 * @since	20.0.0
+	 * @param	array  $atts Shortcode attributes with style, button_margin and icon_gap.
+	 * @param	string $icon Icon HTML for this link, including its trailing space. Empty without icon.
+	 * @param	string $text Text of this link. Empty without text.
+	 * @return	array  'style' to append to the inline style, 'classes' to add and the 'icon' HTML to output.
+	 */
+	public static function get_link_spacing( $atts, $icon, $text ) {
+		$spacing = array(
+			'style' => '',
+			'classes' => array(),
+			'icon' => $icon,
+		);
+
+		if ( 'legacy' === WPRM_Settings::get( 'recipe_template_mode' ) ) {
+			return $spacing;
+		}
+
+		// Uniform margin replaces the default (0 5px 5px 0 for inline buttons, mirrored in RTL).
+		$margin = isset( $atts['button_margin'] ) ? self::sanitize_css_size( $atts['button_margin'] ) : '';
+		if ( '' !== $margin && isset( $atts['style'] ) && 'text' !== $atts['style'] ) {
+			$spacing['style'] .= 'margin: ' . $margin . ';';
+		}
+
+		// The gap replaces the space after the icon, so it is only used with both an icon and text.
+		$gap = isset( $atts['icon_gap'] ) ? self::sanitize_css_size( $atts['icon_gap'] ) : '';
+		if ( '' !== $gap && $icon && '' !== trim( (string) $text ) ) {
+			$spacing['icon'] = rtrim( $icon );
+			$spacing['classes'][] = 'wprm-recipe-link-icon-gap';
+			$spacing['style'] .= '--wprm-recipe-link-icon-gap: ' . $gap . ';';
+		}
+
+		return $spacing;
 	}
 
 	public static function get_inline_css_variable_output( $prefix, $key, $value ) {

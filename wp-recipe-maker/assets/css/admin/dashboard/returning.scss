@@ -1,0 +1,119 @@
+.wprm-home-recipe-header,
+.wprm-home-small .wprm-home-card-header,
+.wprm-home-next-actions {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.wprm-home-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--wprm-home-border-light);
+
+    button {
+        border: 0;
+        border-radius: var(--wprm-home-radius);
+        padding: 6px 10px;
+        background: transparent;
+        color: var(--wprm-home-muted);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+
+        &:hover { background: var(--wprm-home-subtle); }
+        &[aria-pressed="true"] {
+            background: var(--wprm-home-accent-light);
+            color: var(--wprm-home-accent);
+            font-weight: 600;
+        }
+    }
+}
+
+.wprm-home-small {
+    overflow-wrap: anywhere;
+
+    .wprm-home-pill { margin-inline-start: auto; }
+    > div:last-child { padding: 14px 16px; }
+    p { margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+    .button { white-space: normal; }
+    strong + p { margin-top: 4px; }
+}
+
+.wprm-home-review {
+    display: flex;
+    gap: 12px;
+    line-height: 1.5;
+
+    &:not(:first-child) {
+        padding-top: 12px;
+        border-top: 1px solid var(--wprm-home-border-light);
+    }
+    img {
+        width: 52px;
+        height: 52px;
+        border-radius: 6px;
+        object-fit: cover;
+    }
+    blockquote { margin: 6px 0 0; }
+    .wprm-home-muted { font-size: 13px; }
+}
+
+.wprm-home-week {
+    padding: 14px 16px 0;
+    overflow-wrap: anywhere;
+
+    .wprm-home-muted { font-size: 13px; }
+    p { margin: 8px 0 0; }
+}
+
+.wprm-home-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+    gap: 12px;
+    margin: 14px 0;
+    font-variant-numeric: tabular-nums;
+
+    > div {
+        padding: 10px 14px;
+        border-radius: 5px;
+        background: var(--wprm-home-subtle);
+    }
+    strong {
+        margin-inline-end: 8px;
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+    .wprm-home-increase { color: #007017; }
+}
+
+.wprm-home-analytics summary {
+    padding: 12px 16px;
+    border-top: 1px solid var(--wprm-home-border-light);
+    color: var(--wprm-home-accent);
+    cursor: pointer;
+}
+
+// The chart shared with Reports already has its own total when used alone.
+.wprm-home-week + .wprm-report-week > div { display: none; }
+.wprm-home-recipe-text > span:last-child a { white-space: nowrap; }
+
+@media (max-width: 520px) {
+    .wprm-home-metrics {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+
+        > div {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            padding: 6px 10px;
+        }
+        strong { font-size: 19px; }
+    }
+}

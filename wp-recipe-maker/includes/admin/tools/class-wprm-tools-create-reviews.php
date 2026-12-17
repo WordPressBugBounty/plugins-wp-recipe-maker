@@ -91,14 +91,14 @@ class WPRM_Tools_Create_Reviews {
 
 					if ( is_wp_error( $result ) ) {
 						wp_send_json_error( array(
-							'redirect' => add_query_arg( array( 'sub' => 'advanced' ), admin_url( 'admin.php?page=wprm_tools' ) ),
+							'message' => $result->get_error_message(),
 						) );
 						wp_die();
 					}
 
 					if ( is_array( $result ) ) {
 						// Put posts that need further processing in front.
-						$posts_left = $result + $posts_left;
+						$posts_left = array_merge( $result, $posts_left );
 					}
 				}
 
@@ -110,6 +110,23 @@ class WPRM_Tools_Create_Reviews {
 		}
 
 		wp_die();
+	}
+
+	/**
+	 * Keep a failed cleanup discoverable on the next import. WordPress deletes
+	 * comment meta before deleting the row and its deletion hook runs too late
+	 * to preserve the mapping if the associated rating cannot be removed.
+	 */
+	private static function remove_imported_review( $comment_id, $source_id ) {
+		WPRM_Rating_Database::delete_ratings_for_comment( $comment_id );
+		if ( WPRM_Rating_Database::get_rating( array( 'where' => 'comment_id = ' . intval( $comment_id ), 'nocache' => true ) ) ) {
+			return false;
+		}
+		if ( ! wp_delete_comment( $comment_id, true ) ) {
+			update_comment_meta( $comment_id, 'wprm_create_review_import', $source_id );
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -160,7 +177,7 @@ class WPRM_Tools_Create_Reviews {
 
 					if ( $reviews ) {
 						foreach ( $reviews as $review ) {
-							// Delete any existing imported comments for this review ID.
+							// Keep existing comments and ratings until the replacement is complete.
 							$args = array( 
 								'meta_key' => 'wprm_create_review_import',
 								'meta_value' => $review->id,
@@ -168,11 +185,6 @@ class WPRM_Tools_Create_Reviews {
 
 							$comments_query = new WP_Comment_Query( $args ); 
 							$comments = $comments_query->comments;
-
-							foreach ( $comments as $comment ) {
-								WPRM_Rating_Database::delete_ratings_for_comment( $comment->comment_ID );
-								wp_delete_comment( $comment->comment_ID, true );
-							}
 
 							// Create comment associated with parent post.
 							$comment_id = wp_insert_comment( array(
@@ -187,20 +199,42 @@ class WPRM_Tools_Create_Reviews {
 								),
 							) );
 
-							if ( $comment_id ) {
-								// Changing to comment rating, so remove from user ratings.
-								$existing_user_ratings = WPRM_Rating_Database::get_ratings( array(
+							$rating = (int) ceil( floatval( $review->rating ) );
+							$complete = $comment_id && (string) $review->id === get_comment_meta( $comment_id, 'wprm_create_review_import', true );
+							if ( $complete && $rating > 0 ) {
+								WPRM_Comment_Rating::add_or_update_rating_for( $comment_id, $rating );
+								$stored = WPRM_Rating_Database::get_rating( array(
+									'where'   => 'comment_id = ' . intval( $comment_id ),
+									'nocache' => true,
+								) );
+								$complete = $stored && $rating === (int) $stored->rating;
+							}
+
+							if ( ! $complete ) {
+								if ( $comment_id ) {
+									self::remove_imported_review( $comment_id, $review->id );
+								}
+								return new WP_Error( 'wprm_create_review_failed', __( 'Could not save an imported review. Previous reviews were kept. Retry the import.', 'wp-recipe-maker' ) );
+							}
+
+							foreach ( $comments as $comment ) {
+								if ( ! self::remove_imported_review( $comment->comment_ID, $review->id ) ) {
+									return new WP_Error( 'wprm_create_review_cleanup', __( 'A previous copy of a review could not be removed. Check for duplicates and retry.', 'wp-recipe-maker' ) );
+								}
+							}
+
+							// Only retire the standalone import rating after saving the comment rating.
+							if ( $rating > 0 ) {
+								$existing = WPRM_Rating_Database::get_ratings( array(
 									'where' => 'ip = "mv-create-' . intval( $review->id ) . '" OR ip = "mediavine-create-' . intval( $review->id ) . '"',
 								) );
-
-								$existing_user_ratings_ids = wp_list_pluck( $existing_user_ratings['ratings'], 'id' );
-
-								if ( $existing_user_ratings_ids ) {
-									WPRM_Rating_Database::delete_ratings( $existing_user_ratings_ids );
+								if ( $existing['ratings'] ) {
+									$ids = array_map( 'intval', wp_list_pluck( $existing['ratings'], 'id' ) );
+									WPRM_Rating_Database::delete_ratings( $ids );
+									if ( WPRM_Rating_Database::get_rating( array( 'where' => 'id IN (' . implode( ',', $ids ) . ')', 'nocache' => true ) ) ) {
+										return new WP_Error( 'wprm_create_rating_cleanup', __( 'A previous rating could not be removed. Retry the import.', 'wp-recipe-maker' ) );
+									}
 								}
-
-								// Create comment rating.
-								WPRM_Comment_Rating::add_or_update_rating_for( $comment_id, ceil( floatval( $review->rating ) ) );
 							}
 						}
 

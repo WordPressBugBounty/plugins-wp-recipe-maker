@@ -391,7 +391,9 @@ class WPRM_Compatibility {
 	public static function wpupg_template_editor_styles( $shortcodes ) {
 		$screen = get_current_screen();
 		if ( 'grids_page_wpupg_template_editor' === $screen->id  ) {
-			wp_enqueue_style( 'wprm-admin-template', WPRM_URL . 'dist/admin-template.css', array(), WPRM_VERSION, 'all' );
+			// The recipe shortcodes' own styles, as on the front end (the old Template Editor's
+			// stylesheet carried them before 20.0.0).
+			wp_enqueue_style( 'wprm-shortcodes-for-grids', WPRM_URL . 'dist/public-modern.css', array(), WPRM_VERSION, 'all' );
 		}
 	}
 	

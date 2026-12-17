@@ -1,0 +1,208 @@
+// Checks a site chooses itself (docs/plans/20.0.0-recipe-modal.md, section 9.2): the group in
+// the Checks panel and the "What to check" dialog. Built on the editor's tokens (shell.scss).
+
+// A field the site expects: its name, then the section it is in and "Not for this recipe".
+.wprm-recipe-checks-site {
+    .wprm-recipe-checks-issue-message {
+        min-width: 0;
+    }
+
+    small {
+        display: block;
+        margin-top: 1px;
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+
+        .button-link {
+            color: var(--wprm-modal-color-muted);
+            font-size: 12px;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+    }
+}
+
+// Set aside for this recipe: still listed, muted, with Undo.
+.wprm-recipe-checks-site-aside {
+    color: var(--wprm-modal-color-muted);
+}
+
+// Every field the site expects is filled in: one quiet line.
+.wprm-recipe-checks-all-filled {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 var(--wprm-modal-space-1);
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+
+    svg {
+        flex: none;
+        color: #007017;
+    }
+}
+
+// "Choose what to check", for administrators: a footer under the list that stays in view,
+// like the preview's "Refresh automatically" (preview.scss).
+.wprm-recipe-checks-choose {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: var(--wprm-modal-space-2) var(--wprm-modal-space-4);
+    border-top: 1px solid var(--wprm-modal-color-border);
+    font-size: 12px;
+
+    svg {
+        flex: none;
+        color: var(--wprm-modal-color-accent);
+    }
+
+    .button-link {
+        font-size: 12px;
+    }
+
+    em {
+        color: var(--wprm-modal-color-muted);
+        font-style: normal;
+    }
+}
+
+.wprm-recipe-editor-phone .wprm-recipe-checks-choose {
+    min-height: 44px;
+}
+
+// The dialog (shell/EditorDialog.js): two parts, what Google asks for and what the site adds,
+// each a box of ticks in columns.
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-site-checks {
+    width: min(720px, 100%);
+}
+
+.wprm-site-checks-intro {
+    margin: 0 0 var(--wprm-modal-space-3);
+    color: #50575e;
+}
+
+.wprm-site-checks-part {
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+
+    & + & {
+        margin-top: var(--wprm-modal-space-3);
+    }
+
+    strong {
+        display: block;
+        font-size: 14px;
+    }
+}
+
+// A part's name and what it is for. Google's has its switch in front.
+.wprm-site-checks-google,
+.wprm-site-checks-part-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--wprm-modal-space-3);
+    padding: var(--wprm-modal-space-3) 14px;
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+    border-radius: var(--wprm-modal-radius) var(--wprm-modal-radius) 0 0;
+    background: var(--wprm-modal-color-subtle);
+}
+
+.wprm-site-checks-google {
+    cursor: pointer;
+
+    .wprm-recipe-editor-switch {
+        margin-top: 1px;
+    }
+}
+
+.wprm-site-checks-part-header {
+    flex-direction: column;
+    gap: 0;
+}
+
+.wprm-site-checks-part-text {
+    display: block;
+    color: #50575e;
+    font-size: 12px;
+}
+
+// One line on what the ticks under it do.
+.wprm-site-checks-lead {
+    margin: 10px 14px 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+}
+
+.wprm-site-checks-items {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--wprm-modal-space-3);
+    padding: 6px 14px 10px;
+}
+
+// A group of the site's own: its categories, its custom fields.
+.wprm-site-checks-group {
+    & + & {
+        border-top: 1px solid var(--wprm-modal-color-border-light);
+    }
+
+    h3 {
+        margin: 10px 14px 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+}
+
+// One thing to check: its tick, its name and, under that, what needs saying about it.
+.wprm-site-checks-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 0;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        flex: none;
+        margin: 1px 0 0;
+    }
+
+    small {
+        display: block;
+        color: var(--wprm-modal-color-muted);
+        font-size: 11px;
+        line-height: 1.35;
+    }
+}
+
+.wprm-site-checks-item-text {
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.wprm-site-checks-item-name {
+    font-weight: 500;
+}
+
+.wprm-site-checks-error {
+    color: #b32d2e;
+    font-size: 12px;
+}
+
+// Narrow: two columns, and room for a finger.
+@media screen and (max-width: 600px) {
+    .wprm-site-checks-items {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .wprm-site-checks-item {
+        padding: 10px 0;
+    }
+}

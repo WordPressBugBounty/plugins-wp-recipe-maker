@@ -95,11 +95,18 @@ class WPRM_Template_Shortcode {
 		// Attributes available for all shortcodes.
 		$defaults['class'] = '';
 
+		// Attributes that follow a site style (site_accent="button_color,…"), 20.0.0.
+		$raw = $atts;
+
 		// Allow filtering of attributes.
 		$atts = shortcode_atts( $defaults, $atts, str_replace( '-', '_', static::$shortcode ) );
 
+		if ( class_exists( 'WPRM_Template_Site_Styles' ) ) {
+			$atts = WPRM_Template_Site_Styles::apply_to_attributes( static::$shortcode, $raw, $atts );
+		}
+
 		// Technical attributes that cannot be overwritten.
-		$atts['is_template_editor_preview'] = isset( $GLOBALS['wp']->query_vars['rest_route'] ) && '/wp-recipe-maker/v1/template/preview' === $GLOBALS['wp']->query_vars['rest_route'];
+		$atts['is_template_editor_preview'] = class_exists( 'WPRM_Template_Canvas' ) && WPRM_Template_Canvas::is_rendering();
 
 		return $atts;
 	}

@@ -23,9 +23,16 @@ class WPRM_Instacart {
 	 *
 	 * @since    10.8.1
 	 * @access   private
-	 * @var      int RECIPE_CACHE_VERSION Version for cached recipe payloads.
+	 * @var      int RECIPE_CACHE_VERSION Version for cached recipe payloads. 4 only trusts links generated from stored recipes.
 	 */
-	const RECIPE_CACHE_VERSION = 2;
+	const RECIPE_CACHE_VERSION = 4;
+
+	/**
+	 * Limit stored links across both unit systems, including custom pan sizes.
+	 *
+	 * @since 20.0.0
+	 */
+	const RECIPE_CACHE_LIMIT = 50;
 
 	/**
 	 * Version for cached Instacart shopping list payloads.
@@ -67,76 +74,83 @@ class WPRM_Instacart {
 	 * @return	string|WP_Error Instacart URL or error on validation failure.
 	 */
 	public static function get_link_for_recipe( $data ) {
-		$recipe_id = intval( $data['recipeId'] );
+		// The automatic placement setting is optional for buttons added in the Template Editor.
+		if ( ! WPRM_Settings::get( 'integration_instacart_agree' ) ) {
+			return new WP_Error( 'wprm_instacart_inactive', __( 'The Instacart integration is not active on this site.', 'wp-recipe-maker' ), array( 'status' => 403 ) );
+		}
 
-		// Validate recipeId: post must exist, be a published recipe.
-		$post = get_post( $recipe_id );
-		if ( ! $post ) {
-			return new WP_Error( 'invalid_recipe', __( 'The specified recipe does not exist.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
-		}
-		if ( WPRM_POST_TYPE !== get_post_type( $recipe_id ) ) {
-			return new WP_Error( 'invalid_recipe', __( 'The specified recipe does not exist.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
-		}
-		if ( 'publish' !== get_post_status( $recipe_id ) ) {
+		$recipe_id = $data['recipeId'] ?? null;
+		if ( ! ( is_int( $recipe_id ) || is_string( $recipe_id ) ) || 0 >= filter_var( $recipe_id, FILTER_VALIDATE_INT ) ) {
 			return new WP_Error( 'invalid_recipe', __( 'The specified recipe does not exist.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
 		}
 
-		$servings_system_combination = sanitize_key( $data['servingsSystemCombination'] );
+		$combination = $data['servingsSystemCombination'] ?? '';
+		if ( ! is_string( $combination ) || strlen( $combination ) > 32 || ! preg_match( '/^((?:0|[1-9][0-9]*)(?:\.[0-9]+)?)-([12])$/D', $combination, $parts ) ) {
+			return new WP_Error( 'invalid_combination', __( 'Invalid servings and system combination.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
+		}
 
-		// Validate servingsSystemCombination: format must be servings-system, system 1 or 2, servings integer in range.
-		$parts = explode( '-', $servings_system_combination, 2 );
-		if ( 2 !== count( $parts ) ) {
-			return new WP_Error( 'invalid_combination', __( 'Invalid servings and system combination.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
+		// Check access before returning even a cached link. A shared recipe may have a different public host.
+		$recipe_id = (int) $recipe_id;
+		$recipe = WPRM_Recipe_Manager::get_recipe_with_public_context( $recipe_id, $data['public_render_context'] ?? array(), $public_post_id );
+		if ( ! $recipe || 'publish' !== $recipe->post_status() ) {
+			return new WP_Error( 'invalid_recipe', __( 'The specified recipe does not exist.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
 		}
-		$system = isset( $parts[1] ) ? $parts[1] : '';
-		if ( ! in_array( $system, array( '1', '2' ), true ) ) {
-			return new WP_Error( 'invalid_combination', __( 'Invalid servings and system combination.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
+		// A filter granting access to the recipe alone must not skip its restricted parent.
+		$parent_id = $public_post_id ? 0 : (int) $recipe->parent_post_id();
+		if ( $parent_id && ( ! WPRM_Recipe_Manager::current_user_can_see_parent_post( $parent_id ) || ! WPRM_Access::can_access( $parent_id ) ) ) {
+			return new WP_Error( 'invalid_recipe', __( 'The specified recipe does not exist.', 'wp-recipe-maker' ), array( 'status' => 404 ) );
 		}
-		$servings_raw = isset( $parts[0] ) ? $parts[0] : '';
-		$requested_servings = WPRM_Recipe_Parser::parse_quantity( $servings_raw );
-		if ( ! is_numeric( $requested_servings ) || $requested_servings != (int) $requested_servings || 1 > $requested_servings ) {
-			return new WP_Error( 'invalid_combination', __( 'Invalid servings and system combination.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
-		}
-		$requested_servings = (int) $requested_servings;
-		$original_parsed = WPRM_Recipe_Parser::parse_quantity( get_post_meta( $recipe_id, 'wprm_servings', true ) );
-		$original_parsed = is_numeric( $original_parsed ) && 0 < $original_parsed ? (int) $original_parsed : 1;
-		$max_servings = max( 100, $original_parsed * 4 );
-		$within_cache_range = ( $requested_servings <= $max_servings );
 
-		// Look for existing combination first (only in-range combinations are cached).
+		$requested_servings = (float) $parts[1];
+		$system = (int) $parts[2];
+		$original_servings = WPRM_Recipe_Parser::parse_quantity( $recipe->servings() );
+		$original_servings = is_numeric( $original_servings ) && 0 < $original_servings ? $original_servings : 1;
+		if ( $requested_servings <= 0 || $requested_servings > max( 100, $original_servings * 4 ) ) {
+			return new WP_Error( 'invalid_combination', __( 'Invalid servings and system combination.', 'wp-recipe-maker' ), array( 'status' => 400 ) );
+		}
+
+		// Share 1.50 with 1.5, but never with the whole serving count sent to Instacart.
+		$servings_key = false === strpos( $parts[1], '.' ) ? $parts[1] : rtrim( rtrim( $parts[1], '0' ), '.' );
+		$combination = $servings_key . '-' . $system;
 		$existing_combinations = get_post_meta( $recipe_id, 'wprm_instacart_combinations', true );
-		$existing_combinations = $existing_combinations ? maybe_unserialize( $existing_combinations ) : array();
-
-		foreach ( $existing_combinations as $combination => $result ) {
-			if ( $combination === $servings_system_combination ) {
-				$cache_version = isset( $result['version'] ) ? intval( $result['version'] ) : 1;
-
-				// Use cached result if it has the current payload format and is less than a month old.
-				if ( self::RECIPE_CACHE_VERSION === $cache_version && strtotime( '-1 month' ) < $result['timestamp'] ) {
-					$link = self::get_link_from_response( $result['response'] );
-
-					// Make sure the link is valid.
-					if ( $link ) {
-						return $link;
-					}
-				}
+		$existing_combinations = is_array( $existing_combinations ) ? $existing_combinations : array();
+		$result = $existing_combinations[ $combination ] ?? array();
+		$cutoff = strtotime( '-1 month' );
+		if ( self::RECIPE_CACHE_VERSION === ( $result['version'] ?? 0 ) && $cutoff < ( $result['timestamp'] ?? 0 ) ) {
+			$link = self::get_link_from_response( $result['response'] ?? false );
+			if ( $link ) {
+				return $link;
 			}
 		}
-		
-		// No cached result, get a new one through the Instacart API.
+
+		// Older pages still post recipe fields. Rebuild the entire filter input from trusted data.
+		$frontend = $recipe->get_data_frontend();
+		$data = array(
+			'recipeId' => $recipe_id,
+			'servingsSystemCombination' => $combination,
+			'title' => $frontend['name'],
+			'image_url' => $frontend['image_url'],
+			'ingredients' => array(),
+		);
+		$multiplier = $requested_servings / $original_servings;
+		foreach ( $frontend['ingredients'] as $ingredient ) {
+			$data['ingredients'][] = self::get_recipe_ingredient( $ingredient, $system, $frontend['originalSystem'], $multiplier );
+		}
+
 		$api_data = array(
 			'title' => sanitize_text_field( $data['title'] ),
 			'image_url' => esc_url( $data['image_url'] ),
-			'servings' => $requested_servings,
+			// Instacart expects a whole number here. The ingredients use the exact multiplier.
+			'servings' => max( 1, (int) round( $requested_servings ) ),
 			'ingredients' => array(),
 		);
 
 		foreach ( $data['ingredients'] as $ingredient ) {
 			$name = trim( strip_tags( html_entity_decode( self::do_shortcode_safe( $ingredient['name'] ) ) ) );
-			$quantity = WPRM_Recipe_Parser::parse_quantity( $ingredient['quantity'] );
+			$quantity = is_string( $ingredient['quantity'] ) ? WPRM_Recipe_Parser::parse_quantity( $ingredient['quantity'] ) : $ingredient['quantity'];
 
-			// Default to 1 if no quantity.
-			if ( ! $quantity ) {
+			// Default to 1 if no usable quantity.
+			if ( ! is_numeric( $quantity ) || ! is_finite( (float) $quantity ) || 0 >= $quantity ) {
 				$quantity = 1;
 			}
 
@@ -159,18 +173,77 @@ class WPRM_Instacart {
 		// Call Instacart API.
 		$instacart_response = self::call_instacart_api( 'recipe', $api_data );
 
-		// Store result for future use only when within the logical range (out-of-range requests still get the link but are not cached).
-		if ( $within_cache_range ) {
-			$existing_combinations[ $servings_system_combination ] = array(
+		$link = self::get_link_from_response( $instacart_response );
+		if ( $link ) {
+			// Keep the newest successful combinations in insertion order, without writes on hits.
+			$existing_combinations = array_filter( $existing_combinations, static function( $entry ) use ( $cutoff ) {
+				return self::RECIPE_CACHE_VERSION === ( $entry['version'] ?? 0 ) && $cutoff < ( $entry['timestamp'] ?? 0 );
+			} );
+			unset( $existing_combinations[ $combination ] );
+			$existing_combinations[ $combination ] = array(
 				'version' => self::RECIPE_CACHE_VERSION,
 				'response' => $instacart_response,
 				'timestamp' => time(),
 			);
-			update_post_meta( $recipe_id, 'wprm_instacart_combinations', $existing_combinations );
+			update_post_meta( $recipe_id, 'wprm_instacart_combinations', array_slice( $existing_combinations, -self::RECIPE_CACHE_LIMIT, null, true ) );
 		}
 
-		// Return Instacart URL.
-		return self::get_link_from_response( $instacart_response );
+		return $link;
+	}
+
+	/**
+	 * Match the recipe card's selected measurements, falling back per ingredient.
+	 *
+	 * @since 20.0.0
+	 */
+	private static function get_recipe_ingredient( $ingredient, $system, $original_system, $multiplier ) {
+		$systems = $ingredient['unit_systems'] ?? array();
+		$selected = $systems[ 'unit-system-' . $system ] ?? null;
+		$values = $selected ?? $systems[ 'unit-system-' . $original_system ] ?? $ingredient;
+		$name = $ingredient['name'] ?? '';
+		$unit = $values['unitParsed'] ?? $values['unit'] ?? '';
+		$amount = $values['amount'] ?? '';
+		// Free sends the authored amount to the filter when no adjustment was made.
+		if ( ! $systems && 1 == $multiplier ) {
+			return array( 'name' => $name, 'quantity' => $amount, 'unit' => $unit );
+		}
+
+		// Premium's getCurrentIngredients uses the first number in "2 × 400 g".
+		// A range uses its low end for shopping and its high end for the plural.
+		$range = WPRM_Recipe_Parser::get_unit_form_range( $amount );
+		if ( $range ) {
+			list( $low, $high ) = $range;
+		} else {
+			if ( $systems && preg_match( '~[.,]?[\d¼-¾⅐-⅞](?:[.,\d¼-¾⅐-⅞/⁄\s]*[\d¼-¾⅐-⅞])?~u', $amount, $matches ) ) {
+				$amount = $matches[0];
+			}
+			$low = WPRM_Recipe_Parser::parse_quantity( $amount );
+			$high = $low;
+		}
+		$quantity = $low * $multiplier;
+
+		if ( $systems && ( 1 != $multiplier || $system !== $original_system ) ) {
+			$singular = $high > 0 && $high * $multiplier <= 1;
+			if ( ( 1 != $multiplier || ! $selected ) && ! empty( $values['unit_singular'] ) && ! empty( $values['unit_plural'] ) ) {
+				$unit = $singular ? $values['unit_singular'] : $values['unit_plural'];
+			}
+
+			$forms = isset( $values['name_singular'], $values['name_plural'] ) ? $values : $ingredient;
+			if ( ! empty( $forms['name_singular'] ) && ! empty( $forms['name_plural'] ) ) {
+				$keep_singular = ! empty( $values['unit_connector'] ) && empty( $values['unit_connector_pluralizes_ingredient'] );
+				$alias = $singular || $keep_singular ? $forms['name_singular'] : $forms['name_plural'];
+				if ( false === stripos( $alias, '[adjustable]' ) && preg_match( '/^\s*((?:\[adjustable\][\s\S]*?\[\/adjustable\]\s*)+)/i', $name, $matches ) ) {
+					$alias = $matches[1] . $alias;
+				}
+				$name = $alias;
+			}
+		}
+
+		return array(
+			'name' => $name,
+			'quantity' => $quantity,
+			'unit' => $unit,
+		);
 	}
 
 	/**
@@ -405,7 +478,7 @@ class WPRM_Instacart {
 	 * @since	10.1.1
 	 * @param	array $item Instacart ingredient payload item.
 	 * @param	array $ingredient Original recipe ingredient data.
-	 * @param	array $data Original recipe request data.
+	 * @param	array $data Recipe data rebuilt from the stored recipe.
 	 * @param	int   $recipe_id Recipe post ID.
 	 * @return	array
 	 */
@@ -420,7 +493,7 @@ class WPRM_Instacart {
 	 *
 	 * @since	10.1.1
 	 * @param	array $api_data Instacart recipe payload.
-	 * @param	array $data Original recipe request data.
+	 * @param	array $data Recipe data rebuilt from the stored recipe.
 	 * @param	int   $recipe_id Recipe post ID.
 	 * @return	array
 	 */

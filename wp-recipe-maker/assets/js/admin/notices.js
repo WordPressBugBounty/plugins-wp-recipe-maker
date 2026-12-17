@@ -3,6 +3,8 @@
  * 
  * @since 9.8.1
  */
+import ApiWrapper from 'Shared/ApiWrapper';
+
 (function() {
     'use strict';
     
@@ -27,12 +29,9 @@
                                     var noticeId = notice.getAttribute("data-notice-id");
                                     
                                     if (noticeId) {
-                                        // REST API call to dismiss notice
-                                        var xhr = new XMLHttpRequest();
-                                        xhr.open("DELETE", wprm_admin.endpoints.notices, true);
-                                        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-                                        xhr.setRequestHeader("X-WP-Nonce", wprm_admin.api_nonce);
-                                        xhr.send("id=" + encodeURIComponent(noticeId));
+                                        // REST API call to dismiss notice. A failure is reported once:
+                                        // the notice comes back on the next page.
+                                        ApiWrapper.call(wprm_admin.endpoints.notices, 'DELETE', { id: noticeId });
                                     }
                                 });
                                 

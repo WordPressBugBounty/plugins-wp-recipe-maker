@@ -78,76 +78,87 @@ class WPRM_AI_Assistant {
 	 */
 	public static function get_tools() {
 		$documentation_url = 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/ai-assistant/';
-		$locked_tooltip = __( 'AI features are only available in the Elite Bundle during beta. Click to learn more.', 'wp-recipe-maker' );
+		$locked_tooltip = __( 'This tool requires the Elite Bundle during beta. Click to learn more.', 'wp-recipe-maker' );
 
 		$tools = array(
 			'import_with_ai' => array(
 				'name' => __( 'Import with AI', 'wp-recipe-maker' ),
-				'description' => __( 'Paste in recipe text and let AI turn it into a new recipe you can review and save in the recipe modal.', 'wp-recipe-maker' ),
+				'description' => __( 'Paste a recipe and check the extracted ingredients, instructions and times before saving.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/import-from-text-with-ai/',
 				'button' => array(
 					'label' => __( 'Import with AI', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 			'suggest_tags' => array(
-				'name' => __( 'Suggest Tags', 'wp-recipe-maker' ),
-				'description' => __( 'Use AI to suggest recipe tags and taxonomy terms based on the recipe content.', 'wp-recipe-maker' ),
+				'name' => __( 'Suggest tags', 'wp-recipe-maker' ),
+				'description' => __( 'Open a recipe in Manage and ask AI to suggest tags from its contents.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/suggest-tags/',
 				'button' => array(
-					'label' => __( 'Suggest Tags', 'wp-recipe-maker' ),
+					'label' => __( 'Suggest tags', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 			'generate_ideas' => array(
-				'name' => __( 'Generate Ideas', 'wp-recipe-maker' ),
-				'description' => __( 'Generate new ideas for recipes, roundups, and other content you can use as inspiration for future posts.', 'wp-recipe-maker' ),
+				'name' => __( 'Generate ideas', 'wp-recipe-maker' ),
+				'description' => __( 'Use your existing recipes to find ideas for new recipes and roundups.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/generate-ideas-with-ai/',
 				'button' => array(
-					'label' => __( 'Generate Ideas', 'wp-recipe-maker' ),
+					'label' => __( 'Generate ideas', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 			'template_editor' => array(
-				'name' => __( 'Template Editor', 'wp-recipe-maker' ),
-				'description' => __( 'Use AI inside the Template Editor to suggest recipe card HTML and CSS changes you can review before saving.', 'wp-recipe-maker' ),
+				'name' => __( 'Template editor', 'wp-recipe-maker' ),
+				'description' => __( 'Describe a change to your recipe card and preview it in the template editor.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/wp-recipe-maker/ai-assistent/template-editor-ai-assistant/',
 				'button' => array(
 					'label' => __( 'Open Template Editor', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 			'nutrition_review' => array(
-				'name' => __( 'Nutrition Review', 'wp-recipe-maker' ),
-				'description' => __( 'Review ingredient matches and units with AI, let Spoonacular calculate the nutrition facts, and queue recipes that still need manual review.', 'wp-recipe-maker' ),
+				'name' => __( 'Nutrition review', 'wp-recipe-maker' ),
+				'description' => __( 'Check ingredient matches and compare nutrition facts calculated by Spoonacular.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/ai-nutrition-review/',
 				'button' => array(
-					'label' => __( 'Nutrition Review', 'wp-recipe-maker' ),
+					'label' => __( 'Nutrition review', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 			'unit_conversion_review' => array(
-				'name' => __( 'Unit Conversion Review', 'wp-recipe-maker' ),
-				'description' => __( 'Review direct-rule and AI-assisted converted ingredient units in batches, then apply the confirmed second unit system to recipes that are ready.', 'wp-recipe-maker' ),
+				'name' => __( 'Unit conversion review', 'wp-recipe-maker' ),
+				'description' => __( 'Check conversions for a second unit system before applying them to your recipes.', 'wp-recipe-maker' ),
 				'documentation_url' => 'https://help.bootstrapped.ventures/docs/wp-recipe-maker/ai-unit-conversion-review/',
 				'button' => array(
-					'label' => __( 'Unit Conversion Review', 'wp-recipe-maker' ),
+					'label' => __( 'Unit conversion review', 'wp-recipe-maker' ),
 					'url' => $documentation_url,
 					'tooltip' => $locked_tooltip,
-					'class' => 'button button-primary button-compact wprm-button-ai wprm-button-required wprm-ai-assistant-tool-button',
+					'class' => 'button button-compact wprm-ai-assistant-tool-button',
+					'locked' => true,
 				),
 			),
 		);
+
+		// The Template Editor has its own capability, independent of Assistant access.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			unset( $tools['template_editor'] );
+		}
 
 		return apply_filters( 'wprm_ai_assistant_tools', $tools );
 	}

@@ -1,0 +1,70 @@
+// A dialog over the recipe editor (shell/EditorDialog.js): the header and footer stay, the
+// content scrolls between them. Built on the editor's tokens (shell.scss).
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, 100%);
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    outline: 0;
+}
+
+.wprm-recipe-editor-dialog-header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wprm-modal-space-3);
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--wprm-modal-color-border);
+
+    h2 {
+        margin: 0;
+        font-size: 16px;
+    }
+}
+
+.wprm-recipe-editor-dialog-close {
+    margin: -6px -8px -6px 0;
+}
+
+.wprm-recipe-editor-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--wprm-modal-space-4) 20px;
+}
+
+.wprm-recipe-editor-dialog-footer {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--wprm-modal-color-border);
+
+    .button {
+        margin: 0;
+    }
+}
+
+.wprm-recipe-editor-dialog-grow {
+    flex: 1 1 auto;
+}
+
+// Phones: the dialog fills the screen (layouts.scss).
+.wprm-recipe-editor-phone .wprm-recipe-editor-panel.wprm-recipe-editor-dialog {
+    height: 100%;
+    padding: 0;
+}
+
+// The option the arrow keys are on, in a dialog's select menus (fields/SelectMenuContext.js):
+// forced colors drop its background, so it gets an outline in the system highlight color.
+@media (forced-colors: active) {
+    .wprm-dialog-select__option--is-focused {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}

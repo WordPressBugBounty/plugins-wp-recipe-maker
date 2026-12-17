@@ -15,6 +15,13 @@ $performance = array(
 					'default' => true,
 				),
 				array(
+					'id' => 'performance_video_facade',
+					'name' => __( 'Load Recipe Videos on Click', 'wp-recipe-maker' ),
+					'description' => __( 'Show a preview image for YouTube and Vimeo videos and load the player only when a visitor clicks. This can speed up the page, but may make the video harder for search engines to find. The preview image may still load from the video provider.', 'wp-recipe-maker' ),
+					'type' => 'toggle',
+					'default' => false,
+				),
+				array(
 					'id' => 'only_load_assets_when_needed',
 					'name' => __( 'Only load Assets when needed', 'wp-recipe-maker' ),
 					'description' => __( 'Only load JS and CSS files when a recipe is found on the page. Disable to always load WPRM assets.', 'wp-recipe-maker' ),

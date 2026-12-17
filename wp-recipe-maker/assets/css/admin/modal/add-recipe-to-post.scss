@@ -1,79 +1,122 @@
-.wprm-admin-modal-add-recipe-to-post {
-    max-width: 600px;
-}
-
-.wprm-admin-modal-add-recipe-to-post-container {
-    padding: 20px;
-
-    p {
-        margin-top: 0;
-        margin-bottom: 20px;
-        font-size: 14px;
-    }
-
-    .wprm-admin-modal-add-recipe-to-post-options {
+// Add the recipe to a post (admin-modal/add-recipe-to-post), in the dialog frame (general/frame.scss).
+.wprm-admin-modal.wprm-admin-modal-add-recipe-to-post {
+    .wprm-admin-modal-add-recipe-to-post-form {
         display: flex;
         flex-direction: column;
-        gap: 30px;
+        gap: var(--wprm-modal-space-3);
+    }
 
-        .wprm-admin-modal-add-recipe-to-post-section {
-            h3 {
-                margin-top: 0;
-                margin-bottom: 15px;
-                font-size: 14px;
-                font-weight: 600;
-            }
+    .wprm-admin-modal-add-recipe-to-post-intro {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
 
-            .wprm-admin-modal-add-recipe-to-post-buttons {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 10px;
+    // Two cards to pick from, in line with the text above.
+    .wprm-admin-modal-add-recipe-to-post-choices {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
 
-                button {
-                    flex: 1;
-                    min-width: 200px;
-                }
-
-                @media (max-width: 782px) {
-                    flex-direction: column;
-
-                    button {
-                        width: 100%;
-                        min-width: 0;
-                    }
-                }
-            }
-
-            .wprm-admin-modal-add-recipe-to-post-existing {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 10px;
-                align-items: center;
-
-                > div {
-                    flex: 1;
-                    min-width: 200px;
-                }
-
-                button {
-                    flex: 0 0 auto;
-                    min-width: 120px;
-                }
-
-                @media (max-width: 782px) {
-                    flex-direction: column;
-
-                    > div {
-                        width: 100%;
-                        min-width: 0;
-                    }
-
-                    button {
-                        width: 100%;
-                        min-width: 0;
-                    }
-                }
-            }
+        > legend {
+            padding: 0;
+            margin: 0 0 var(--wprm-modal-space-1);
+            font-size: 14px;
+            font-weight: 600;
         }
+    }
+
+    // A card per choice. The picked one is tinted with a check, like a picked row of the picker
+    // (picker.scss); the radio itself is only there for the keyboard and screen readers, so the
+    // card draws the one focus ring.
+    .wprm-admin-modal-add-recipe-to-post-choice {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: var(--wprm-modal-space-2);
+        margin: 0 0 var(--wprm-modal-space-1);
+        padding: 8px 38px 8px 10px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        line-height: 1.4;
+        cursor: pointer;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+
+        &:hover {
+            background: var(--wprm-modal-color-subtle);
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: -1px;
+        }
+
+        input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+    }
+
+    .wprm-admin-modal-add-recipe-to-post-choice-picked,
+    .wprm-admin-modal-add-recipe-to-post-choice-picked:hover {
+        border-color: var(--wprm-modal-color-accent-light);
+        background: var(--wprm-modal-color-accent-light);
+    }
+
+    .wprm-admin-modal-add-recipe-to-post-choice-check {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        margin-top: -9px;
+        color: var(--wprm-modal-color-accent);
+        pointer-events: none;
+    }
+
+    .wprm-admin-modal-add-recipe-to-post-choice-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .wprm-admin-modal-add-recipe-to-post-choice-hint {
+        color: var(--wprm-modal-color-muted);
+        font-size: 12px;
+    }
+
+    // The picker (select/Picker.js) keeps one height, so the window stays put while results change.
+    .wprm-admin-modal-add-recipe-to-post-picker {
+        display: flex;
+        flex-direction: column;
+        height: 300px;
+    }
+
+    // A row of its own above the buttons: next to three buttons it would squeeze them apart.
+    .wprm-admin-modal-add-recipe-to-post-error {
+        flex: 1 0 100%;
+        color: #b32d2e;
+    }
+}
+
+@media (min-width: 782px) {
+    .wprm-admin-modal.wprm-admin-modal-frame.wprm-admin-modal-add-recipe-to-post {
+        width: min(600px, 94%);
+    }
+}
+
+@media (max-width: 781px) {
+    // The window fills the screen there: the picker takes what is left.
+    .wprm-admin-modal.wprm-admin-modal-add-recipe-to-post .wprm-admin-modal-add-recipe-to-post-picker {
+        height: auto;
+        min-height: 260px;
+        flex: 1 1 auto;
     }
 }

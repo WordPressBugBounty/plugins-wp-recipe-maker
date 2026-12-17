@@ -1,0 +1,60 @@
+// Preserve WordPress's notice stripe, dismissal and focus styles on the Plugins screen.
+// The licence script restores the original ID and error class after a failed request.
+.plugins-php {
+    #wprm-activate-license-container.error,
+    .notice.wprm-notice {
+        padding: 12px 16px;
+        border-radius: 4px;
+        background: #fff;
+        color: #1e1e1e;
+        font-size: 14px;
+        line-height: 1.5;
+
+        &.is-dismissible {
+            padding-inline-end: 40px;
+        }
+
+        > p {
+            margin: 0;
+            padding: 0;
+            font: inherit;
+        }
+
+        > p:first-child strong {
+            font-size: 15px;
+        }
+    }
+
+    #wprm-activate-license-container {
+        .wprm-license-entry,
+        .wprm-license-links,
+        .wprm-license-tracking {
+            display: flex;
+            align-items: center;
+            gap: 8px 16px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .wprm-license-entry {
+            gap: 8px;
+        }
+
+        .wprm-license {
+            max-width: 100%;
+            margin: 0;
+        }
+
+        .wprm-license-tracking {
+            flex-wrap: nowrap;
+            align-items: flex-start;
+            gap: 8px;
+            color: #50575e;
+
+            input {
+                margin: 2px 0 0;
+                flex: none;
+            }
+        }
+    }
+}

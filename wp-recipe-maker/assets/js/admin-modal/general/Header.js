@@ -7,15 +7,17 @@ const Header = (props) => {
     return (
         <div className="wprm-admin-modal-header">
             <h2>{ props.children }</h2>
-            <div
+            <button
+                type="button"
                 className="wprm-admin-modal-close"
+                aria-label={ __wprm( 'Close' ) }
                 onClick={props.onCloseModal}
             >
                 <Icon
                     type="close"
                     title={ __wprm( 'Close' ) }
                 />
-            </div>
+            </button>
         </div>
     );
 }

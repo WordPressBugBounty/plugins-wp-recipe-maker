@@ -300,7 +300,12 @@ class WPRM_Api_Ingredients {
 				if ( ! $recipe ) {
 					continue;
 				}
-	
+
+				// Rewriting a list that can't be read would replace it.
+				if ( $recipe->has_unrecoverable_meta( 'ingredients' ) ) {
+					continue;
+				}
+
 				$new_ingredients = array();
 				foreach ( $recipe->ingredients() as $ingredient_group ) {
 					$new_ingredient_group = $ingredient_group;
@@ -316,7 +321,8 @@ class WPRM_Api_Ingredients {
 					$new_ingredients[] = $new_ingredient_group;
 				}
 	
-				update_post_meta( $recipe->id(), 'wprm_ingredients', $new_ingredients );
+				// update_post_meta() unslashes, so slash first to keep literal backslashes.
+				WPRM_Meta_Storage::update( $recipe->id(), 'wprm_ingredients', wp_slash( $new_ingredients ) );
 			}
 		}
 	}

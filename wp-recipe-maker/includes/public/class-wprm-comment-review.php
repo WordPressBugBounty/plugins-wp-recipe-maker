@@ -45,8 +45,8 @@ class WPRM_Comment_Review {
 	 */
 	public static function comment_types_dropdown( $types ) {
 		if ( 'never' !== WPRM_Settings::get( 'metadata_review_include' ) ) {
-			$types['wprm_review_featured'] = __( 'Featured Reviews', 'wp-recipe-maker' );
-			$types['wprm_review_excluded'] = __( 'Excluded from Review Metadata', 'wp-recipe-maker' );
+			$types['wprm_review_featured'] = __( 'Featured reviews', 'wp-recipe-maker' );
+			$types['wprm_review_excluded'] = __( 'Excluded from review metadata', 'wp-recipe-maker' );
 		}
 
 		return $types;
@@ -62,15 +62,10 @@ class WPRM_Comment_Review {
 			$value = 'wprm_review_featured' === $wp_comment_query->query_vars['type'] ? 'featured' : 'excluded';
 			$wp_comment_query->query_vars['type'] = 'comment';
 
-			// When looking for a count, don't add the meta query. This makes sure the "Flagged Comments" option shows up in the dropdown.
-			if ( ! isset( $wp_comment_query->query_vars['count'] ) || false === $wp_comment_query->query_vars['count'] ) {
-				$wp_comment_query->query_vars['meta_query'] = array(
-					array(
-						'key' => 'wprm-comment-review',
-						'value' => $value,
-					),
-				);
-			}
+			// Use the same restriction for rows and pagination totals.
+			$condition = array( 'key' => 'wprm-comment-review', 'value' => $value );
+			$existing = $wp_comment_query->query_vars['meta_query'];
+			$wp_comment_query->query_vars['meta_query'] = $existing ? array( $existing, $condition ) : array( $condition );
 		}
 
 		return $wp_comment_query;
@@ -92,14 +87,14 @@ class WPRM_Comment_Review {
 				$new_columns[ $id ] = $label;
 
 				if ( ! $added && 'comment' === $id ) {
-					$new_columns['wprm_review'] = __( 'Review Metadata', 'wp-recipe-maker' );
+					$new_columns['wprm_review'] = __( 'Review metadata', 'wp-recipe-maker' );
 					$added = true;
 				}
 			}
 
 			// Make sure the column is always added.
 			if ( ! $added ) {
-				$new_columns['wprm_review'] = __( 'Review Metadata', 'wp-recipe-maker' );
+				$new_columns['wprm_review'] = __( 'Review metadata', 'wp-recipe-maker' );
 			}
 
 			$columns = $new_columns;
@@ -147,25 +142,24 @@ class WPRM_Comment_Review {
 			$rating = WPRM_Comment_Rating::get_rating_for( $comment_id );
 			$comment_text = trim( get_comment_text( $comment_id ) );
 
-			$statusses = array(
-				'na' => 'n/a',
+			$statuses = array(
+				'na' => __( 'N/A', 'wp-recipe-maker' ),
 				'default' => __( 'Default', 'wp-recipe-maker' ),
-				'featured' => __( 'Featured Review', 'wp-recipe-maker' ),
+				'featured' => __( 'Featured review', 'wp-recipe-maker' ),
 				'excluded' => __( 'Excluded', 'wp-recipe-maker' ),
 			);
 
-			$status = 'na';
-			if ( 0 < $rating && $comment_text ) {
-				$comment_review_status = get_comment_meta( $comment_id , 'wprm-comment-review', true );
-
-				if ( isset( $statusses[ $comment_review_status ] ) ) {
-					$status = $comment_review_status;
-				} else {
-					$status = 'default';
-				}
+			// Clearing the rating hides the review status without deleting it.
+			$rated_status = 'na';
+			if ( $comment_text ) {
+				$stored = get_comment_meta( $comment_id, 'wprm-comment-review', true );
+				$rated_status = isset( $statuses[ $stored ] ) ? $stored : 'default';
 			}
-			
-			echo '<span class="wprm-comment-review-status wprm-comment-review-status-' . esc_attr( $status ) . '">' . esc_html( $statusses[ $status ] ) . '</span>';
+			$status = 0 < $rating ? $rated_status : 'na';
+			printf(
+				'<span class="wprm-comment-review-status wprm-comment-review-status-%s" data-rated-status="%s" data-rated-label="%s" data-unrated-label="%s">%s</span>',
+				esc_attr( $status ), esc_attr( $rated_status ), esc_attr( $statuses[ $rated_status ] ), esc_attr( $statuses['na'] ), esc_html( $statuses[ $status ] )
+			);
 		}
 
 		return $column;
@@ -179,10 +173,11 @@ class WPRM_Comment_Review {
 			if ( 0 < $rating && $comment_text ) {
 				$comment_review_status = get_comment_meta( $comment->comment_ID , 'wprm-comment-review', true );
 				?>
+				<label for="wprm-comment-review"><?php esc_html_e( 'Review metadata', 'wp-recipe-maker' ); ?></label>
 				<select name="wprm-comment-review" id="wprm-comment-review">
-					<option value="default"><?php esc_html_e( 'This is a regular comment (default)', 'wp-recipe-maker' ); ?></option>
-					<option value="featured"<?php if ( 'featured' === $comment_review_status ) { echo ' selected="selected"'; } ?>><?php esc_html_e( 'Mark as a "Featured Review" to always use in the metadata', 'wp-recipe-maker' ); ?></option>
-					<option value="excluded"<?php if ( 'excluded' === $comment_review_status ) { echo ' selected="selected"'; } ?>><?php esc_html_e( 'Exclude this comment from the review metadata', 'wp-recipe-maker' ); ?></option>
+					<option value="default"><?php esc_html_e( 'Regular comment (default)', 'wp-recipe-maker' ); ?></option>
+					<option value="featured"<?php if ( 'featured' === $comment_review_status ) { echo ' selected="selected"'; } ?>><?php esc_html_e( 'Featured review (always include)', 'wp-recipe-maker' ); ?></option>
+					<option value="excluded"<?php if ( 'excluded' === $comment_review_status ) { echo ' selected="selected"'; } ?>><?php esc_html_e( 'Exclude from review metadata', 'wp-recipe-maker' ); ?></option>
 				</select>
 				<?php
 			}

@@ -1,0 +1,27 @@
+// Use on links and buttons with a Dashicon next to the label in either order.
+.wp-core-ui a.wprm-icon-link,
+.wp-core-ui button.wprm-icon-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    > .dashicons {
+        flex: none;
+        width: 1em;
+        height: 1em;
+        font-size: 16px;
+        text-decoration: none;
+
+        // Dashicons inherit decoration. An inline-block also stops the link's
+        // underline from propagating through the flex item to the glyph.
+        &::before {
+            display: inline-block;
+            text-decoration: none;
+        }
+    }
+
+    // WordPress sizes the line box for a 20px icon, even on compact buttons.
+    &.button > .dashicons {
+        line-height: 1;
+    }
+}

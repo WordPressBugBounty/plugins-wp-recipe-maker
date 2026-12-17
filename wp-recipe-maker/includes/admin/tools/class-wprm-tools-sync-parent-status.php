@@ -197,21 +197,27 @@ class WPRM_Tools_Sync_Parent_Status {
 	 */
 	private static function sync_parent_status_for_recipe( $post_id ) {
 		$post_id = intval( $post_id );
-		$title = get_the_title( $post_id );
 		$entry = array(
 			'post_id' => $post_id,
-			'recipe' => $title ? $title . ' (#' . $post_id . ')' : '#' . $post_id,
+			'recipe' => '#' . $post_id,
 			'parent_post_id' => 0,
 			'parent_post' => '-',
-			'recipe_status' => get_post_status( $post_id ),
+			'recipe_status' => false,
 			'parent_status' => false,
 			'result' => 'skipped_invalid_recipe',
 			'status' => __( 'Skipped: invalid recipe', 'wp-recipe-maker' ),
 			'details' => __( 'Recipe could not be loaded.', 'wp-recipe-maker' ),
 		);
 
-		if ( ! $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
+		// The IDs come from the request, only name a recipe the current user may read.
+		if ( 0 >= $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
 			return $entry;
+		}
+
+		if ( WPRM_Recipe_Manager::current_user_can_read_post( $post_id ) ) {
+			$title = get_the_title( $post_id );
+			$entry['recipe'] = $title ? $title . ' (#' . $post_id . ')' : '#' . $post_id;
+			$entry['recipe_status'] = get_post_status( $post_id );
 		}
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
@@ -240,19 +246,25 @@ class WPRM_Tools_Sync_Parent_Status {
 			return $entry;
 		}
 
-		$parent_title = get_the_title( $parent_post_id );
-		$entry['parent_post'] = $parent_title ? $parent_title . ' (#' . $parent_post_id . ')' : '#' . $parent_post_id;
-		$entry['parent_status'] = $parent_post->post_status;
+		// The title and status of the parent post are only for who may read it, the recipe still gets synced.
+		$parent_readable = WPRM_Recipe_Manager::current_user_can_read_post( $parent_post );
+		$entry['parent_post'] = '#' . $parent_post_id;
+
+		if ( $parent_readable ) {
+			$parent_title = get_the_title( $parent_post_id );
+			$entry['parent_post'] = $parent_title ? $parent_title . ' (#' . $parent_post_id . ')' : '#' . $parent_post_id;
+			$entry['parent_status'] = $parent_post->post_status;
+		}
 
 		$allowed_parent_statuses = array( 'publish', 'future', 'draft', 'private' );
 		if ( ! in_array( $parent_post->post_status, $allowed_parent_statuses, true ) ) {
 			$entry['result'] = 'skipped_unsupported_parent_status';
 			$entry['status'] = __( 'Skipped: unsupported parent status', 'wp-recipe-maker' );
-			$entry['details'] = sprintf(
+			$entry['details'] = $parent_readable ? sprintf(
 				/* translators: %s: parent post status */
 				__( 'Parent post status "%s" is not supported.', 'wp-recipe-maker' ),
 				$parent_post->post_status
-			);
+			) : __( 'The status of the parent post is not supported.', 'wp-recipe-maker' );
 			return $entry;
 		}
 

@@ -5,35 +5,140 @@ import SVG from 'react-inlinesvg';
 const { hooks } = WPRecipeMakerAdmin['wp-recipe-maker/dist/shared'];
 
 const isTabHotkey = isKeyHotkey('tab');
-const isValidHexColor = ( value ) => /^#[0-9a-f]{3,6}$/i.test( value );
-const noTipIconValue = '__none__';
 
 import Icon from 'Shared/Icon';
+import Tooltip from 'Shared/Tooltip';
 import { __wprm } from 'Shared/Translations';
+import { formatText } from 'Shared/placeholders';
+
+import { getTypedGroupName, hasStepExtras } from '../recipe/writing/steps';
+import { colorTipIcon, getTipDefaults, getTipLabel, resolveTip } from '../recipe/tips';
 
 import FieldInstructionMedia from './FieldInstructionMedia';
-import FieldInstructionIngredients from './FieldInstructionIngredients';
-import FieldInstructionEquipment from './FieldInstructionEquipment';
+import FieldInstructionUses from './FieldInstructionUses';
 
 import FieldRichText from './FieldRichText';
 import FieldText from './FieldText';
 import FieldTextarea from './FieldTextarea';
 import FieldVideoTime from './FieldVideoTime';
 import Media from '../general/Media';
+import RowMenu from '../general/RowMenu';
+import { TipStyleDialog, getEditorFor } from '../recipe/tip-style';
+import { focusTrigger } from '../recipe/shell/layers';
 
-const handle = (provided) => (
+const stripTags = ( html ) => `${ html || '' }`.replace( /<[^>]*>/g, '' ).trim();
+
+/**
+ * The props of the tip's dialog for a tip row: its icon, colors, look and label.
+ *
+ * @param {Object} props Props of the tip.
+ * @param {string} focus 'label' to open the dialog with the focus in its Label field.
+ * @return {Object} Props of TipStyle (recipe/tip-style).
+ */
+const tipStyleOptions = ( props, focus ) => ( {
+    tip_icon: props.tip_icon || '',
+    tip_style: props.tip_style || '',
+    tip_accent: props.tip_accent || '',
+    tip_text_color: props.tip_text_color || '',
+    tip_label: props.tip_label || '',
+    tip_text: props.text || '',
+    focus,
+    // What "Default" stands for: the site's default recipe template.
+    tip_defaults: getTipDefaults( props.recipeType ),
+    // For "Use for all 3 tips in this recipe".
+    tip_count: props.onChangeAllTipsStyle && props.instructions ? props.instructions.filter( ( row ) => 'tip' === row.type ).length : 0,
+    onSave: ( tipStyle ) => {
+        if ( tipStyle.all && props.onChangeAllTipsStyle ) {
+            // The look goes to every tip; the label stays this tip's own.
+            props.onChangeAllTipsStyle( tipStyle, { uid: props.uid, tip_label: tipStyle.tip_label } );
+        } else if ( props.onChangeTipStyle ) {
+            props.onChangeTipStyle( tipStyle.tip_icon, tipStyle.tip_accent, tipStyle.tip_style, tipStyle.tip_text_color, tipStyle.tip_label );
+        } else {
+            props.onChangeTipIcon( tipStyle.tip_icon );
+            props.onChangeTipAccent( tipStyle.tip_accent );
+            if ( props.onChangeTipTextColor ) {
+                props.onChangeTipTextColor( tipStyle.tip_text_color );
+            }
+            if ( props.onChangeTipLabel ) {
+                props.onChangeTipLabel( tipStyle.tip_label );
+            }
+        }
+    },
+} );
+
+/**
+ * The row's "⋯" menu (plan section 14), when the list passes the actions.
+ */
+const rowMenu = ( props, kind ) => {
+    if ( ! props.onMove ) {
+        return null;
+    }
+
+    const items = [
+        { id: 'up', label: __wprm( 'Move up' ), disabled: 0 === props.index, onSelect: () => props.onMove( -1 ) },
+        { id: 'down', label: __wprm( 'Move down' ), disabled: !! props.isLast, onSelect: () => props.onMove( 1 ) },
+    ];
+
+    if ( 'group' !== kind && props.groups && props.groups.length ) {
+        items.push( {
+            id: 'groups',
+            heading: __wprm( 'Move to group' ),
+            items: props.groups
+                .filter( ( group ) => group.uid !== props.groupUid )
+                .map( ( group ) => ( {
+                    id: `group-${ group.uid }`,
+                    label: stripTags( group.name ) || __wprm( 'Untitled group' ),
+                    onSelect: () => props.onMoveToGroup( group.uid ),
+                } ) ),
+        } );
+    }
+
+    items.push(
+        { id: 'above', label: __wprm( 'Insert step above' ), keepFocus: false, onSelect: props.onInsertAbove },
+        { id: 'below', label: __wprm( 'Insert step below' ), keepFocus: false, onSelect: props.onAdd },
+    );
+    if ( 'instruction' === kind && props.canName && ! props.showName ) {
+        items.push( { id: 'name', label: __wprm( 'Add step name' ), keepFocus: false, onSelect: props.onNameStep } );
+    }
+    // Inside the recipe editor, which passes openSecondaryModal. Focus goes back to "⋯" first,
+    // so the dialog gives it back there.
+    if ( 'tip' === kind && props.openSecondaryModal ) {
+        items.unshift( { id: 'style', label: __wprm( 'Change tip style…' ), onSelect: () => props.onOpenTipStyle() } );
+    }
+    if ( 'instruction' === kind && props.onAddTipBelow ) {
+        items.push( { id: 'tip', label: __wprm( 'Add tip below' ), keepFocus: false, onSelect: props.onAddTipBelow } );
+    }
+    if ( 'tip' !== kind && props.onConvert ) {
+        items.push( { id: 'convert', label: 'group' === kind ? __wprm( 'Convert to step' ) : __wprm( 'Convert to group' ), keepFocus: false, onSelect: props.onConvert } );
+    }
+    items.push( { id: 'delete', label: __wprm( 'Delete' ), keepFocus: false, onSelect: props.onDelete } );
+
+    const labels = {
+        group: __wprm( 'Group actions' ),
+        tip: __wprm( 'Tip actions' ),
+        instruction: __wprm( 'Step actions' ),
+    };
+
+    return <RowMenu label={ labels[ kind ] } items={ items } />;
+};
+
+const handle = ( provided, stepNumber ) => (
     <div
         className="wprm-admin-modal-field-instruction-handle"
         {...provided.dragHandleProps}
         tabIndex="-1"
-    ><Icon type="drag" /></div>
+    >
+        { stepNumber && <span className="wprm-admin-modal-field-instruction-number" aria-hidden="true">{ stepNumber }</span> }
+        <Icon type="drag" />
+    </div>
 );
 
-const group = (props, provided) => (
+const group = (props, provided, snapshot) => (
     <div
         className="wprm-admin-modal-field-instruction-group"
         ref={provided.innerRef}
         {...provided.draggableProps}
+        data-wprm-dragging={ snapshot.isDragging || undefined }
     >
         <div className="wprm-admin-modal-field-instruction-main-container">
             { handle(provided) }
@@ -43,6 +148,7 @@ const group = (props, provided) => (
                     toolbar="no-styling"
                     value={ props.name }
                     placeholder={ __wprm( 'Instruction Group Header' ) }
+                    aria-label={ __wprm( 'Instruction group name' ) }
                     onChange={(value, changeOptions = {}) => props.onChangeName(value, changeOptions)}
                     onKeyDown={(event) => {
                         if ( isTabHotkey(event) ) {
@@ -54,41 +160,107 @@ const group = (props, provided) => (
         </div>
         <div className="wprm-admin-modal-field-instruction-after-container">
             <div className="wprm-admin-modal-field-instruction-after-container-icons">
-                <Icon
-                    type="trash"
-                    title={ __wprm( 'Delete' ) }
-                    onClick={ props.onDelete }
-                />
-                <Icon
-                    type="plus-text"
-                    title={ __wprm( 'Insert Group After' ) }
-                    onClick={ props.onAddGroup }
-                />
-                <Icon
-                    type="plus"
-                    title={ __wprm( 'Insert Instruction After' ) }
-                    onClick={ props.onAdd }
-                />
+                { rowMenu( props, 'group' ) }
             </div>
         </div>
     </div>
 );
 
+/**
+ * "+ Ingredient" and "+ Equipment" of a step, next to its photo tile. On a screen with a
+ * pointer they show only on the step that is pointed at or has focus; they always keep their
+ * room, so rows don't move (instructions.scss). Each opens its picker on the line under the step's text at once.
+ *
+ * @param {Object} props Props of the step, with the picker state of FieldInstruction.
+ */
+const pickerButtons = ( props ) => {
+    const kinds = [];
+    if ( props.showIngredients ) {
+        kinds.push( { id: 'ingredients', label: __wprm( 'Ingredient' ) } );
+    }
+    if ( props.showEquipment ) {
+        kinds.push( { id: 'equipment', label: __wprm( 'Equipment' ) } );
+    }
+    if ( ! kinds.length ) {
+        return null;
+    }
+
+    return (
+        <span className="wprm-admin-modal-field-instruction-use-buttons">
+            {
+                kinds.map( ( kind ) => (
+                    <button
+                        key={ kind.id }
+                        type="button"
+                        ref={ ( button ) => props.pickerButtonRef( kind.id, button ) }
+                        className="wprm-admin-modal-field-instruction-uses-add"
+                        aria-expanded={ kind.id === props.picking }
+                        onMouseDown={ ( event ) => {
+                            // While its picker is open the press closes it, instead of the
+                            // field losing focus first and the press opening it again.
+                            if ( kind.id === props.picking ) {
+                                event.preventDefault();
+                            }
+                        } }
+                        onClick={ () => kind.id === props.picking ? props.onClosePicker( true ) : props.onPick( kind.id ) }
+                    >+ { kind.label }</button>
+                ) )
+            }
+        </span>
+    );
+};
+
+/**
+ * The room a step's "+ Ingredient", "+ Equipment" and photo tile take, kept empty in a tip's
+ * row so the tip ends where the step text does. It holds the same labels, so it is as wide
+ * as the buttons in every language (instructions.scss hides it).
+ *
+ * @param {Object} props Props of the tip.
+ */
+const tipSpacer = ( props ) => {
+    const labels = [];
+    if ( props.showIngredients ) {
+        labels.push( __wprm( 'Ingredient' ) );
+    }
+    if ( props.showEquipment ) {
+        labels.push( __wprm( 'Equipment' ) );
+    }
+
+    return [
+        0 < labels.length
+        &&
+        <span key="buttons" className="wprm-admin-modal-field-instruction-use-buttons wprm-admin-modal-field-instruction-tip-spacer" aria-hidden="true">
+            { labels.map( ( label ) => <span key={ label } className="wprm-admin-modal-field-instruction-uses-add">+ { label }</span> ) }
+        </span>,
+        'media' === props.editMode
+        &&
+        <span key="media" className="wprm-admin-modal-field-instruction-tip-spacer wprm-admin-modal-field-instruction-tip-spacer-media" aria-hidden="true"></span>,
+    ];
+};
+
 const instruction = (props, provided) => {
     const isTip = 'tip' === props.type;
-    const tipAccent = isTip && isValidHexColor( props.tip_accent ) ? props.tip_accent : '#2b6cb0';
-    const tipTextColor = isTip && isValidHexColor( props.tip_text_color ) ? props.tip_text_color : '#000000';
-    const allIcons = wprm_admin_modal && wprm_admin_modal.icons ? wprm_admin_modal.icons : {};
-    const rawTipIcon = isTip && props.tip_icon ? props.tip_icon.trim() : '';
-    const tipIconIsNone = rawTipIcon && noTipIconValue === rawTipIcon.toLowerCase();
-    const tipIconIsKnown = ! tipIconIsNone && rawTipIcon && allIcons.hasOwnProperty( rawTipIcon );
-    const tipIconIsUrl = ! tipIconIsNone && rawTipIcon && /^https?:\/\//i.test( rawTipIcon );
-    const defaultTipIcon = allIcons.hasOwnProperty( 'lightbulb' ) ? allIcons.lightbulb.url : '';
-    const tipIconUrl = tipIconIsNone ? '' : ( tipIconIsKnown ? allIcons[ rawTipIcon ].url : ( tipIconIsUrl ? rawTipIcon : defaultTipIcon ) );
-    const tipIconSvg = ! tipIconIsNone && ( tipIconIsKnown || ( ! rawTipIcon && defaultTipIcon ) );
+    // The tip as the recipe card will show it, with the default template's settings for
+    // what it leaves at their default.
+    const tipLook = isTip ? resolveTip( props, getTipDefaults( props.recipeType ) ) : false;
+    const tipAccent = tipLook ? tipLook.accent : '';
+    const tipIconUrl = tipLook && tipLook.icon ? tipLook.icon.url : '';
+    const tipIconSvg = !! ( tipLook && tipLook.icon && tipLook.icon.svg );
+    const tipIconColor = tipLook ? tipLook.iconColor : '';
+    // A label above the tip's text, as on the recipe card. Pressed, it opens the tip's dialog
+    // in its Label field.
+    const tipLabel = isTip ? getTipLabel( props.tip_label ) : '';
+    const tipLabelId = `wprm-instruction-tip-label-${ props.uid }`;
+    // A step that only says "For the sauce:" offers to become a group (plan 10.3).
+    const groupOffer = ! isTip
+        && ! props.splitOffer
+        && !! props.onMakeGroup
+        && props.text !== props.keptAsStep
+        && ! hasStepExtras( props )
+        && false !== getTypedGroupName( props.text );
     const draggableProps = provided.draggableProps ? provided.draggableProps : {};
     const draggableStyle = draggableProps.style ? draggableProps.style : {};
-    const instructionStyle = isTip ? { ...draggableStyle, '--wprm-admin-tip-accent': tipAccent, '--wprm-admin-tip-text-color': tipTextColor } : draggableStyle;
+    const instructionStyle = isTip ? { ...draggableStyle, '--wprm-admin-tip-accent': tipLook.accent, '--wprm-admin-tip-text-color': tipLook.editorTextColor, '--wprm-admin-tip-contrast': tipLook.contrastColor } : draggableStyle;
     let video = {
         type: 'none',
         embed: '',
@@ -113,51 +285,185 @@ const instruction = (props, provided) => {
 
     return (
         <div
-            className={ `wprm-admin-modal-field-instruction${ isTip ? ' wprm-admin-modal-field-instruction-tip' : '' }` }
+            className={ `wprm-admin-modal-field-instruction${ isTip ? ` wprm-admin-modal-field-instruction-tip wprm-admin-modal-field-instruction-tip-style-${ tipLook.style }${ tipLabel ? ' wprm-admin-modal-field-instruction-tip-has-label' : '' }` : '' }` }
             ref={provided.innerRef}
             {...draggableProps}
             style={ instructionStyle }
+            data-wprm-dragging={ props.isDragging || undefined }
         >
             <div className="wprm-admin-modal-field-instruction-main-container">
-                { handle(provided) }
+                { handle( provided, isTip ? undefined : props.stepNumber ) }
+                { ! isTip && <span className="screen-reader-text" id={ `wprm-instruction-number-${ props.uid }` }>{ formatText( __wprm( 'Step %number%' ), { number: props.stepNumber } ) }</span> }
                 <div className="wprm-admin-modal-field-instruction-text-container">
                     <div className="wprm-admin-modal-field-instruction-text-name-container">
-                        <div className={ `wprm-admin-modal-field-instruction-text-editor-container${ isTip && tipIconUrl ? ' wprm-admin-modal-field-instruction-text-editor-container-tip-icon' : '' }` }>
+                        <div className={ `wprm-admin-modal-field-instruction-text-editor-container${ isTip && tipIconUrl ? ' wprm-admin-modal-field-instruction-text-editor-container-tip-icon' : '' }${ isTip && tipLook.icon && tipLook.icon.keepColors ? ' wprm-admin-modal-field-instruction-text-editor-container-tip-icon-keep-colors' : '' }` }>
                             {
                                 isTip && tipIconUrl
                                 &&
-                                <span className="wprm-admin-modal-field-instruction-tip-input-icon" aria-hidden="true">
-                                    {
-                                        tipIconSvg
-                                        ?
-                                        <SVG
+                                ( () => {
+                                    const tipIcon = tipIconSvg
+                                        ? <SVG
+                                            // The preprocessor only runs for a new key.
+                                            key={ `${ tipIconUrl }|${ tipIconColor }` }
                                             src={ tipIconUrl }
-                                            preProcessor={ ( code ) => code.replace(/#[0-9a-f]{3,6}/gi, tipAccent ) }
+                                            preProcessor={ colorTipIcon( tipLook.icon, tipIconColor ) }
                                         />
-                                        :
-                                        <img src={ tipIconUrl } alt="" />
+                                        : <img src={ tipIconUrl } alt="" />;
+
+                                    if ( ! props.openSecondaryModal ) {
+                                        return <span className="wprm-admin-modal-field-instruction-tip-input-icon" aria-hidden="true">{ tipIcon }</span>;
                                     }
-                                </span>
+
+                                    // A shortcut to the tip's style dialog, also in the row's menu. Out
+                                    // of the tab order, so Tab keeps moving between the rows' text.
+                                    return (
+                                        <Tooltip content={ __wprm( 'Change tip style…' ) }>
+                                            <button
+                                                type="button"
+                                                className="wprm-admin-modal-field-instruction-tip-input-icon wprm-admin-modal-field-instruction-tip-style-button"
+                                                aria-label={ __wprm( 'Change tip style…' ) }
+                                                tabIndex={ -1 }
+                                                onClick={ ( e ) => {
+                                                    focusTrigger( e );
+                                                    props.onOpenTipStyle( e.currentTarget );
+                                                } }
+                                            >{ tipIcon }</button>
+                                        </Tooltip>
+                                    );
+                                } )()
+                            }
+                            {
+                                tipLabel
+                                &&
+                                (
+                                    props.openSecondaryModal
+                                    ? <Tooltip content={ __wprm( 'Change label…' ) }>
+                                        <button
+                                            type="button"
+                                            id={ tipLabelId }
+                                            className="wprm-admin-modal-field-instruction-tip-label"
+                                            // Out of the tab order, like the icon: the text field
+                                            // names the label as its description.
+                                            tabIndex={ -1 }
+                                            onClick={ ( e ) => {
+                                                focusTrigger( e );
+                                                props.onOpenTipStyle( e.currentTarget, 'label' );
+                                            } }
+                                        >{ tipLabel }</button>
+                                    </Tooltip>
+                                    : <span id={ tipLabelId } className="wprm-admin-modal-field-instruction-tip-label">{ tipLabel }</span>
+                                )
                             }
                             <FieldRichText
                                 className="wprm-admin-modal-field-instruction-text"
-                                ingredients={ isTip ? [] : props.ingredients }
-                                instructionsRef={ props.instructionsRef }
-                                allIngredients={ isTip ? null : ( props.hasOwnProperty( 'allIngredients' ) ? props.allIngredients : null ) }
-                                inlineIngredientsPortalRendered={ isTip ? false : props.inlineIngredientsPortalRendered }
-                                inlineIngredientsPortal={ props.hasOwnProperty( 'inlineIngredientsPortal' ) ? props.inlineIngredientsPortal : null }
+                                aria-label={ isTip ? __wprm( 'Tip text' ) : __wprm( 'Step text' ) }
+                                aria-describedby={ isTip ? ( tipLabel ? tipLabelId : undefined ) : `wprm-instruction-number-${ props.uid }` }
                                 value={ props.text }
-                                placeholder={ isTip ? __wprm( 'Tip to clarify this instruction step.' ) : __wprm( 'This is one step of the instructions.' ) }
+                                placeholder={ isTip ? __wprm( 'Tip to clarify this instruction step.' ) : __wprm( 'Describe this step. Press Enter twice for the next one.' ) }
                                 onChange={(value, changeOptions = {}) => props.onChangeText(value, changeOptions)}
                                 onKeyDown={(event) => {
                                     if ( isTabHotkey(event) ) {
                                         props.onTab(event);
+                                    } else if ( props.splitOffer && ! [ 'Shift', 'Meta', 'Control', 'Alt' ].includes( event.key ) ) {
+                                        // Typing on means keeping the paste as it is.
+                                        props.onDismissSplit();
                                     }
                                 }}
+                                editorRef={ props.editorRef }
+                                onEnterAtEmptyEnd={ props.onEnterAtEmptyEnd }
+                                onBackspaceWhenEmpty={ props.onBackspaceWhenEmpty }
+                                onArrowUpAtFirstLine={ props.onArrowUpAtFirstLine }
+                                onArrowDownAtLastLine={ props.onArrowDownAtLastLine }
+                                onPasteParagraphs={ props.onPasteParagraphs }
+                                commandField={ isTip ? 'tip' : 'step' }
+                                slashRow={ isTip ? null : {
+                                    addTipBelow: props.onAddTipBelow,
+                                    addGroup: props.onSlashGroup,
+                                    addPhoto: () => Media.selectImage( ( attachment ) => props.onChangeImage( attachment.id, attachment.url ) ),
+                                    addVideo: props.allowVideo ? () => Media.selectVideo( ( attachment ) => props.onChangeVideo( {
+                                        ...video,
+                                        type: 'upload',
+                                        id: attachment.attributes.id,
+                                        thumb: attachment.attributes.thumb.src,
+                                    }, {
+                                        historyMode: 'immediate',
+                                        historyBoundary: true,
+                                    } ) ) : null,
+                                } }
                                 key={ props.hasOwnProperty( 'externalUpdate' ) ? props.externalUpdate : null }
                             />
+                            {
+                                // A tray joined to the bottom of the step text, as wide as it.
+                                0 < props.splitOffer
+                                &&
+                                <div className="wprm-recipe-editor-split-offer" role="group" aria-label={ __wprm( 'Pasted paragraphs' ) }>
+                                    <span className="wprm-recipe-editor-split-offer-message">{
+                                        0 < props.splitGroups
+                                        ? __wprm( 'This looks like steps with group headings.' )
+                                        : formatText( __wprm( 'This looks like %count% steps.' ), { count: props.splitOffer } )
+                                    }</span>
+                                    <button
+                                        type="button"
+                                        className="button button-primary button-small"
+                                        onClick={ props.onSplit }
+                                    >{
+                                        0 < props.splitGroups
+                                        ? __wprm( 'Split into steps and groups' )
+                                        : formatText( __wprm( 'Split into %count% steps' ), { count: props.splitOffer } )
+                                    }</button>
+                                    <button
+                                        type="button"
+                                        className="button-link"
+                                        onClick={ props.onDismissSplit }
+                                    >{ __wprm( 'Keep as one' ) }</button>
+                                </div>
+                            }
+                            {
+                                // Shown while the step has focus. Pressing the buttons keeps the
+                                // focus in the step, so the tray stays until the click lands.
+                                groupOffer
+                                &&
+                                <div
+                                    className="wprm-recipe-editor-split-offer wprm-recipe-editor-group-offer"
+                                    role="group"
+                                    aria-label={ __wprm( 'Group heading' ) }
+                                    onMouseDown={ ( event ) => event.preventDefault() }
+                                >
+                                    <span className="wprm-recipe-editor-split-offer-message">{ __wprm( 'A line ending in a colon can start a group.' ) }</span>
+                                    <button
+                                        type="button"
+                                        className="button button-primary button-small"
+                                        onClick={ props.onMakeGroup }
+                                    >{ __wprm( 'Make it a group' ) }</button>
+                                    <button
+                                        type="button"
+                                        className="button-link"
+                                        onClick={ () => props.onKeepAsStep( props.text ) }
+                                    >{ __wprm( 'Keep as a step' ) }</button>
+                                </div>
+                            }
                         </div>
                     </div>
+                    {
+                        ! isTip
+                        &&
+                        <FieldInstructionUses { ...props } />
+                    }
+                    {
+                        ! isTip
+                        && 'embed' === video.type
+                        && 'media' === props.editMode
+                        &&
+                        <div className="wprm-admin-modal-field-instruction-video-container wprm-admin-modal-field-instruction-video-embed">
+                            <FieldTextarea
+                                value={ video.embed }
+                                aria-label={ __wprm( 'Instruction video URL or embed code' ) }
+                                placeholder={ __wprm( 'Instruction video URL or embed code' ) }
+                                onChange={ ( embed ) => props.onChangeVideo( { ...video, embed } ) }
+                                onBlur={ ( embed ) => props.onChangeVideo( { ...video, embed }, { historyBoundary: true } ) }
+                            />
+                        </div>
+                    }
                     {
                         ! isTip
                         &&
@@ -232,411 +538,180 @@ const instruction = (props, provided) => {
                 </div>
             </div>
             <div className="wprm-admin-modal-field-instruction-after-container">
-                <div className="wprm-admin-modal-field-instruction-after-container-icons">
-                    <Icon
-                        type="trash"
-                        title={ __wprm( 'Delete' ) }
-                        onClick={ props.onDelete }
-                    />
-                    <Icon
-                        type="plus-text"
-                        title={ __wprm( 'Insert Group After' ) }
-                        onClick={ props.onAddGroup }
-                    />
-                    <Icon
-                        type="plus"
-                        title={ __wprm( 'Insert Instruction After' ) }
-                        onClick={ props.onAdd }
-                    />
-                </div>
+                { isTip ? tipSpacer( props ) : pickerButtons( props ) }
                 {
                     ! isTip
-                    &&
-                    'summary' === props.editMode
-                    &&
-                    <div className="wprm-admin-modal-field-instruction-after-container-summary">
-                        <FieldRichText
-                            singleLine
-                            className="wprm-admin-modal-field-instruction-name"
-                            toolbar={ 'none' }
-                            value={ props.hasOwnProperty( 'name' ) ? props.name : '' }
-                            placeholder={ __wprm( 'Step Summary' ) }
-                            onChange={(value, changeOptions = {}) => props.onChangeName(value, changeOptions)}
-                        />
-                    </div>
-                }
-                {
-                    'media' === props.editMode
+                    && 'media' === props.editMode
                     &&
                     <FieldInstructionMedia
                         { ...props }
                         video={ video }
                     />
                 }
-                {
-                    ! isTip
-                    &&
-                    'ingredients' === props.editMode
-                    &&
-                    <FieldInstructionIngredients
-                        { ...props }
-                    />
-                }
-                {
-                    ! isTip
-                    &&
-                    'equipment' === props.editMode
-                    &&
-                    <FieldInstructionEquipment
-                        { ...props }
-                    />
-                }
+                <div className="wprm-admin-modal-field-instruction-after-container-icons">
+                    { rowMenu( props, isTip ? 'tip' : 'instruction' ) }
+                </div>
             </div>
         </div>
     )
 };
 
 export default class FieldInstruction extends Component {
-    shouldComponentUpdate(nextProps) {
+    constructor( props ) {
+        super( props );
+
+        // The name field shows for a step that has a name, or once it was asked for in the row menu.
+        // Which picker of what the step uses is open: 'ingredients', 'equipment' or null.
+        // The editor the tip's style dialog is open in, or null.
+        // The field of that dialog to start in: 'label', or null for its own start.
+        this.state = { naming: false, picking: null, tipStyleEditor: null, tipStyleFocus: null };
+
+        // The buttons that open the pickers, to give focus back to after Escape.
+        this.pickerButtons = {};
+        this.focusAfterPicking = null;
+        this.pickerButtonRef = ( kind, button ) => { this.pickerButtons[ kind ] = button; };
+        this.onPick = ( kind ) => this.setState( { picking: kind } );
+        // From the tip's icon, or the focused "⋯" button for its menu.
+        this.onOpenTipStyle = ( from, focus = null ) => {
+            const editor = getEditorFor( from || document.activeElement );
+            if ( editor ) {
+                this.tipStyleOpener = from || document.activeElement;
+                this.setState( { tipStyleEditor: editor, tipStyleFocus: 'label' === focus ? 'label' : null } );
+            }
+        };
+        this.onCloseTipStyle = () => {
+            const editor = this.state.tipStyleEditor;
+            this.setState( { tipStyleEditor: null } );
+
+            // The tip's icon opens the dialog, but a tip saved without an icon no longer has
+            // that button to give focus back to: focus goes to the tip's "⋯" instead of the page.
+            const opener = this.tipStyleOpener;
+            this.tipStyleOpener = null;
+            window.setTimeout( () => {
+                const active = document.activeElement;
+
+                if ( opener && opener.isConnected ) {
+                    return;
+                }
+
+                const row = editor && editor.isConnected ? editor.querySelector( `[data-rbd-draggable-id="instruction-${ this.props.uid }"]` ) : null;
+                const menuButton = row ? row.querySelector( '.wprm-recipe-editor-row-menu-button' ) : null;
+
+                if ( menuButton && ( ! active || active === document.body ) ) {
+                    menuButton.focus();
+                }
+            } );
+        };
+        this.onClosePicker = ( returnFocus ) => {
+            this.focusAfterPicking = returnFocus ? this.state.picking : null;
+            this.setState( { picking: null } );
+        };
+    }
+
+    componentDidUpdate( prevProps, prevState ) {
+        if ( prevState.picking && ! this.state.picking && this.focusAfterPicking ) {
+            const button = this.pickerButtons[ this.focusAfterPicking ];
+            this.focusAfterPicking = null;
+            if ( button ) {
+                button.focus();
+            }
+        }
+    }
+
+    shouldComponentUpdate( nextProps, nextState ) {
         // Check simpler props first.
         if (
-            this.props.uid !== nextProps.uid
+            this.state.naming !== nextState.naming
+            || this.state.picking !== nextState.picking
+            || this.state.tipStyleEditor !== nextState.tipStyleEditor
+            || this.props.stepNumber !== nextProps.stepNumber
+            || this.props.showIngredients !== nextProps.showIngredients
+            || this.props.showEquipment !== nextProps.showEquipment
+            || this.props.canName !== nextProps.canName
+            || this.props.suggestKey !== nextProps.suggestKey
+            // What the step's chips are called, only for a step that has some.
+            || ( ( nextProps.ingredients || [] ).length && this.props.ingredientLabelsKey !== nextProps.ingredientLabelsKey )
+            || ( ( nextProps.equipment || [] ).length && this.props.equipmentLabelsKey !== nextProps.equipmentLabelsKey )
+            || this.props.uid !== nextProps.uid
             || this.props.index !== nextProps.index
             || this.props.type !== nextProps.type
+            || this.props.recipeType !== nextProps.recipeType
             || this.props.editMode !== nextProps.editMode
             || this.props.allowVideo !== nextProps.allowVideo
+            || this.props.splitOffer !== nextProps.splitOffer
+            || this.props.splitGroups !== nextProps.splitGroups
+            || this.props.keptAsStep !== nextProps.keptAsStep
+            || this.props.editorRef !== nextProps.editorRef
+            || this.props.isLast !== nextProps.isLast
+            || this.props.groupUid !== nextProps.groupUid
+            || ( this.props.groups !== nextProps.groups && JSON.stringify( this.props.groups ) !== JSON.stringify( nextProps.groups ) )
         ) {
             return true;
         }
 
         // Check text content specifically.
-        if ( this.props.name !== nextProps.name || this.props.text !== nextProps.text || this.props.tip_icon !== nextProps.tip_icon || this.props.tip_style !== nextProps.tip_style || this.props.tip_accent !== nextProps.tip_accent || this.props.tip_text_color !== nextProps.tip_text_color ) {
+        if ( this.props.name !== nextProps.name || this.props.text !== nextProps.text || this.props.tip_icon !== nextProps.tip_icon || this.props.tip_style !== nextProps.tip_style || this.props.tip_accent !== nextProps.tip_accent || this.props.tip_text_color !== nextProps.tip_text_color || this.props.tip_label !== nextProps.tip_label ) {
             return true;
         }
 
-        // Deep compare objects only if needed.
-        // Note: instructions prop is passed as the full array, so we only check if *this* instruction changed in it?
-        // Actually FieldInstruction receives {...field} props, so it doesn't receive the full array unless explicitly passed.
-        // Wait, it DOES receive `instructions={ this.props.instructions }` in RecipeInstructions/index.js line 271.
-        
-        // We need to check if the full instructions array reference changed, BUT simply comparing reference 
-        // will always be true if parent created a new array.
-        // Ideally we want to avoid re-rendering if THIS instruction hasn't changed and the full list isn't needed for rendering.
-        // But FieldInstruction passes `instructions` to FieldRichText for InlineIngredients.
-        
-        // Optimized check:
-        // 1. Check own properties (text, name, video, ingredients local).
-        // 2. Check if `allIngredients` changed (needed for InlineIngredients).
-        // 3. Check if `instructions` changed (needed for InlineIngredients).
-        
         if (
-            JSON.stringify(this.props.video) !== JSON.stringify(nextProps.video)
-            || JSON.stringify(this.props.ingredients) !== JSON.stringify(nextProps.ingredients)
-            || JSON.stringify(this.props.equipment) !== JSON.stringify(nextProps.equipment)
-            || ( 'equipment' === nextProps.editMode && JSON.stringify(this.props.allEquipment) !== JSON.stringify(nextProps.allEquipment) )
+            ( this.props.video !== nextProps.video && JSON.stringify( this.props.video ) !== JSON.stringify( nextProps.video ) )
+            || ( this.props.ingredients !== nextProps.ingredients && JSON.stringify( this.props.ingredients ) !== JSON.stringify( nextProps.ingredients ) )
+            || ( this.props.equipment !== nextProps.equipment && JSON.stringify( this.props.equipment ) !== JSON.stringify( nextProps.equipment ) )
         ) {
-             return true;
+            return true;
         }
 
-        // For InlineIngredients, we need to know if allIngredients or instructions list changed.
-        // Since we optimized InlineIngredients to handle updates efficiently, we can perhaps let it pass
-        // if we simply check reference equality for these large objects?
-        // The parent `RecipeInstructions` creates new array references on every change.
-        // So `this.props.instructions !== nextProps.instructions` will almost always be true on typing.
-        
-        // CRITICAL: If we return false here, InlineIngredients won't update even if its internal logic is fast.
-        // However, InlineIngredients is smart now.
-        
-        // We can cheat: Only update if THIS instruction's text changed OR if the ingredients list changed.
-        // But InlineIngredients needs to know about OTHER instructions to know if an ingredient is used elsewhere.
-        
-        // Let's try to rely on the fact that `InlineIngredients` is now fast.
-        // But we want to avoid re-rendering `FieldInstruction` wrapper (Draggable etc).
-        
-        // If we allow re-render, we get 400 re-renders.
-        // If we block it, we save 399 re-renders.
-        
-        // When typing in instruction A:
-        // - Instruction A text changes -> Re-render A (Correct).
-        // - Instructions array changes (A is different) -> passed to B, C, D...
-        // - B, C, D re-render because `props.instructions` changed.
-        
-        // Does B need to re-render?
-        // B passes `instructions` to `FieldRichText` -> `InlineIngredients`.
-        // `InlineIngredients` uses `instructions` to calculate `ingredientUidsInAll`.
-        // If A changed, `ingredientUidsInAll` *might* change (e.g. A added/removed an ingredient).
-        // So B *does* need to re-render to update its highlighting (e.g. "used in other step").
-        
-        // HOWEVER, this highlighting update is visual only inside the editor.
-        // Does `FieldInstruction` DOM structure change?
-        // - `FieldRichText` receives new props.
-        // - `InlineIngredients` receives new props.
-        
-        // If we use `shouldComponentUpdate` to block B, C, D:
-        // Their `FieldRichText` won't get the new `instructions` list.
-        // Their `InlineIngredients` won't update.
-        // So if I add "Flour" in A, and B has "Flour", B should theoretically update to show "Flour" is now used.
-        
-        // BUT: 400 re-renders is too slow.
-        // We need a middle ground.
-        
-        // PROPOSAL:
-        // We accept that highlighting in *other* fields might be slightly delayed or we optimize the check.
-        // But actually, the lag is the *React Render* of 400 components.
-        
-        // If we compare `props.instructions` by reference, it's always different.
-        // If we deep compare, it's slow ($O(N^2)$ total).
-        
-        // We can use a version id or timestamp for instructions?
-        // Or we can just check if `allIngredients` changed.
-        
-        // Wait, if I type in A, I only change text. I don't change the SET of ingredients used unless I specifically add/remove an ingredient shortcode.
-        // InlineIngredients parses text to find used ingredients.
-        
-        // If I type "Hello" in A:
-        // - A text changes.
-        // - `instructions` array changes (A's text updated).
-        // - B receives new `instructions`.
-        // - B calculates "used ingredients in all". A's used ingredients might have changed?
-        //   - Only if I typed an ingredient shortcode/html.
-        //   - But `InlineIngredients` inside B will re-parse A to find out.
-        
-        // The cache I added in `InlineIngredients` makes the *calculation* fast.
-        // But the *render trigger* is still happening.
-        
-        // To stop the render trigger, we must return `false` in `shouldComponentUpdate`.
-        // But then `InlineIngredients` inside B won't get the new data.
-        
-        // Solution:
-        // 1. `InlineIngredients` is the ONLY thing in B that needs the new `instructions` list.
-        // 2. `FieldRichText` passes it down.
-        // 3. Can we make `FieldInstruction` NOT re-render, but still pass data? No, that's not how React works.
-        
-        // Maybe we only update if:
-        // 1. Props specific to THIS instruction changed (text, name, video).
-        // 2. `allIngredients` changed (ingredients list modified).
-        // 3. `instructions` length changed (added/removed step).
-        // 4. AND... do we care if another instruction changed text?
-        //    - Strictly speaking, yes, for the "used elsewhere" graying out.
-        //    - But strictly checking that is expensive ($O(N)$).
-        
-        // FAST PATH COMPROMISE:
-        // We assume that if `allIngredients` hasn't changed, and `instructions` length hasn't changed,
-        // and THIS instruction hasn't changed... then we skip update?
-        // NO, because typing in A *can* change "used ingredients".
-        
-        // Better approach:
-        // Let's use the fact that `RecipeInstructions` is the parent.
-        // It knows WHAT changed.
-        // But it passes the whole `instructions` array.
-        
-        // Let's stick to the "No JSON.stringify" plan but do a shallow compare of the *item* props,
-        // and for `instructions` array, we just accept it changes?
-        // No, that causes the 400 re-renders.
-        
-        // We need `FieldInstruction` to IGNORE `instructions` prop changes UNLESS it's the one being edited?
-        // No, that breaks the "used elsewhere" feature.
-        
-        // Let's look at what `shouldComponentUpdate` was doing before:
-        // `JSON.stringify(this.props) !== JSON.stringify(nextProps)`
-        // This was checking EVERYTHING.
-        
-        // New implementation:
-        // Check strict equality for primitives.
-        // Check strict equality for objects (which will fail for `instructions` and `video` etc).
-        
-        // If we want to avoid re-renders when `instructions` prop changes but "content relevant to B" hasn't:
-        // We can't easily know "content relevant to B" without parsing.
-        
-        // Let's assume the user is okay with "used elsewhere" updating slightly less aggressively?
-        // OR, realize that `JSON.stringify` was the bottleneck.
-        // Maybe the Render itself (virtual DOM diffing) of 400 items is ALSO a bottleneck.
-        // The user says: "It does show 400 render logs... The other one (RecipeInstructions Render) is fine: 0ms".
-        // This confirms the *render* of the children is the cost.
-        
-        // So we MUST prevent re-render of B when A changes.
-        // But we want B to update if A's used ingredients changed.
-        
-        // COMPROMISE:
-        // Only update B if:
-        // 1. B's own props changed (text, name, etc).
-        // 2. `allIngredients` changed.
-        // 3. `instructions` LENGTH changed.
-        // 4. We SKIP checking if *content* of other instructions changed.
-        
-        // Consequence:
-        // If I add an ingredient to A, B will NOT immediately update to show it as "used in other".
-        // It will update when I:
-        // - Click something else.
-        // - Save.
-        // - Type in B.
-        
-        // This is a valid performance trade-off for "extreme" recipes (400 steps).
-        
-        if (
-             this.props.uid !== nextProps.uid
-             || this.props.index !== nextProps.index
-             || this.props.editMode !== nextProps.editMode
-             || this.props.allowVideo !== nextProps.allowVideo
-             || this.props.name !== nextProps.name
-             || this.props.text !== nextProps.text
-            // Allow re-render when ingredient data (like name) changes.
-            || this.props.allIngredients !== nextProps.allIngredients
-             || this.props.inlineIngredientsPortalRendered !== nextProps.inlineIngredientsPortalRendered
-            // Need to re-render when instruction media changes so the preview updates immediately.
+        // What other steps say is left out on purpose: with hundreds of steps, comparing
+        // them for every step is what made typing slow. When a picker is open on this step,
+        // keep its options and "already in a step" marks live.
+        return this.props.allIngredients !== nextProps.allIngredients
+            || ( 'equipment' === nextState.picking && this.props.allEquipment !== nextProps.allEquipment )
+            || ( 'ingredients' === nextState.picking && this.props.usedIngredients !== nextProps.usedIngredients )
             || this.props.image !== nextProps.image
             || this.props.image_url !== nextProps.image_url
-            || hooks.applyFilters( 'modalRecipeInstructionShouldUpdate', false, this.props, nextProps )
-        ) {
-            return true;
-        }
-        
-        // Check array lengths (fast).
-        if (
-            this.props.instructions.length !== nextProps.instructions.length
-            || this.props.allIngredients.length !== nextProps.allIngredients.length
-        ) {
-            return true;
-        }
-        
-        // Check objects that might have changed deep values but we want to avoid full deep compare if possible.
-        // `video` is small.
-        if ( JSON.stringify(this.props.video) !== JSON.stringify(nextProps.video) ) {
-            return true;
-        }
-        
-        // `ingredients` (local to instruction) is small.
-        if ( JSON.stringify(this.props.ingredients) !== JSON.stringify(nextProps.ingredients) ) {
-            return true;
-        }
-
-        // `allIngredients` - we checked length. Content might change (renaming ingredient).
-        // This is rarer. Let's do shallow compare of first item or something? 
-        // Or just JSON.stringify it? It's 200 ingredients, might be 20-30kb string. Fast enough?
-        // The user has 200 ingredients. Stringify is probably OK for *one* list, but we do this check 400 times?
-        // No, `shouldComponentUpdate` runs on every child.
-        // So 400 * Stringify(200 ingredients). That's heavy.
-        
-        // `allIngredients` is passed from parent. If parent updated it, the reference changed.
-        // Parent `RecipeInstructions` filters ingredients: 
-        // `const allIngredients = this.props.ingredients.filter(...)`
-        // This creates a NEW array reference every time `RecipeInstructions` renders.
-        
-        // So `this.props.allIngredients !== nextProps.allIngredients` is ALWAYS true.
-        
-        // We need to know if the *data* inside changed.
-        // But we can't afford to check it 400 times.
-        
-        // TRICK: `RecipeInstructions` could memoize `allIngredients`?
-        // It's a class component. The `render` method creates it.
-        // We can't easily change the parent (RecipeInstructions) to memoize without refactoring it significantly or adding helper.
-        // BUT, we can rely on `JSON.stringify(nextProps.ingredients)` (the raw prop from parent) in `shouldComponentUpdate` of `RecipeInstructions`?
-        // `RecipeInstructions` already has `shouldComponentUpdate` that checks `JSON.stringify(this.props.ingredients)`.
-        // So `RecipeInstructions` only re-renders if ingredients *actually* changed.
-        
-        // Wait, `RecipeInstructions` render method creates `allIngredients` new array.
-        // So children receive new array.
-        // But if `RecipeInstructions` didn't re-render, children wouldn't update anyway.
-        // If `RecipeInstructions` DID re-render, it means something changed.
-        
-        // Case 1: User types in Instruction A.
-        // `RecipeInstructions` updates `instructions_flat`.
-        // `RecipeInstructions` re-renders.
-        // `allIngredients` is re-calculated (filter).
-        // `ingredients` (raw) prop didn't change.
-        // But `instructions` prop changed.
-        
-        // So `RecipeInstructions` passes new `instructions` and new `allIngredients` to all 400 children.
-        
-        // We want Child B to ignore this update.
-        
-        // Child B should update if:
-        // 1. `allIngredients` DEEP changed (unlikely during typing).
-        // 2. `instructions` length changed.
-        // 3. Child B's own text/name changed.
-        
-        // How to check #1 fast?
-        // Check `this.props.allIngredients` vs `nextProps.allIngredients`.
-        // References are different.
-        // But we know they come from `RecipeInstructions`.
-        // If `RecipeInstructions` props.ingredients didn't change, `allIngredients` content didn't change (it's just a filter).
-        // But `FieldInstruction` doesn't know about `RecipeInstructions` props.
-        
-        // However, we can check `JSON.stringify` of `allIngredients`?
-        // 400 * Stringify(200 items).
-        // If we assume 1ms per stringify (optimistic), that's 400ms. Too slow.
-        
-        // What if we trust that `allIngredients` content rarely changes while typing instructions?
-        // We can check strict equality of the *first* and *last* element reference?
-        // `filter` creates new array, but elements are references to the objects in `props.ingredients`.
-        // If `props.ingredients` objects are stable (from Redux/State), then references inside the new array are stable!
-        // `filter` does NOT clone items.
-        
-        // So:
-        // `this.props.allIngredients[0] === nextProps.allIngredients[0]`
-        // If the underlying ingredient object didn't change, this is true.
-        // If the list order changed or items added, this might be false (or length check catches it).
-        
-        // So we can check:
-        // 1. Length.
-        // 2. First item reference equality.
-        // 3. Last item reference equality.
-        // This is O(1).
-        
-        if (
-            this.props.allIngredients.length !== nextProps.allIngredients.length
-            || ( this.props.allIngredients.length > 0 && this.props.allIngredients[0] !== nextProps.allIngredients[0] )
-        ) {
-            return true;
-        }
-        
-        // Same for `instructions`?
-        // `this.props.instructions` references.
-        // If I type in A, A's object reference changes (usually, if immutable pattern used).
-        // B's object reference does NOT change.
-        // So `this.props.instructions[B_index] === nextProps.instructions[B_index]` should be true!
-        
-        // Wait, `RecipeInstructions` methods:
-        // `let newFields = JSON.parse( JSON.stringify( this.props.instructions ) );`
-        // Oh no. It uses `JSON.parse(JSON.stringify(...))` to deep clone the array on every edit.
-        // This breaks reference equality for ALL items.
-        
-        // See `onChangeText`:
-        // `let newFields = JSON.parse( JSON.stringify( this.props.instructions ) );`
-        // `newFields[instructionIndex].text = text;`
-        // `this.props.onRecipeChange(...)`
-        
-        // Because of this Deep Clone, every instruction object is a NEW reference every time.
-        // So we cannot use reference equality to detect "did B change?".
-        
-        // We are forced to use value equality.
-        // `this.props.text !== nextProps.text`
-        // `this.props.name !== nextProps.name`
-        
-        // These string comparisons are fast.
-        
-        // What about the "Used Elsewhere" feature (requiring full `instructions` list)?
-        // We have established we must skip this for performance.
-        // So we will intentionally NOT check if `instructions` prop changed deeply.
-        // We only check if the length changed.
-        
-        return false;
+            || this.props.instructions.length !== nextProps.instructions.length
+            || hooks.applyFilters( 'modalRecipeInstructionShouldUpdate', false, this.props, nextProps );
     }
 
     render() {
         return (
-            <Draggable
-                draggableId={ `instruction-${this.props.uid}` }
-                index={ this.props.index }
-            >
-                {(provided, snapshot) => {
-                    if ( 'group' === this.props.type ) {
-                        return group(this.props, provided);
-                    } else {
-                        return instruction(this.props, provided);
-                    }
-                }}
-            </Draggable>
+            <Fragment>
+                <Draggable
+                    draggableId={ `instruction-${this.props.uid}` }
+                    index={ this.props.index }
+                >
+                    {(provided, snapshot) => {
+                        if ( 'group' === this.props.type ) {
+                            return group(this.props, provided, snapshot);
+                        } else {
+                            const hasName = !! `${ this.props.name || '' }`.replace( /<[^>]*>/g, '' ).trim();
+
+                            return instruction( {
+                                ...this.props,
+                                isDragging: snapshot.isDragging,
+                                showName: !! this.props.canName && ( hasName || this.state.naming ),
+                                onNameStep: () => this.setState( { naming: true } ),
+                                picking: this.state.picking,
+                                onPick: this.onPick,
+                                onClosePicker: this.onClosePicker,
+                                pickerButtonRef: this.pickerButtonRef,
+                                onOpenTipStyle: this.onOpenTipStyle,
+                            }, provided );
+                        }
+                    }}
+                </Draggable>
+                {
+                    // The tip's style dialog, over the whole editor.
+                    this.state.tipStyleEditor
+                    &&
+                    <TipStyleDialog
+                        { ...tipStyleOptions( this.props, this.state.tipStyleFocus ) }
+                        editor={ this.state.tipStyleEditor }
+                        onClose={ this.onCloseTipStyle }
+                    />
+                }
+            </Fragment>
         );
     }
 }

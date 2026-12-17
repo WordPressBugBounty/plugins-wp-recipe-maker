@@ -77,7 +77,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 	<div class="wprm-recipe-details-container">
 		<?php if ( $recipe->servings() ) : ?>
 		<div class="wprm-recipe-servings-container">
-			<span class="wprm-recipe-details-name wprm-recipe-servings-name"><?php echo WPRM_Template_Helper::label( 'servings' ); ?></span> <span class="wprm-recipe-details wprm-recipe-servings wprm-recipe-servings-<?php echo $recipe->id(); ?>"><?php echo $recipe->servings(); ?></span> <span class="wprm-recipe-details-unit wprm-recipe-servings-unit"><?php echo $recipe->servings_unit(); ?></span>
+			<span class="wprm-recipe-details-name wprm-recipe-servings-name"><?php echo WPRM_Template_Helper::label( 'servings' ); ?></span> <span class="wprm-recipe-details wprm-recipe-servings wprm-recipe-servings-<?php echo $recipe->id(); ?>"><?php echo $recipe->servings(); ?></span> <?php $servings_unit_dynamic = WPRM_SC_Servings_Unit::get_dynamic_attributes( $recipe ); ?><span class="wprm-recipe-details-unit wprm-recipe-servings-unit<?php echo $servings_unit_dynamic ? ' ' . esc_attr( $servings_unit_dynamic['class'] ) : ''; ?>"<?php echo $servings_unit_dynamic ? $servings_unit_dynamic['attributes'] : ''; ?>><?php echo $recipe->servings_unit_for_servings(); ?></span>
 		</div>
 		<?php endif; // Servings. ?>
 		<?php if ( $recipe->calories() ) : ?>
@@ -133,18 +133,36 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 			<?php if ( $instruction_group['name'] ) : ?>
 			<h4 class="wprm-recipe-group-name wprm-recipe-instruction-group-name"><?php echo $instruction_group['name']; ?></h4>
 			<?php endif; // Instruction group name. ?>
-			<ol class="wprm-recipe-instructions">
-				<?php foreach ( $instruction_group['instructions'] as $instruction ) : ?>
+			<?php
+			// Tips sit between steps without being one, so close the list around them and keep numbering going after.
+			$step_number = 0;
+			$list_open = false;
+			?>
+			<?php foreach ( $instruction_group['instructions'] as $instruction ) : ?>
+			<?php if ( isset( $instruction['type'] ) && 'tip' === $instruction['type'] ) : ?>
+			<?php if ( $list_open ) : $list_open = false; ?>
+			</ol>
+			<?php endif; // List open. ?>
+			<?php if ( ! empty( $instruction['text'] ) ) : ?>
+			<div class="wprm-recipe-instruction-tip"><div class="wprm-recipe-instruction-text"><?php echo $instruction['text']; ?></div></div>
+			<?php endif; // Tip text. ?>
+			<?php continue; endif; // Tip. ?>
+			<?php if ( ! $list_open ) : $list_open = true; ?>
+			<ol class="wprm-recipe-instructions"<?php echo 0 < $step_number ? ' start="' . intval( $step_number + 1 ) . '"' : ''; ?>>
+			<?php endif; // List closed. ?>
+			<?php $step_number++; ?>
 				<li class="wprm-recipe-instruction">
 					<?php if ( $instruction['text'] ) : ?>
 					<div class="wprm-recipe-instruction-text"><?php echo $instruction['text']; ?></div>
 					<?php endif; // Instruction text. ?>
-					<?php if ( $instruction['image'] ) : ?>
+					<?php if ( ! empty( $instruction['image'] ) ) : ?>
 					<div class="wprm-recipe-instruction-media wprm-recipe-instruction-image"><?php echo WPRM_Template_Helper::instruction_image( $instruction, 'thumbnail' ); ?></div>
 					<?php endif; // Instruction image. ?>
 				</li>
-				<?php endforeach; // Instructions. ?>
+			<?php endforeach; // Instructions. ?>
+			<?php if ( $list_open ) : ?>
 			</ol>
+			<?php endif; // List open. ?>
 		</div>
 		<?php endforeach; // Instruction groups. ?>
 	</div>

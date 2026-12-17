@@ -2,10 +2,12 @@ const listEndpoint = wprm_admin.endpoints.list;
 import ApiWrapper from '../ApiWrapper';
 
 export default {
-    get(id) {
-        return ApiWrapper.call( `${listEndpoint}/${id}?t=${ Date.now() }` );
+    // requestOptions: optional ApiWrapper.call() options, like onFailure.
+    get(id, requestOptions = {}) {
+        return ApiWrapper.call( `${listEndpoint}/${id}?t=${ Date.now() }`, 'GET', false, requestOptions );
     },
-    save(list) {
+    // requestOptions: optional ApiWrapper.call() options, like onFailure.
+    save(list, requestOptions = {}) {
         const data = {
             list,
         };
@@ -21,7 +23,7 @@ export default {
             method = 'PUT';
         }
 
-        return ApiWrapper.call( url, method, data );
+        return ApiWrapper.call( url, method, data, requestOptions );
     },
     updateStatus(listId, status) {
         const data = {

@@ -130,6 +130,7 @@ class WPRM_SC_Recipe_Favorite extends WPRM_Template_Shortcode {
 
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'section_header', WPRM_Shortcode_Helper::get_section_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'container_header', WPRM_Shortcode_Helper::get_internal_container_atts() );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'border_radius', WPRM_Shortcode_Helper::get_link_spacing_atts() );
 		self::$attributes = $atts;
 
 		parent::init();

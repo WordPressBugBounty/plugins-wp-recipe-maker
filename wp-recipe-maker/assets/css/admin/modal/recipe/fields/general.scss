@@ -11,62 +11,112 @@
     }
 }
 
-.wprm-admin-modal-field-container-author-name,
-.wprm-admin-modal-field-container-author-link,
-.wprm-admin-modal-field-container-author-bio {
-    margin-top: -10px;
-
-    .wprm-admin-modal-field-label {
-        font-weight: normal;
-    }
-
-    .wprm-admin-modal-field {
-        margin-bottom: 5px;
-    }
-
-    input {
-        max-width: 300px;
-    }
-}
-.wprm-admin-modal-field-container-author-link {
-    margin-top: 0;
-    margin-bottom: 10px;
-
-    input {
-        max-width: 500px;
-    }
-}
-.wprm-admin-modal-field-container-author-bio {
-    margin-bottom: 10px;
-
-    .wprm-admin-modal-field-richtext {
-        max-width: 500px;
-    }
-}
-
 .wprm-admin-modal-field-container-servings {
     input[type=number] {
         max-width: 65px;
         margin-right: 5px;
+        // In bulk edit's flex row, keep the input its own height next to a unit field with
+        // a link or label under it.
+        align-self: flex-start;
     }
     input[type=text] {
         max-width: 130px;
     }
+    .wprm-admin-modal-field-servings-unit-form {
+        display: inline-flex;
+        flex-direction: column;
+        vertical-align: top;
+        margin-right: 5px;
+    }
+    .wprm-admin-modal-field-servings-unit-form-label {
+        font-size: 0.85em;
+        opacity: 0.7;
+        margin-top: 2px;
+    }
+    .wprm-admin-modal-field-servings-unit-forms-toggle {
+        align-self: flex-start;
+        margin-top: 2px;
+        font-size: 0.85em;
+    }
 }
 
-.wprm-admin-modal-field-advanced-servings-details {
+// The pan on one line: shape, sizes with their names under them, then the unit.
+.wprm-admin-modal-field-advanced-servings-pan {
     display: flex;
-    align-items: center;
-
-    margin-top: 10px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
 
     input[type="number"] {
-        max-width: 65px;
+        width: 64px;
+        max-width: 64px;
     }
 
-    .wprm-admin-modal-field-advanced-servings-details-text {
-        margin: 0 5px;
+    // Shape and unit dropdowns at a set width: their 100% width gave the field, sized to
+    // its line, too little room, and the unit wrapped to a line of its own.
+    > [class*="-container"]:first-child {
+        flex: none;
+        width: 140px;
     }
+
+    > [class*="-container"]:last-child {
+        flex: none;
+        width: 95px;
+    }
+
+    // The dropdowns as tall as the inputs beside them: WordPress's input height made
+    // their search input, and with it the dropdown, a few pixels taller.
+    [class*="-control"] {
+        min-height: 40px;
+
+        input {
+            min-height: 0;
+        }
+    }
+}
+
+// At least as wide as its input, wider for a longer name in another language.
+.wprm-admin-modal-field-advanced-servings-size {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 64px;
+}
+
+.wprm-admin-modal-field-advanced-servings-size-label {
+    margin-top: 2px;
+    font-size: 0.85em;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+// Width × Length as one pair, closer to each other than to Height.
+.wprm-admin-modal-field-advanced-servings-sizes {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+// Centred on the inputs, not on the inputs with their names under them.
+.wprm-admin-modal-field-advanced-servings-times {
+    line-height: 40px;
+    color: #50575e;
+}
+
+// Small like "+ Singular form" under the servings unit.
+.wprm-admin-modal-field-advanced-servings-remove {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    text-align: left;
+}
+
+// Free, for a recipe that has a pan already: a quiet note like Nutrition's Premium line.
+.wprm-admin-modal-field-advanced-servings-premium {
+    max-width: 560px;
+    margin: 8px 0 0;
+    padding: 9px 12px;
+    border-radius: var(--wprm-modal-radius, 4px);
+    background: var(--wprm-modal-color-subtle, #f6f7f7);
 }
 
 .wprm-admin-modal-field-container-cost {

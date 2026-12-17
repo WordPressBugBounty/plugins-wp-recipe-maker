@@ -1,118 +1,27 @@
-#wprm-admin-faq {
-    * {
-        box-sizing: border-box;
+#wprm-admin-faq-container {
+    background: #fff;
+
+    > h2:not(:first-child) {
+        margin-top: 20px;
     }
 
-    p:not(.wprm-admin-onboarding-step-template-preview p) {
-        margin: 15px 0;
-        text-align: left;
-        font-size: 15px;
-    }
-
-    h2:not(.wprm-admin-onboarding-step-template-preview h2) {
-        margin: 2em 0 1em 0;
-    }
-    h3:not(.wprm-admin-onboarding-step-template-preview h3) {
-        margin: 1.5em 0 0.7em 0;
-    }
-
-    img:not(.wprm-admin-onboarding-step-template-preview img) {
-        display: block;
-
-        max-width: 90%;
-        height: auto;
-
-        margin: 5px auto;
-        border: 1px solid #ccc;
-    }
-
-    ul:not(.wprm-admin-onboarding-step-template-preview ul) {
+    .wprm-help-answer > ul {
         list-style: square;
-        padding-left: 23px;
-        font-size: 15px;
+        padding-inline-start: 22px;
     }
 
-    .wprm-recipe-template-meadow {
-        max-width: 800px;
-    }
-
-	    .wprm-drip-form {
-	        margin: 12px 0 0;
-	        scroll-margin-top: 20px;
-
-        label[for="drip-email"] {
-            font-weight: bold;
-        }
-
-		input {
-			width: 100%;
-			max-width: 400px;
-			margin: 10px 0;
-
-			&[type=checkbox] {
-                width: 16px;
-                margin-right: 10px;
-			}
-
-			&[type=submit] {
-				max-width: 350px;
-				margin-bottom: 0;
-			}
-		}
-		.wprm-disclaimer {
-			font-size: 0.8em;
-		}
-	}
-
-    .wprm-faq-feature-explorer-buttons {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 10px;
-
-        .button {
-            margin: 0;
-        }
-    }
-
-    .wprm-faq-signup-reminder {
-        margin: 20px 0;
-        padding: 16px;
-        border: 1px solid #ccd0d4;
-        border-left: 4px solid #1d7f3f;
-        background: #f8fff9;
-
-        h3 {
-            margin-top: 0 !important;
-        }
-
-        .button {
-            margin-top: 5px;
-        }
-    }
-
-    .wprm-faq-signup-form {
-        margin: 20px 0;
-        padding: 16px;
-        border: 1px solid #ccd0d4;
-        border-left: 4px solid #1d7f3f;
-        background: #f8fff9;
-
-        & > p {
-            &:first-child {
-                margin-top: 0 !important;
-            }
-            &:last-child {
-                margin-bottom: 0 !important;
-            }
-        }
+    .wprm-help-answer > img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 8px 0;
     }
 
     .wprm-faq-video-embed {
         position: relative;
         width: 100%;
         max-width: 720px;
-        padding-top: 56.25%;
+        aspect-ratio: 16 / 9;
         margin: 10px 0 20px;
         overflow: hidden;
         background: #000;
@@ -126,12 +35,4 @@
             border: 0;
         }
     }
-}
-
-#wprm-admin-faq-container,
-#wprm-admin-onboarding-steps {
-    max-width: 900px;
-}
-#wprm-admin-onboarding-steps {
-    margin: 0 auto;
 }

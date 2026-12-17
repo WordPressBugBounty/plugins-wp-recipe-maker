@@ -21,11 +21,45 @@
 
     .wprm-admin-dashboard-health-check-item {
         .wprm-admin-dashboard-health-check-header {
+            display: grid;
+            grid-template-columns: 18px minmax(0, 1fr) 16px;
+            gap: 8px;
+            align-items: center;
+            width: 100%;
+            margin: 0;
+            background: none;
+            border: 0;
+            border-radius: 0;
+            color: inherit;
+            font-family: inherit;
+            line-height: inherit;
+            text-align: start;
+
             padding: 10px 0;
             border-top: 1px solid #ddd;
-            font-weight: bold;
-            font-size: 1.1em;
+            font-weight: 500;
+            font-size: inherit;
             cursor: pointer;
+
+            .dashicons {
+                width: auto;
+                height: auto;
+                font-size: 18px;
+                color: var(--wprm-help-muted, #646970);
+
+                &:last-child {
+                    font-size: 14px;
+                }
+            }
+
+            &:hover {
+                color: var(--wprm-admin-accent-dark, #135e96);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--wprm-admin-accent, #2271b1);
+                outline-offset: -2px;
+            }
         }
 
         .wprm-admin-dashboard-health-check-content {

@@ -4,7 +4,8 @@ class WPRM_Api_App_Templates {
 	public static function init() {
 		add_action( 'rest_api_init', array( __CLASS__, 'register' ) );
 		add_action( 'wprm_template_operation_cleanup', array( 'WPRM_Template_Store', 'prune' ) );
-		add_action( 'init', function () { if ( ! wp_next_scheduled( 'wprm_template_operation_cleanup' ) ) { wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'wprm_template_operation_cleanup' ); } } );
+		// Scheduling only needs checking now and then, not on every front-end request.
+		add_action( 'admin_init', function () { if ( ! wp_next_scheduled( 'wprm_template_operation_cleanup' ) ) { wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', 'wprm_template_operation_cleanup' ); } } );
 	}
 	public static function register() {
 		foreach ( array( '/templates' => array( 'GET', 'inventory' ), '/templates/(?P<local_id>[a-f0-9-]{32,36})' => array( 'GET', 'export' ), '/templates/import' => array( 'POST', 'import' ) ) as $route => $handler ) {

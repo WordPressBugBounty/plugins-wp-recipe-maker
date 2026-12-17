@@ -59,8 +59,15 @@ class WPRM_Recipe_Sanitizer {
 		if ( isset( $recipe['author_name'] ) )			{ $sanitized_recipe['author_name'] = sanitize_text_field( $recipe['author_name'] ); }
 		if ( isset( $recipe['author_link'] ) )			{ $sanitized_recipe['author_link'] = sanitize_text_field( $recipe['author_link'] ); }
 		if ( isset( $recipe['servings_unit'] ) )		{ $sanitized_recipe['servings_unit'] = sanitize_text_field( $recipe['servings_unit'] ); }
+		if ( isset( $recipe['servings_unit_plural'] ) )	{ $sanitized_recipe['servings_unit_plural'] = sanitize_text_field( $recipe['servings_unit_plural'] ); }
 		if ( isset( $recipe['cost'] ) )					{ $sanitized_recipe['cost'] = sanitize_text_field( $recipe['cost'] ); }
 		if ( isset( $recipe['custom_time_label'] ) )	{ $sanitized_recipe['custom_time_label'] = sanitize_text_field( $recipe['custom_time_label'] ); }
+
+		// A plural without a singular is used as the only servings unit.
+		if ( isset( $sanitized_recipe['servings_unit'], $sanitized_recipe['servings_unit_plural'] ) && '' === $sanitized_recipe['servings_unit'] && '' !== $sanitized_recipe['servings_unit_plural'] ) {
+			$sanitized_recipe['servings_unit'] = $sanitized_recipe['servings_unit_plural'];
+			$sanitized_recipe['servings_unit_plural'] = '';
+		}
 
 		// Key fields.
 		if ( isset( $recipe['pin_image_repin_id'] ) ) 	{ $sanitized_recipe['pin_image_repin_id'] = sanitize_key( $recipe['pin_image_repin_id'] ); }
@@ -91,6 +98,13 @@ class WPRM_Recipe_Sanitizer {
 		if ( isset( $recipe['custom_time'] ) ) 	{
 			$time = intval( $recipe['custom_time'] );
 			$sanitized_recipe['custom_time'] = $time < 0 ? 0 : $time;
+		}
+
+		// A list of custom times replaces the single custom time fields, which hold its first entry.
+		// Anything else than a list of entries is ignored, so it never removes the stored ones.
+		if ( isset( $recipe['custom_times'] ) && self::is_custom_times_list( $recipe['custom_times'] ) ) {
+			$sanitized_recipe['custom_times'] = self::sanitize_custom_times( $recipe['custom_times'] );
+			$sanitized_recipe = array_merge( $sanitized_recipe, self::first_custom_time_fields( $sanitized_recipe['custom_times'] ) );
 		}
 
 		// Servings.
@@ -143,6 +157,11 @@ class WPRM_Recipe_Sanitizer {
 		$options = array( 'default', '1', '2' );
 		if ( isset( $recipe['unit_system'] ) && in_array( $recipe['unit_system'], $options, true ) ) {
 			$sanitized_recipe['unit_system'] = $recipe['unit_system'];
+		}
+
+		// Site checks set aside for this recipe, by id.
+		if ( isset( $recipe['checks_set_aside'] ) ) {
+			$sanitized_recipe['checks_set_aside'] = WPRM_Modal_Checks::sanitize_ids( $recipe['checks_set_aside'] );
 		}
 
 		// Recipe Tags.
@@ -422,11 +441,9 @@ class WPRM_Recipe_Sanitizer {
 						if ( $is_tip ) {
 							$sanitized_instruction['type'] = 'tip';
 							$sanitized_instruction['tip_icon'] = isset( $instruction['tip_icon'] ) ? sanitize_text_field( $instruction['tip_icon'] ) : '';
-							$tip_style = isset( $instruction['tip_style'] ) ? sanitize_key( $instruction['tip_style'] ) : '';
-							if ( 'left-border' === $tip_style ) {
-								$tip_style = 'left-border-straight';
-							}
-							$sanitized_instruction['tip_style'] = in_array( $tip_style, array( 'left-border-straight', 'left-border-rounded', 'filled', 'outline', 'banner' ), true ) ? $tip_style : '';
+							$tip_style = isset( $instruction['tip_style'] ) ? WPRM_Tip::normalize_style( $instruction['tip_style'] ) : false;
+							$sanitized_instruction['tip_style'] = $tip_style ? $tip_style : '';
+							$sanitized_instruction['tip_label'] = isset( $instruction['tip_label'] ) ? WPRM_Tip::sanitize_label( $instruction['tip_label'] ) : '';
 
 							$tip_accent = isset( $instruction['tip_accent'] ) ? sanitize_hex_color( $instruction['tip_accent'] ) : false;
 							$sanitized_instruction['tip_accent'] = $tip_accent ? $tip_accent : '';
@@ -492,7 +509,8 @@ class WPRM_Recipe_Sanitizer {
 		// Only for "public" recipe type or when manually setting author.
 		if ( 'public' === WPRM_Settings::get( 'post_type_structure' ) || 'manual' === WPRM_Settings::get( 'recipe_use_author' ) ) {
 			if ( isset( $recipe['post_author'] ) ) {
-				$sanitized_recipe['post_author'] = intval( $recipe['post_author'] );
+				// 0, which the saver ignores, for anything that isn't a user ID.
+				$sanitized_recipe['post_author'] = self::author_id( $recipe['post_author'] );
 			}
 		}
 
@@ -596,18 +614,22 @@ class WPRM_Recipe_Sanitizer {
 	 * Get ingredient ID from its name.
 	 *
 	 * @since	5.1.0
-	 * @param	mixed $name Name of the ingredient.
+	 * @param	mixed   $name   Name of the ingredient.
+	 * @param	boolean $create Whether to create the ingredient when there is none with this name. Without it, 0 is returned for an unknown name.
 	 */
-	public static function get_ingredient_id( $name ) {
+	public static function get_ingredient_id( $name, $create = true ) {
 		// Check if this is a plural of another ingredient first.
 		$name = self::sanitize_html( $name );
+
+		// Look for alternative names the way they were stored on this database.
+		$meta_name = WPRM_Term_Charset::encode_meta( $name );
 
 		$args = array(
 			'hide_empty' => false,
 			'meta_query' => array(
 				array(
 				   'key'       => 'wprm_ingredient_plural',
-				   'value'     => $name,
+				   'value'     => $meta_name,
 				   'compare'   => '='
 				)
 			),
@@ -635,7 +657,7 @@ class WPRM_Recipe_Sanitizer {
 				'meta_query' => array(
 					array(
 						'key' => $alias_key,
-						'value' => $name,
+						'value' => $meta_name,
 						'compare' => '=',
 					),
 				),
@@ -649,7 +671,7 @@ class WPRM_Recipe_Sanitizer {
 			}
 		}
 
-		return self::get_term_id_by_name( 'wprm_ingredient', $name );
+		return self::get_term_id_by_name( 'wprm_ingredient', $name, $create );
 	}
 
 	/**
@@ -667,7 +689,7 @@ class WPRM_Recipe_Sanitizer {
 			'meta_query' => array(
 				array(
 				   'key'       => 'wprm_ingredient_unit_plural',
-				   'value'     => $name,
+				   'value'     => WPRM_Term_Charset::encode_meta( $name ),
 				   'compare'   => '='
 				)
 			),
@@ -685,33 +707,231 @@ class WPRM_Recipe_Sanitizer {
 	}
 
 	/**
+	 * Sanitize a list of custom times. Entries without a label, time or zero are dropped.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $times List of custom times with a label, time in minutes and zero.
+	 * @return	array Sanitized list.
+	 */
+	public static function sanitize_custom_times( $times ) {
+		$sanitized = array();
+
+		if ( ! is_array( $times ) ) {
+			return $sanitized;
+		}
+
+		foreach ( $times as $time ) {
+			if ( ! is_array( $time ) ) {
+				continue;
+			}
+
+			$entry = self::custom_time_entry(
+				isset( $time['label'] ) && is_scalar( $time['label'] ) ? sanitize_text_field( $time['label'] ) : '',
+				isset( $time['time'] ) && is_scalar( $time['time'] ) ? $time['time'] : 0,
+				isset( $time['zero'] ) ? $time['zero'] : false
+			);
+
+			if ( $entry ) {
+				$sanitized[] = $entry;
+			}
+		}
+
+		return $sanitized;
+	}
+
+	/**
+	 * Whether a value is a list of custom time entries, as a save sends them: a list, not an
+	 * object, of objects with a label, time or zero, each text, a number, true or false (or
+	 * null). An empty list is one too.
+	 *
+	 * Decoded JSON can't tell an empty object or one keyed "0" from a list here: the REST API
+	 * checks the request body itself for those, see is_custom_times_json().
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $times Value to check.
+	 * @return	bool
+	 */
+	public static function is_custom_times_list( $times ) {
+		if ( ! is_array( $times ) ) {
+			return false;
+		}
+
+		// A list has the keys 0, 1, 2 and so on, in order.
+		if ( $times && array_keys( $times ) !== range( 0, count( $times ) - 1 ) ) {
+			return false;
+		}
+
+		foreach ( $times as $time ) {
+			if ( ! self::is_custom_time_entry( $time ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Whether custom_times as decoded from JSON with objects kept as objects is a list of
+	 * entries: a JSON array of JSON objects, with the same rules as is_custom_times_list().
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $times Value from json_decode() without associative arrays.
+	 * @return	bool
+	 */
+	public static function is_custom_times_json( $times ) {
+		if ( ! is_array( $times ) ) {
+			return false;
+		}
+
+		foreach ( $times as $time ) {
+			if ( ! is_object( $time ) ) {
+				return false;
+			}
+		}
+
+		return self::is_custom_times_list( json_decode( wp_json_encode( $times ), true ) );
+	}
+
+	/**
+	 * Whether a value is one custom time entry: an array with a label, time or zero, and no
+	 * array or object in those fields.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $time Value to check.
+	 * @return	bool
+	 */
+	private static function is_custom_time_entry( $time ) {
+		if ( ! is_array( $time ) ) {
+			return false;
+		}
+
+		$fields = array_intersect_key( $time, array( 'label' => true, 'time' => true, 'zero' => true ) );
+		if ( ! $fields ) {
+			return false;
+		}
+
+		foreach ( $fields as $value ) {
+			if ( null !== $value && ! is_scalar( $value ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Add the list of custom times to a complete recipe from before 20.0.0, like the data stored
+	 * with an older revision. Such a recipe has all of its custom times in the single fields, so
+	 * saving it replaces the list instead of changing only its first entry.
+	 *
+	 * @since	20.0.0
+	 * @param	array $recipe Complete recipe data.
+	 * @return	array Recipe data with custom_times.
+	 */
+	public static function with_custom_times( $recipe ) {
+		if ( is_array( $recipe ) && ! isset( $recipe['custom_times'] ) ) {
+			$fields = array_intersect_key( $recipe, array_flip( array( 'custom_time', 'custom_time_zero', 'custom_time_label' ) ) );
+			$recipe['custom_times'] = self::merge_first_custom_time( array(), $fields );
+		}
+
+		return $recipe;
+	}
+
+	/**
+	 * Change the first custom time through the single custom time fields that older code saves.
+	 * Only the fields that are set change, and a first entry left without a label, time or zero
+	 * is removed. Later entries are kept.
+	 *
+	 * @since	20.0.0
+	 * @param	array $times  Sanitized list of custom times.
+	 * @param	array $fields Any of custom_time, custom_time_zero and custom_time_label.
+	 * @return	array Changed list.
+	 */
+	public static function merge_first_custom_time( $times, $fields ) {
+		$first = $times ? $times[0] : array( 'label' => '', 'time' => 0, 'zero' => false );
+
+		if ( isset( $fields['custom_time_label'] ) ) { $first['label'] = $fields['custom_time_label']; }
+		if ( isset( $fields['custom_time'] ) ) { $first['time'] = $fields['custom_time']; }
+		if ( isset( $fields['custom_time_zero'] ) ) { $first['zero'] = $fields['custom_time_zero']; }
+
+		$first = self::custom_time_entry( $first['label'], $first['time'], $first['zero'] );
+		$rest = array_slice( $times, 1 );
+
+		return $first ? array_merge( array( $first ), $rest ) : $rest;
+	}
+
+	/**
+	 * Get the single custom time fields for a list of custom times: its first entry, or empty.
+	 *
+	 * @since	20.0.0
+	 * @param	array $times Sanitized list of custom times.
+	 * @return	array Values for custom_time, custom_time_zero and custom_time_label.
+	 */
+	public static function first_custom_time_fields( $times ) {
+		$first = $times ? $times[0] : array( 'label' => '', 'time' => 0, 'zero' => false );
+
+		return array(
+			'custom_time' => $first['time'],
+			'custom_time_zero' => $first['zero'],
+			'custom_time_label' => $first['label'],
+		);
+	}
+
+	/**
+	 * One custom time entry, or false when it has nothing to keep.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $label Label, already sanitized.
+	 * @param	mixed $time  Time in minutes.
+	 * @param	mixed $zero  Whether to show a time of 0 minutes.
+	 * @return	array|false Entry with label, time and zero.
+	 */
+	private static function custom_time_entry( $label, $time, $zero ) {
+		$entry = array(
+			'label' => is_scalar( $label ) ? (string) $label : '',
+			'time' => max( 0, intval( $time ) ),
+			'zero' => (bool) $zero,
+		);
+
+		return '' === $entry['label'] && 0 === $entry['time'] && ! $entry['zero'] ? false : $entry;
+	}
+
+	/**
 	 * Get equipment ID from its name.
 	 *
 	 * @since	5.2.0
-	 * @param	mixed $name Name of the equipment.
+	 * @param	mixed   $name   Name of the equipment.
+	 * @param	boolean $create Whether to create the equipment when there is none with this name. Without it, 0 is returned for an unknown name.
 	 */
-	public static function get_equipment_id( $name ) {
-		return self::get_term_id_by_name( 'wprm_equipment', $name );
+	public static function get_equipment_id( $name, $create = true ) {
+		return self::get_term_id_by_name( 'wprm_equipment', $name, $create );
 	}
 
 	/**
 	 * Get term ID from its name.
 	 *
 	 * @since	5.2.0
-	 * @param	mixed $taxonomy Taxonomy to search.
-	 * @param	mixed $name 	Name of the term.
+	 * @param	mixed   $taxonomy Taxonomy to search.
+	 * @param	mixed   $name 	  Name of the term.
+	 * @param	boolean $create   Whether to create the term when there is none with this name. Without it, 0 is returned for an unknown name.
 	 */
-	public static function get_term_id_by_name( $taxonomy, $name ) {
+	public static function get_term_id_by_name( $taxonomy, $name, $create = true ) {
 		$id = 0;
 
 		// Make sure name is sanitized.
 		$name = self::sanitize_html( $name );
 
 		if ( $name ) {
-			$term = term_exists( $name, $taxonomy ); // @codingStandardsIgnoreLine
+			// WordPress removes one level of slashes from the names it looks up and creates.
+			$term = term_exists( wp_slash( $name ), $taxonomy ); // @codingStandardsIgnoreLine
 
 			if ( 0 === $term || null === $term ) {
-				$term = wp_insert_term( $name, $taxonomy );
+				// Only looking: an unknown name has no term.
+				if ( ! $create ) {
+					return 0;
+				}
+
+				$term = wp_insert_term( wp_slash( $name ), $taxonomy );
 			}
 
 			if ( is_wp_error( $term ) ) {
@@ -719,6 +939,9 @@ class WPRM_Recipe_Sanitizer {
 					$term_id = $term->error_data['term_exists'];
 				} else {
 					$term_id = 0;
+
+					// Report it after saving, instead of silently dropping the term.
+					WPRM_Term_Charset::record_failure( $taxonomy, $name, $term );
 				}
 			} else {
 				$term_id = $term['term_id'];
@@ -739,6 +962,11 @@ class WPRM_Recipe_Sanitizer {
 	public static function sanitize_tags( $tag ) {
 		if ( is_array( $tag ) || is_object( $tag ) ) {
 			$tag = (array) $tag;
+
+			// Without a term ID there is no term to link to, like the preview payload that only has a name. Saving skips the empty value.
+			if ( ! isset( $tag['term_id'] ) ) {
+				return '';
+			}
 
 			if ( ! is_string( $tag['term_id'] ) && is_numeric( $tag['term_id'] ) ) {
 				return intval( $tag['term_id'] );
@@ -928,5 +1156,24 @@ class WPRM_Recipe_Sanitizer {
 		}
 
 		return wp_kses( $text, $allowed_tags );
+	}
+
+	/**
+	 * The user ID an owner field holds: a positive whole number, as a number or as text. Anything
+	 * else (a list, "12abc", true, 0) is no owner, 0. The recipe saver's owner check
+	 * (WPRM_Recipe_Saver::check_status_and_author()) reads the field the same way.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $value Owner field as sent.
+	 * @return	int User ID, 0 for none.
+	 */
+	public static function author_id( $value ) {
+		if ( is_int( $value ) ) {
+			return max( 0, $value );
+		}
+		if ( is_string( $value ) && preg_match( '/^\s*\d+\s*$/', $value ) ) {
+			return max( 0, intval( $value ) );
+		}
+		return 0;
 	}
 }

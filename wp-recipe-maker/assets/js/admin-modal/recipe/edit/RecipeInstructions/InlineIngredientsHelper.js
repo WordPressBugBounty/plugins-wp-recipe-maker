@@ -2,6 +2,10 @@ import Helpers from 'Shared/Helpers';
 
 export default {
     updateInlineIngredientInText( ingredient, text, removed = false ) {
+        if ( 'string' !== typeof text || ! text.includes( 'wprm-ingredient' ) ) {
+            return text;
+        }
+
         let updatedText = text;
 
         if ( ingredient.hasOwnProperty( 'uid' ) ) {
@@ -77,6 +81,10 @@ export default {
         return html;
     },
     findAll( text ) {
+        if ( 'string' !== typeof text || ! text.includes( 'wprm-ingredient' ) ) {
+            return [];
+        }
+
         let ingredients = [
             ...this.findByShortcode( text ),
             ...this.findByHtml( text ),

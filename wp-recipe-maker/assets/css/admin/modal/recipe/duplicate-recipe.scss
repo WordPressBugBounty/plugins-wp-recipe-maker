@@ -1,0 +1,30 @@
+// "Duplicate a recipe" (shell/DuplicateRecipeDialog.js), an editor dialog (dialog.scss) around
+// the picker (picker.scss). Built on the editor's tokens (shell.scss).
+
+// One height from the start, so the dialog stays put while results come and go.
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-duplicate-recipe {
+    width: min(600px, 100%);
+    height: min(640px, 100%);
+}
+
+.wprm-recipe-editor-phone .wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-duplicate-recipe {
+    height: 100%;
+}
+
+// The picker fills the body and only its list scrolls.
+.wprm-duplicate-recipe .wprm-recipe-editor-dialog-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.wprm-recipe-editor .wprm-duplicate-recipe-note {
+    flex: 1 1 240px;
+    margin: 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wprm-recipe-editor-phone .wprm-duplicate-recipe-note {
+    flex-basis: 100%;
+}

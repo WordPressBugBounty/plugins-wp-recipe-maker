@@ -37,7 +37,8 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 			'selected_fields' => array(
 				'default' => '',
 				'type' => 'text',
-				'help' => 'Comma seperated list of fields to show. Author, cost, servings, recipe times, nutrients, custom fields and recipe taxonomies can all be used. For example: author, cost, prep_time, calories, my_custom_field, course, cuisine, my_recipe_taxonomy',
+				// Its options are set per site in parse_shortcode(): picked and ordered in the Template
+				// Editor (20.0.0), stored as the same comma-separated text.
 				'dependency' => array(
 					'id' => 'fields',
 					'value' => 'custom',
@@ -57,6 +58,108 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 					'columns' => 'Columns',
 					'table' => 'Table',
 					'pills' => 'Pills',
+					'timeline' => 'Time Timeline',
+				),
+			),
+			'timeline_info' => array(
+				'type' => 'info',
+				'default' => '',
+				'text' => __( 'The timeline only shows recipe time fields. Other selected fields are left out.', 'wp-recipe-maker' ),
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_label_position' => array(
+				'default' => 'above',
+				'type' => 'dropdown',
+				'options' => array(
+					'above' => 'Label above value',
+					'below' => 'Label below value',
+				),
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_gap' => array(
+				'default' => '10px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_size' => array(
+				'default' => '56px',
+				'type' => 'size',
+				'help' => 'Minimum size of the circle. Longer values grow into a rounded shape instead of overflowing.',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_font_size' => array(
+				'default' => '0.9em',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_background' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_text' => array(
+				'default' => '#ffffff',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_border_width' => array(
+				'default' => '0px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_circle_border' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					array(
+						'id' => 'style',
+						'value' => 'timeline',
+					),
+					array(
+						'id' => 'timeline_circle_border_width',
+						'value' => '0px',
+						'type' => 'inverse',
+					),
+				),
+			),
+			'timeline_line_width' => array(
+				'default' => '2px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
+				),
+			),
+			'timeline_line_color' => array(
+				'default' => '#333333',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'timeline',
 				),
 			),
 			'inline_separator' => array(
@@ -109,65 +212,121 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				'default' => '10px',
 				'type' => 'size',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_background' => array(
 				'default' => '#333333',
 				'type' => 'color',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_text' => array(
 				'default' => '#ffffff',
 				'type' => 'color',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_border' => array(
 				'default' => '#333333',
 				'type' => 'color',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_border_width' => array(
 				'default' => '0px',
 				'type' => 'size',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_border_radius' => array(
 				'default' => '100px',
 				'type' => 'size',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_horizontal_padding' => array(
 				'default' => '15px',
 				'type' => 'size',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'pills_vertical_padding' => array(
 				'default' => '5px',
 				'type' => 'size',
 				'dependency' => array(
-					'id' => 'style',
-					'value' => 'pills',
+					array(
+						'id' => 'style',
+						'value' => 'pills',
+					),
+					array(
+						'id' => 'tag_term_style',
+						'value' => 'pills',
+					),
 				),
+				'dependency_compare' => 'OR',
 			),
 			'table_borders' => array(
 				'default' => 'top-bottom',
@@ -278,6 +437,22 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 			'tag_separator' => array(
 				'default' => ', ',
 				'type' => 'text',
+				'dependency' => array(
+					array(
+						'id' => 'fields',
+						'value' => 'tags',
+					),
+					// Custom dependencies set dynamically.
+				),
+				'dependency_compare' => 'OR',
+			),
+			'tag_term_style' => array(
+				'default' => 'text',
+				'type' => 'dropdown',
+				'options' => array(
+					'text' => 'Terms joined by separator',
+					'pills' => 'Each term as a separate pill',
+				),
 				'dependency' => array(
 					array(
 						'id' => 'fields',
@@ -641,6 +816,7 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				$shortcodes[ $shortcode ]['tag_header']['dependency'][] = $tag_dependency;
 				$shortcodes[ $shortcode ]['tag_separator']['dependency'][] = $tag_dependency;
 				$shortcodes[ $shortcode ]['tag_display_style']['dependency'][] = $tag_dependency;
+				$shortcodes[ $shortcode ]['tag_term_style']['dependency'][] = $tag_dependency;
 
 				// Add a second set for wprm_% so that it matches both wprm_course and course. But only if not set yet.
 				$key = 'wprm_' . $key;
@@ -656,8 +832,36 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 					$shortcodes[ $shortcode ]['tag_header']['dependency'][] = $tag_dependency;
 					$shortcodes[ $shortcode ]['tag_separator']['dependency'][] = $tag_dependency;
 					$shortcodes[ $shortcode ]['tag_display_style']['dependency'][] = $tag_dependency;
+				$shortcodes[ $shortcode ]['tag_term_style']['dependency'][] = $tag_dependency;
 				}
 			}
+
+			// The fields to pick from in the Template Editor, grouped by kind (20.0.0). The taxonomies
+			// once, without their prefix; the prefixed form is read as the same field. Custom fields
+			// are added by their add-on through the wprm_template_meta_container_field_groups filter.
+			$details = array(
+				'author' => $fields_with_labels['author'],
+				'cost' => $fields_with_labels['cost'],
+				'servings' => $fields_with_labels['servings'],
+			);
+			$nutrients = array();
+			foreach ( $nutrition_fields as $nutrient => $options ) {
+				$nutrients[ $nutrient ] = $options['label'];
+			}
+			$taxonomy_fields = array();
+			$aliases = array();
+			foreach ( $taxonomies as $taxonomy => $options ) {
+				$taxonomy_fields[ substr( $taxonomy, 5 ) ] = $options['singular_name'];
+				$aliases[ $taxonomy ] = substr( $taxonomy, 5 );
+			}
+			$groups = array(
+				'details' => array( 'name' => __( 'Details', 'wp-recipe-maker' ), 'options' => $details ),
+				'times' => array( 'name' => __( 'Times', 'wp-recipe-maker' ), 'options' => $times ),
+				'nutrition' => array( 'name' => __( 'Nutrition', 'wp-recipe-maker' ), 'options' => $nutrients ),
+				'taxonomies' => array( 'name' => __( 'Taxonomies', 'wp-recipe-maker' ), 'options' => $taxonomy_fields ),
+			);
+			$groups = apply_filters( 'wprm_template_meta_container_field_groups', $groups );
+			$shortcodes[ $shortcode ]['selected_fields']['ordered'] = self::ordered_description( $groups, $aliases );
 
 			// Add label and icon attributes to shortcode.
 			foreach ( $fields_with_labels as $key => $label ) {
@@ -720,6 +924,53 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 	}
 
 	/**
+	 * The description of the fields to pick from for the Template Editor's ordered list: every
+	 * option once (the first group that has a key keeps it), the groups by name with their keys,
+	 * the prefixed taxonomy names as aliases, and how shortcode() reads the list.
+	 *
+	 * @since	20.0.0
+	 * @param	array $groups  Groups: key => array( 'name' => name, 'options' => key => name ).
+	 * @param	array $aliases Other names of a field: alias => key.
+	 * @return	array Description.
+	 */
+	public static function ordered_description( $groups, $aliases ) {
+		$options = array();
+		$named_groups = array();
+		foreach ( (array) $groups as $group ) {
+			if ( ! is_array( $group ) || empty( $group['options'] ) || ! is_array( $group['options'] ) ) {
+				continue;
+			}
+			$keys = array();
+			foreach ( $group['options'] as $key => $name ) {
+				$key = strtolower( trim( (string) $key ) );
+				if ( '' === $key || isset( $options[ $key ] ) ) {
+					continue;
+				}
+				$options[ $key ] = (string) $name;
+				$keys[] = $key;
+			}
+			if ( $keys ) {
+				$named_groups[] = array(
+					'name' => isset( $group['name'] ) ? (string) $group['name'] : '',
+					'keys' => $keys,
+				);
+			}
+		}
+		// An alias that is a field of its own (a custom field called wprm_course) stays that field.
+		$aliases = array_diff_key( (array) $aliases, $options );
+
+		return array(
+			'options' => $options,
+			'groups' => $named_groups,
+			'aliases' => $aliases,
+			// As shortcode() reads it: semicolons count as commas, trimmed, in lower case.
+			'separators' => ',;',
+			'case' => 'lower',
+			'search' => true,
+		);
+	}
+
+	/**
 	 * Output for the shortcode.
 	 *
 	 * @since	6.0.0
@@ -770,11 +1021,20 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				break;
 		}
 
+		$is_timeline = 'timeline' === $atts['style'];
+		$tag_term_pills = 'pills' === $atts['tag_term_style'];
+
 		// Loop over all fields to output.
 		$fields_output = array();
+		$fields_term_pills = array();
 
 		foreach ( $fields as $field ) {
 			$field = strtolower( trim( $field ) );
+
+			// The timeline presentation only makes sense for recipe times.
+			if ( $is_timeline && ! in_array( $field, $times ) ) {
+				continue;
+			}
 
 			$field_shortcode = false;
 			$field_atts = $atts;
@@ -801,6 +1061,7 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				$field_shortcode = 'WPRM_SC_Tag';
 				$field_atts['key'] = $field;
 				$field_atts['separator'] = $atts['tag_separator'];
+				$field_atts['term_style'] = $atts['tag_term_style'];
 				$field_atts['display_style'] = $atts['tag_display_style'];
 				$field_atts['image_tooltip'] = $atts['tag_image_tooltip'];
 				$field_atts['image_size'] = $atts['tag_image_size'];
@@ -820,6 +1081,7 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				$field_shortcode = 'WPRM_SC_Tag';
 				$field_atts['key'] = substr( $field, 5 );
 				$field_atts['separator'] = $atts['tag_separator'];
+				$field_atts['term_style'] = $atts['tag_term_style'];
 				$field_atts['display_style'] = $atts['tag_display_style'];
 				$field_atts['image_tooltip'] = $atts['tag_image_tooltip'];
 				$field_atts['image_size'] = $atts['tag_image_size'];
@@ -827,10 +1089,18 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 			}
 
 			if ( $field_shortcode && class_exists( $field_shortcode ) ) {
-				$field_output = call_user_func( array( $field_shortcode, 'shortcode' ), $field_atts );
+				// Each custom time is an item of its own: a pill, column or circle.
+				if ( 'custom_time' === $field ) {
+					$field_outputs = WPRM_SC_Time::custom_time_items( $field_atts );
+				} else {
+					$field_outputs = array( call_user_func( array( $field_shortcode, 'shortcode' ), $field_atts ) );
+				}
 
-				if ( $field_output ) {
-					$fields_output[] = $field_output;
+				foreach ( $field_outputs as $field_output ) {
+					if ( $field_output ) {
+						$fields_output[] = $field_output;
+						$fields_term_pills[] = $tag_term_pills && 'WPRM_SC_Tag' === $field_shortcode;
+					}
 				}
 			}
 		}
@@ -908,6 +1178,18 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 				}
 			}
 
+			// Individual tag term pills use the pill settings, even outside of the pills style.
+			if ( $tag_term_pills && in_array( true, $fields_term_pills, true ) ) {
+				$classes[] = 'wprm-recipe-meta-container-term-pills';
+				$style .= self::get_term_pills_style( $atts );
+			}
+
+			// Timeline style.
+			if ( $is_timeline ) {
+				$classes[] = 'wprm-recipe-timeline-label-' . ( 'below' === $atts['timeline_label_position'] ? 'below' : 'above' );
+				$style .= self::get_timeline_style( $atts );
+			}
+
 			// Inline style classes.
 			if ( 'inline' === $atts['style'] ) {
 				if ( 'none' !== $atts['inline_separator'] ) {
@@ -937,15 +1219,17 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 		}
 
 		// Output individual fields.
-		foreach ( $fields_output as $field_output ) {
+		foreach ( $fields_output as $index => $field_output ) {
+			// Tag fields with individual term pills already wrap each term, so don't wrap the field again.
+			$wrap_in_pill = 'pills' === $atts['style'] && ! $fields_term_pills[ $index ];
 
-			if ( 'pills' === $atts['style'] ) {
+			if ( $wrap_in_pill ) {
 				$output .= '<div class="wprm-recipe-meta-container-pill">';
 			}
 
 			$output .= $field_output;
 
-			if ( 'pills' === $atts['style'] ) {
+			if ( $wrap_in_pill ) {
 				$output .= '</div>';
 			}
 		}
@@ -956,6 +1240,134 @@ class WPRM_SC_Meta_Container extends WPRM_Template_Shortcode {
 		}
 
 		return apply_filters( parent::get_hook(), $output, $atts, $recipe );
+	}
+
+	/**
+	 * Get the CSS variables for the timeline style.
+	 * Only valid values that differ from the defaults are output.
+	 *
+	 * @since	20.0.0
+	 * @param	array $atts Shortcode attributes.
+	 */
+	private static function get_timeline_style( $atts ) {
+		$defaults = parent::get_defaults();
+		$variables = array(
+			'timeline_gap' => 'size',
+			'timeline_circle_size' => 'size',
+			'timeline_circle_font_size' => 'size',
+			'timeline_circle_background' => 'color',
+			'timeline_circle_text' => 'color',
+			'timeline_circle_border_width' => 'size',
+			'timeline_circle_border' => 'color',
+			'timeline_line_width' => 'size',
+			'timeline_line_color' => 'color',
+		);
+
+		$style = '';
+		foreach ( $variables as $key => $type ) {
+			$value = isset( $atts[ $key ] ) ? trim( $atts[ $key ] ) : '';
+
+			if ( ! isset( $defaults[ $key ] ) || $value === $defaults[ $key ] ) {
+				continue;
+			}
+
+			$value = 'color' === $type ? self::sanitize_css_color( $value ) : self::sanitize_css_size( $value );
+
+			if ( false !== $value ) {
+				$style .= WPRM_Shortcode_Helper::get_inline_css_variable_output( 'meta-container', $key, $value );
+			}
+		}
+
+		return $style;
+	}
+
+	/**
+	 * Get the pill CSS variables for individual tag term pills.
+	 * Uses the same variables as the pills container style so both look identical.
+	 *
+	 * @since	20.0.0
+	 * @param	array $atts Shortcode attributes.
+	 */
+	private static function get_term_pills_style( $atts ) {
+		$defaults = parent::get_defaults();
+		$variables = array(
+			'pills_gap' => array( '--pill-gap', 'size' ),
+			'pills_vertical_padding' => array( '--pill-padding-vertical', 'size' ),
+			'pills_horizontal_padding' => array( '--pill-padding-horizontal', 'size' ),
+			'pills_background' => array( '--pill-background-color', 'color' ),
+			'pills_text' => array( '--pill-text-color', 'color' ),
+			'pills_border_width' => array( '--pill-borderwidth', 'size' ),
+			'pills_border' => array( '--pill-border-color', 'color' ),
+			'pills_border_radius' => array( '--pill-border-radius', 'size' ),
+		);
+
+		// The pills container style already outputs these, except for the gap variable.
+		if ( 'pills' === $atts['style'] ) {
+			$variables = array_intersect_key( $variables, array( 'pills_gap' => true ) );
+		}
+
+		$style = '';
+		foreach ( $variables as $key => $variable ) {
+			$value = isset( $atts[ $key ] ) ? trim( $atts[ $key ] ) : '';
+
+			if ( ! isset( $defaults[ $key ] ) || $value === $defaults[ $key ] ) {
+				continue;
+			}
+
+			$value = 'color' === $variable[1] ? self::sanitize_css_color( $value ) : self::sanitize_css_size( $value );
+
+			if ( false !== $value ) {
+				$style .= $variable[0] . ': ' . $value . ';';
+			}
+		}
+
+		return $style;
+	}
+
+	/**
+	 * Sanitize a CSS size value, like 10px, 1.5em or 50%.
+	 * Unitless numbers are interpreted as pixels.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $value Value to sanitize.
+	 * @return	mixed Sanitized value or false if invalid.
+	 */
+	public static function sanitize_css_size( $value ) {
+		$value = strtolower( trim( (string) $value ) );
+
+		if ( preg_match( '/^(\d{1,4}(?:\.\d{1,4})?|\.\d{1,4})(px|em|rem|%|vh|vw)?$/', $value, $match ) ) {
+			return $match[1] . ( isset( $match[2] ) && $match[2] ? $match[2] : 'px' );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Sanitize a CSS color value: hex, rgb(a), hsl(a), a named color or a CSS variable (used by template properties).
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $value Value to sanitize.
+	 * @return	mixed Sanitized value or false if invalid.
+	 */
+	public static function sanitize_css_color( $value ) {
+		$value = trim( (string) $value );
+
+		// Custom property names are case-sensitive, so a CSS variable is kept as is.
+		if ( preg_match( '/^var\(\s*--[a-zA-Z0-9_-]{1,64}\s*\)$/', $value ) ) {
+			return $value;
+		}
+
+		$value = strtolower( $value );
+
+		if (
+			preg_match( '/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/', $value )
+			|| preg_match( '/^(?:rgba?|hsla?)\(\s*[0-9.,%\s\/]+\)$/', $value )
+			|| preg_match( '/^[a-z]{3,20}$/', $value )
+		) {
+			return $value;
+		}
+
+		return false;
 	}
 }
 

@@ -20,6 +20,15 @@
 class WPRM_Icon {
 
 	/**
+	 * SVG contents of icons found by keyword during this request, false for keywords without a file.
+	 *
+	 * @since	20.0.0
+	 * @access	private
+	 * @var		array $files Keyword => SVG contents or false.
+	 */
+	private static $files = array();
+
+	/**
 	 * Get the icon.
 	 *
 	 * @since	3.3.0
@@ -34,16 +43,12 @@ class WPRM_Icon {
 			return $icon;
 		}
 
-		$sources = array_reverse( self::get_sources() ); // Reverse to give priority to child theme versions of icon.
 		$keyword = sanitize_key( $keyword_or_url ); // Prevent directory traversal.
+		$file = self::get_file( $keyword );
 
-		foreach ( $sources as $source ) {
-			if ( file_exists( $source['dir'] . '/' . $keyword . '.svg' ) ) {
-				// Use file_get_contents instead of include as include breaks when the svg file starts with <?xml.
-				$icon = file_get_contents( $source['dir'] . '/' . $keyword . '.svg' );
-				$resolved_by_keyword = true;
-				break;
-			}
+		if ( $file ) {
+			$icon = $file;
+			$resolved_by_keyword = true;
 		}
 
 		// No keyword match? Use as URL.
@@ -53,7 +58,9 @@ class WPRM_Icon {
 
 		$preserve_icon_color = $resolved_by_keyword && preg_match( '/-color$/i', $keyword );
 
-		if ( $color && ! $preserve_icon_color ) {
+		// Only an SVG of the plugin or theme is colored: an image URL is used as it is, or a
+		// "#abc" in it would be replaced.
+		if ( $color && $resolved_by_keyword && ! $preserve_icon_color ) {
 			$color = esc_attr( $color ); // Prevent misuse of color attribute.
 			$icon = preg_replace( '/#[0-9a-f]{3,6}/mi', $color, $icon );
 		}
@@ -61,6 +68,45 @@ class WPRM_Icon {
 		return $icon;
 	}
 	
+	/**
+	 * Whether an icon file exists for a keyword, without scanning every icon directory.
+	 *
+	 * @since	20.0.0
+	 * @param	mixed $keyword Icon keyword.
+	 */
+	public static function exists( $keyword ) {
+		$keyword = sanitize_key( $keyword );
+
+		return '' !== $keyword && false !== self::get_file( $keyword );
+	}
+
+	/**
+	 * Get the SVG contents of an icon by its sanitized keyword, read once per request.
+	 *
+	 * @since	20.0.0
+	 * @param	string $keyword Sanitized icon keyword.
+	 * @return	string|false SVG contents, or false when no source has this icon.
+	 */
+	private static function get_file( $keyword ) {
+		if ( ! array_key_exists( $keyword, self::$files ) ) {
+			self::$files[ $keyword ] = false;
+
+			if ( '' !== $keyword ) {
+				$sources = array_reverse( self::get_sources() ); // Reverse to give priority to child theme versions of icon.
+
+				foreach ( $sources as $source ) {
+					if ( file_exists( $source['dir'] . '/' . $keyword . '.svg' ) ) {
+						// Use file_get_contents instead of include as include breaks when the svg file starts with <?xml.
+						self::$files[ $keyword ] = file_get_contents( $source['dir'] . '/' . $keyword . '.svg' );
+						break;
+					}
+				}
+			}
+		}
+
+		return self::$files[ $keyword ];
+	}
+
 	/**
 	 * Get all icons.
 	 *

@@ -1,54 +1,6 @@
-.wprm-admin-modal-field-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 10px;
-    background-color: white;
-
-    .wprm-admin-modal-field-item-handle {
-        flex-shrink: 0;
-
-        .wprm-admin-icon {
-            margin: 0 5px;
-            cursor: move;
-
-            display: flex;
-            align-items: center;
-        }
-    }
-}
-
-.wprm-admin-modal-field-items-header-container {
-    display: flex;
-    align-items: center;
-    margin: 0 26px 10px 26px;
-    font-weight: bold;
-    max-width: 730px;
-
-    .wprm-admin-modal-field-items-header {
-        &:nth-of-type(1) {
-            flex: 0 0 40px;
-            margin-right: 5px;
-            text-align: center;
-        }
-        &:nth-of-type(2) {
-            flex: 0 0 80px;
-            margin-right: 5px;
-        }
-        &:nth-of-type(3) {
-            display: none;
-        }
-        &:nth-of-type(4) {
-            flex: auto;
-        }
-    }
-}
-
-.wprm-admin-modal-field-items-container {
-    counter-reset: item;
-}
-
 .wprm-admin-modal-field-items-unavailable {
-    margin: 0 26px 12px 26px !important;
+    // As wide as the rest of the Items section: it is the only notice about missing items.
+    margin: 8px 0 16px 0 !important;
     padding: 10px 14px;
     background-color: #fcf9e8;
     border-left: 4px solid #dba617;
@@ -68,127 +20,103 @@
     }
 }
 
-.wprm-admin-modal-field-item {    
-    .wprm-admin-modal-field-item-container {
-        display: flex;
-        flex: auto;
-        flex-wrap: wrap;
-        align-items: center;
-        max-width: 730px;
+.wprm-admin-modal-list .wprm-admin-modal-field-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+    background: var(--wprm-modal-color-surface);
+
+    &:last-child { border-bottom: 1px solid var(--wprm-modal-color-border-light); }
+
+    .wprm-admin-modal-field-item-handle {
+        cursor: grab;
+        padding: 6px 3px;
+
+        // Center the grip itself, without the inline icon's baseline or top offset.
+        .wprm-admin-icon {
+            display: flex;
+            margin-top: 0;
+        }
+    }
+
+    .wprm-list-number {
+        flex: 0 0 18px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .wprm-list-number,
+    .wprm-list-text .wprm-admin-modal-field-item-type {
+        align-self: center;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 22px;
+    }
+
+    .wprm-admin-modal-field-item-name {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        text-align: start;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+
+        &:hover { color: var(--wprm-modal-color-accent); }
+    }
+
+    .wprm-list-custom {
+        display: inline-block;
+        margin-inline-start: 8px;
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 11px;
+        background: var(--wprm-modal-color-accent-light);
+        color: var(--wprm-modal-color-accent-dark);
+    }
+
+    .wprm-list-text {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        // Align the first letter with recipe titles, allowing for the field's
+        // 11px inset after the number, thumbnail and two gaps.
+        grid-template-columns: 77px minmax(0, 1fr);
+
+        .wprm-admin-modal-field-item-type {
+            overflow-wrap: anywhere;
+        }
 
         .wprm-admin-modal-field-item-text {
-            flex: auto;
-            margin: 10px 0;
-        }
+            grid-column: 2;
+            border-radius: 0;
 
-        .wprm-admin-modal-field-item-number {
-            flex: 0 0 40px;
-            margin-right: 5px;
-            text-align: center;
-            font-weight: bold;
-
-            &::before {
-                counter-increment: item;
-                content: counter(item);
-            }
-        }
-        .wprm-admin-modal-field-item-type {
-            display: flex;
-            align-items: center;
-            flex: 0 0 80px;
-            margin-right: 5px;
-
-            .wprm-admin-icon {
-                display: inline-flex;
-                align-items: center;
-                margin: 0 0 0 5px;
-            }
-        }
-        .wprm-admin-modal-field-item-image {
-            display: none;
-        }
-        .wprm-admin-modal-field-item-name {
-            flex: auto;
-        }
-    }
-}
-
-.wprm-admin-modal-field-item-after-container {
-    .wprm-admin-modal-field-item-after-container-icons {
-        flex-shrink: 0;
-        margin: 5px;
-
-        .wprm-admin-modal-field-item-after-container-icon {
-            display: inline-block;
-            margin-right: 5px;
-
-            &:first-child {
-                width: 75px;
-                text-align: center;
-            }
-
-            &.wprm-admin-modal-field-item-after-container-edit-icons {
-                .wprm-admin-icon + .wprm-admin-icon {
-                    margin-left: 5px;
-                }
-            }
-
-            &:last-child {
-                margin-right: 0;
-            }
-        }
-    }
-}
-
-.wprm-admin-modal-field-item-actions {
-    margin-left: 26px;
-    margin-top: 10px;
-
-    .button {
-        margin-top: 5px;
-        margin-right: 5px;
-    }
-
-    p {
-        font-style: italic;
-    }
-}
-
-@media screen and (min-width: 550px) {
-    .wprm-admin-modal-field-items-header-container {
-        .wprm-admin-modal-field-items-header {
-            &:nth-of-type(3) {
-                display: block;
-                flex: 0 0 100px;
-                text-align: center;
+            // Match the placeholder's inset (general/rich-text.scss) before and
+            // after typing. The placeholder inherits the heading's typography.
+            > :is(h1, h2, h3, h4, h5, h6) {
+                margin: 8px 0;
+                padding: 0;
             }
         }
     }
 
-    .wprm-admin-modal-field-item {   
-        margin-bottom: 5px;
- 
-        .wprm-admin-modal-field-item-container {
-            .wprm-admin-modal-field-item-image {
-                display: block;
-                flex: 0 0 100px;
-                text-align: center;
+    .wprm-list-edit {
+        text-decoration: none;
+        min-height: 32px;
+        padding: 0 6px;
+    }
 
-                img {
-                    max-width: 80px;
-                    max-height: 80px;
-                    border-radius: 5px;
-                }
-
-                .wprm-admin-modal-field-item-noimage {
-                    width: 80px;
-                    height: 80px;
-                    border: 1px dashed #ccc;
-                    border-radius: 5px;
-
-                    margin: 0 auto;
-                }
-            }
+    @media (max-width: 600px) {
+        gap: 4px;
+        .wprm-list-text { grid-template-columns: 51px minmax(0, 1fr); }
+        .wprm-list-edit, .wprm-recipe-editor-row-menu-button, .wprm-recipe-editor-row-menu-item {
+            min-height: 44px;
+            min-width: 44px;
         }
+        .wprm-admin-modal-field-item-handle { padding-block: 14px; }
     }
 }

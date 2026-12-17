@@ -49,6 +49,7 @@ window.WPRecipeMaker = typeof window.WPRecipeMaker === "undefined" ? {} : window
 
         WPRM_Modal.open( 'recipe', {
             recipeId,
+            usagePostId: ( document.querySelector( '#post_ID' ) || {} ).value,
             saveCallback: ( recipe ) => {
                 const editorId = el.dataset.editor;
 

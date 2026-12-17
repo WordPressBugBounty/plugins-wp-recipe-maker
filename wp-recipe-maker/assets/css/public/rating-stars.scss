@@ -1,0 +1,6 @@
+// Full rating stars use the color WPRM_SC_Rating::get_star_style() sets on each star. This replaced a <style> block
+// per rating with an id selector: the id in :is() never matches, but keeps that specificity so theme or generic
+// custom CSS for SVGs does not recolor the stars.
+.wprm-rating-star.wprm-rating-star-full:is([style*="--wprm-star-color"], #wprm-rating-star-color) svg * {
+    fill: var(--wprm-star-color);
+}

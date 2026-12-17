@@ -25,8 +25,19 @@ class WPRM_Shortcode_Preview {
 	 * @since    1.0.0
 	 */
 	public static function init() {
-			add_action( 'wp_ajax_wprm_shortcode_preview', array( __CLASS__, 'ajax_shortcode_preview' ) );
-			add_filter( 'mce_external_plugins', array( __CLASS__, 'tinymce_shortcode_plugin' ) );
+		add_action( 'wp_ajax_wprm_shortcode_preview', array( __CLASS__, 'ajax_shortcode_preview' ) );
+		add_filter( 'mce_css', array( __CLASS__, 'preview_styles' ) );
+		add_filter( 'mce_external_plugins', array( __CLASS__, 'tinymce_shortcode_plugin' ) );
+	}
+
+	/**
+	 * Load the scoped preview styles inside TinyMCE's iframe.
+	 *
+	 * @since 20.0.0
+	 * @param string $styles Comma-separated editor stylesheets.
+	 */
+	public static function preview_styles( $styles ) {
+		return $styles . ',' . WPRM_URL . 'assets/css/admin/shortcode-preview.css?ver=' . WPRM_VERSION;
 	}
 
 	/**
@@ -50,9 +61,12 @@ class WPRM_Shortcode_Preview {
 				wp_die( '', '', array( 'response' => 403 ) );
 			}
 
-			$preview .= '<span contentEditable="false" style="font-weight: bold;" data-wprm-recipe="' . $recipe_id . '">WP Recipe Maker #' . $recipe_id . '</span>';
-			$preview .= '<span contentEditable="false" style="float: right; color: darkred;" data-wprm-recipe-remove="' . $recipe_id . '">' . esc_html__( 'remove', 'wp-recipe-maker' ) . '</span>';
-			$preview .= '<br/><br/>';
+			$preview .= '<span class="wprm-preview-bar">';
+			$preview .= '<span class="wprm-preview-id" data-wprm-recipe="' . $recipe_id . '">WP Recipe Maker #' . $recipe_id . '</span>';
+			$preview .= '<span class="wprm-preview-actions">';
+			$preview .= '<button type="button" aria-haspopup="dialog">' . esc_html__( 'Edit recipe', 'wp-recipe-maker' ) . '</button>';
+			$preview .= '<button type="button" aria-haspopup="dialog" data-wprm-recipe-remove="' . $recipe_id . '">' . esc_html__( 'Remove', 'wp-recipe-maker' ) . '</button>';
+			$preview .= '</span></span>';
 
 			if ( ! is_null( $post ) && WPRM_POST_TYPE === $post->post_type  ) {
 					$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );

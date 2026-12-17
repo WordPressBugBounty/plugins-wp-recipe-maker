@@ -56,7 +56,7 @@ $import = array(
 				array(
 					'id' => 'import_notes_remove_identifier',
 					'name' => __( 'Remove Identifier', 'wp-recipe-maker' ),
-					'description' => __( 'Remove the above ingredient notes identifier from the notes after importing.', 'wp-recipe-maker' ),
+					'description' => __( 'Remove the Ingredient Notes Identifier from the notes after importing.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => true,
 					'dependency' => array(
@@ -86,7 +86,7 @@ $import = array(
 				array(
 					'id' => 'import_equipment_notes_remove_identifier',
 					'name' => __( 'Remove Identifier', 'wp-recipe-maker' ),
-					'description' => __( 'Remove the above equipment notes identifier from the notes after importing.', 'wp-recipe-maker' ),
+					'description' => __( 'Remove the Equipment Notes Identifier from the notes after importing.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => true,
 					'dependency' => array(

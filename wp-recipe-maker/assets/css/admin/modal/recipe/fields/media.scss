@@ -13,6 +13,31 @@
             max-width: 100%;
             height: auto;
         }
+
+        // The preview is the button that changes it, looking like the bare image.
+        .wprm-admin-modal-field-media-preview-button {
+            display: block;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            line-height: 0;
+            cursor: pointer;
+
+            &:focus {
+                outline: none;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--wprm-admin-accent, #2271b1);
+                outline-offset: 2px;
+            }
+
+            img {
+                display: block;
+            }
+        }
     }
 
     .button {
@@ -28,7 +53,8 @@
         min-height: 110px;
     }
 
-    a {
+    a,
+    .button-link {
         display: block;
     }
 }

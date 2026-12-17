@@ -9,6 +9,8 @@
  * @subpackage WP_Recipe_Maker/includes/public/shortcodes/recipe
  */
 
+require_once( dirname( __DIR__ ) . '/reusable/class-wprm-shortcode-reusable-control-options.php' );
+
 /**
  * Handle the recipe instructions shortcode.
  *
@@ -59,6 +61,12 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 				'default' => '0px',
 				'type' => 'size',
 			),
+			'group_horizontal_padding' => array(
+				'name' => 'Horizontal Padding',
+				'default' => '',
+				'type' => 'size',
+				'help' => 'Space on both sides of the group name, for example to line up with list rows. Leave empty for none.',
+			),
 			'text_margin' => array(
 				'default' => '0px',
 				'type' => 'size',
@@ -96,6 +104,43 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 					'value' => '1',
 				),
 			),
+			'bottom_border' => array(
+				'default' => '0',
+				'type' => 'toggle',
+			),
+			'bottom_border_gap' => array(
+				'default' => '5px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'bottom_border',
+					'value' => '1',
+				),
+			),
+			'bottom_border_width' => array(
+				'default' => '1px',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'bottom_border',
+					'value' => '1',
+				),
+			),
+			'bottom_border_style' => array(
+				'default' => 'solid',
+				'type' => 'dropdown',
+				'options' => 'border_styles',
+				'dependency' => array(
+					'id' => 'bottom_border',
+					'value' => '1',
+				),
+			),
+			'bottom_border_color' => array(
+				'default' => '#eeeeee',
+				'type' => 'color',
+				'dependency' => array(
+					'id' => 'bottom_border',
+					'value' => '1',
+				),
+			),
 			'list_style' => array(
 				'default' => 'decimal',
 				'type' => 'dropdown',
@@ -108,13 +153,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 			'tips_style' => array(
 				'default' => 'left-border-straight',
 				'type' => 'dropdown',
-				'options' => array(
-					'left-border-straight' => __( 'Left Border Straight', 'wp-recipe-maker' ),
-					'left-border-rounded' => __( 'Left Border Rounded', 'wp-recipe-maker' ),
-					'filled' => __( 'Filled', 'wp-recipe-maker' ),
-					'outline' => __( 'Outline', 'wp-recipe-maker' ),
-					'banner' => __( 'Banner', 'wp-recipe-maker' ),
-				),
+				'options' => WPRM_Tip::get_style_options(),
 			),
 			'tips_default_icon' => array(
 				'default' => 'lightbulb',
@@ -342,6 +381,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 				'options' => array(
 					'buttons' => __( 'Buttons', 'wp-recipe-maker' ),
 					'switch' => __( 'Switch', 'wp-recipe-maker' ),
+					'text' => __( 'Text Link', 'wp-recipe-maker' ),
 				),
 				'dependency' => array(
 					'id' => 'media_toggle',
@@ -357,6 +397,41 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 					'id' => 'media_toggle',
 					'value' => '',
 					'type' => 'inverse',
+				),
+			),
+			'toggle_text_color' => array(
+				'default' => '',
+				'type' => 'color',
+				'help' => 'Leave empty to use the surrounding text color.',
+				'dependency' => array(
+					array(
+						'id' => 'media_toggle',
+						'value' => '',
+						'type' => 'inverse',
+					),
+					array(
+						'id' => 'toggle_style',
+						'value' => 'text',
+					),
+				),
+			),
+			'toggle_text_decoration' => array(
+				'default' => 'underline',
+				'type' => 'dropdown',
+				'options' => array(
+					'underline' => 'Underline',
+					'none' => 'None',
+				),
+				'dependency' => array(
+					array(
+						'id' => 'media_toggle',
+						'value' => '',
+						'type' => 'inverse',
+					),
+					array(
+						'id' => 'toggle_style',
+						'value' => 'text',
+					),
 				),
 			),
 			'toggle_button_background' => array(
@@ -558,12 +633,18 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 			'toggle_on_text' => array(
 				'default' => '',
 				'type' => 'text',
+				'help' => 'For the text link style, the off text is shown while media is visible and the on text while it is hidden. Defaults to "Hide images" and "Show images".',
 				'dependency' => array(
 					'id' => 'media_toggle',
 					'value' => '',
 					'type' => 'inverse',
 				),
 			),
+			'toggle_visibility' => WPRM_Shortcode_Reusable_Control_Options::get_visibility_att( array(
+				'id' => 'media_toggle',
+				'value' => '',
+				'type' => 'inverse',
+			) ),
 			'prevent_sleep_header' => array(
 				'type' => 'header',
 				'default' => __( 'Prevent Sleep', 'wp-recipe-maker' ),
@@ -927,6 +1008,11 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 					),
 				),
 			),
+			'prevent_sleep_visibility' => WPRM_Shortcode_Reusable_Control_Options::get_visibility_att( array(
+				'id' => 'prevent_sleep',
+				'value' => '',
+				'type' => 'inverse',
+			) ),
 			'cook_mode_header' => array(
 				'type' => 'header',
 				'default' => __( 'Cook Mode', 'wp-recipe-maker' ),
@@ -1137,9 +1223,11 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 		);
 	
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'section_header', WPRM_Shortcode_Helper::get_section_atts() );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'header_collapsible_icon_color', WPRM_Shortcode_Reusable_Control_Options::get_header_actions_atts( array( 'cook_mode', 'prevent_sleep', 'media_toggle' ) ) );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'container_header', WPRM_Shortcode_Helper::get_internal_container_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', WPRM_Shortcode_Helper::get_checkbox_atts() );
 		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'list_style', WPRM_Shortcode_Helper::get_advanced_list_atts() );
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'bottom_border_color', WPRM_Shortcode_Reusable_List_Rows::get_atts() );
 
 		// Interactivity container.
 		$interactivity_atts = WPRM_Shortcode_Helper::get_interactivity_container_atts();
@@ -1186,6 +1274,12 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 			'wprm-block-text-' . $atts['text_style'],
 		);
 
+		// Optional full width rows.
+		$list_rows = WPRM_Shortcode_Reusable_List_Rows::is_enabled( $atts );
+		if ( $list_rows ) {
+			$classes[] = WPRM_Shortcode_Reusable_List_Rows::get_container_class( $atts );
+		}
+
 		// Add custom class if set.
 		if ( $atts['class'] ) { $classes[] = esc_attr( $atts['class'] ); }
 
@@ -1209,6 +1303,9 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 			'off_text' => $atts['toggle_off_text'],
 			'on_icon' => $atts['toggle_on_icon'],
 			'on_text' => $atts['toggle_on_text'],
+			'text_color' => $atts['toggle_text_color'],
+			'text_decoration' => $atts['toggle_text_decoration'],
+			'visibility' => $atts['toggle_visibility'],
 		);
 
 		$prevent_sleep_atts = array(
@@ -1234,6 +1331,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 			'label_style' => $atts['prevent_sleep_label_style'],
 			'description' => $atts['prevent_sleep_description'],
 			'description_style' => $atts['prevent_sleep_description_style'],
+			'visibility' => $atts['prevent_sleep_visibility'],
 		);
 
 		$cook_mode_atts = array(
@@ -1252,7 +1350,25 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 
 		// Custom style.
 		$css_variables = 'checkbox' === $atts['list_style'] ? parent::get_inline_css_variables( 'list', $atts, array( 'checkbox_size', 'checkbox_left_position', 'checkbox_top_position', 'checkbox_background', 'checkbox_border_width', 'checkbox_border_style', 'checkbox_border_color', 'checkbox_border_radius', 'checkbox_check_width', 'checkbox_check_color' ) ) : '';
+		$css_variables .= WPRM_Shortcode_Reusable_List_Rows::get_css_variables( $atts );
 		$style = WPRM_Shortcode_Helper::get_inline_style( $css_variables );
+
+		// Divider between instruction rows.
+		$divider_style = '';
+		if ( (bool) $atts['bottom_border'] ) {
+			$divider_width = WPRM_Shortcode_Reusable_List_Rows::sanitize_size( $atts['bottom_border_width'], '1px' );
+			$divider_border_style = WPRM_Shortcode_Reusable_List_Rows::sanitize_border_style( $atts['bottom_border_style'], 'solid' );
+			$divider_color = WPRM_Shortcode_Reusable_List_Rows::sanitize_color( $atts['bottom_border_color'], '#eeeeee' );
+			$divider_style = 'border-top: ' . $divider_width . ' ' . $divider_border_style . ' ' . $divider_color . ';';
+
+			// Full width rows use their own vertical padding instead of the gap.
+			if ( ! $list_rows ) {
+				$divider_gap = WPRM_Shortcode_Reusable_List_Rows::sanitize_size( $atts['bottom_border_gap'], '5px' );
+				$divider_style .= 'margin-top: ' . $divider_gap . ';';
+				$divider_style .= 'padding-top: ' . $divider_gap . ';';
+				$divider_style .= '--wprm-list-divider-gap: ' . $divider_gap . ';';
+			}
+		}
 
 		$output = '<div id="recipe-' . esc_attr( $recipe->id() ) . '-instructions" class="' . esc_attr( implode( ' ', $classes ) ) . '" data-recipe="' . esc_attr( $recipe->id() ) . '"' . $style . '>';
 		$output .= WPRM_Shortcode_Helper::get_section_header( $atts, 'instructions', array(
@@ -1293,8 +1409,16 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 		$list_tag = 'ol' === $atts['list_tag'] ? 'ol' : 'ul';
 
 		$instructions = $recipe->instructions();
+		$row_index = 0;
 		foreach ( $instructions as $group_index => $instruction_group ) {
 			$output .= '<div class="wprm-recipe-instruction-group">';
+
+			if ( WPRM_Shortcode_Reusable_List_Rows::stripes_restart( $atts ) ) {
+				$row_index = 0;
+			}
+
+			// Dividers only separate instructions within the same group.
+			$has_previous_instruction = false;
 
 			if ( $instruction_group['name'] ) {
 				$classes = array(
@@ -1305,8 +1429,15 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 
 				$style = '';
 				if ( (bool) $atts['group_custom_color'] ) {
-					$style = ' style="color: ' . esc_attr( $atts['group_color'] ) . ';"';
+					$style .= 'color: ' . $atts['group_color'] . ';';
 				}
+
+				$group_padding = WPRM_Shortcode_Helper::sanitize_css_size( $atts['group_horizontal_padding'] );
+				if ( '' !== $group_padding ) {
+					$style .= 'padding-inline: ' . $group_padding . ';';
+				}
+
+				$style = $style ? ' style="' . esc_attr( $style ) . '"' : '';
 
 				$tag = WPRM_Shortcode_Helper::sanitize_html_element( $atts['group_tag'] );
 				$output .= '<' . $tag . ' class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $style . '>' . $instruction_group['name'] . '</' . $tag . '>';
@@ -1327,7 +1458,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 					$tip_text = WPRM_Shortcode_Helper::sanitize_html( parent::clean_paragraphs( $tip_text ) );
 
 					$tip_css = '';
-					if ( (bool) $atts['force_item_position'] ) {
+					if ( (bool) $atts['force_item_position'] && ! $list_rows ) {
 						$tip_css .= 'margin-left: ' . esc_attr( $atts['list_item_position'] ) . ';';
 					}
 
@@ -1354,6 +1485,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 							'icon' => isset( $instruction['tip_icon'] ) ? $instruction['tip_icon'] : '',
 							'icon_default' => isset( $atts['tips_default_icon'] ) ? $atts['tips_default_icon'] : '',
 							'icon_default_defined' => isset( $atts['tips_default_icon'] ),
+							'label' => isset( $instruction['tip_label'] ) ? $instruction['tip_label'] : '',
 							'icon_classes' => array(
 								'wprm-recipe-icon',
 								'wprm-recipe-tip-icon',
@@ -1373,9 +1505,23 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 
 				$list_style_type = 'checkbox' === $atts['list_style'] || 'advanced' === $atts['list_style'] ? 'none' : $atts['list_style'];
 				$style = 'list-style-type: ' . $list_style_type . ';';
-				
-				if ( (bool) $atts['force_item_position'] ) {
+				$li_classes = 'wprm-recipe-instruction';
+
+				// Full width rows handle the item position through a CSS variable.
+				if ( (bool) $atts['force_item_position'] && ! $list_rows ) {
 					$style .= 'margin-left: ' . esc_attr( $atts['list_item_position'] ) . ';';	
+				}
+
+				// Divider above every instruction after the first one, so it ends up after any tips belonging to the previous step.
+				if ( $divider_style && $has_previous_instruction ) {
+					$style .= $divider_style;
+					$li_classes .= ' wprm-recipe-instruction-divider';
+				}
+				$has_previous_instruction = true;
+
+				if ( $list_rows ) {
+					$li_classes .= ' ' . WPRM_Shortcode_Reusable_List_Rows::get_row_class( $atts, $row_index );
+					$row_index++;
 				}
 
 				// Build instruction content
@@ -1414,7 +1560,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 
 				// Build the complete <li>...</li> structure
 				$li_id = 'wprm-recipe-' . esc_attr( $recipe->id() ) . '-step-' . esc_attr( $group_index ) . '-' . esc_attr( $index );
-				$li_attributes = 'id="' . $li_id . '" class="wprm-recipe-instruction" style="' . esc_attr( $style ) . '"';
+				$li_attributes = 'id="' . $li_id . '" class="' . esc_attr( $li_classes ) . '" style="' . esc_attr( $style ) . '"';
 				if ( 'ol' === $list_tag ) {
 					$li_attributes .= ' value="' . esc_attr( $instruction_number ) . '"';
 				}
@@ -1569,20 +1715,11 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 							}
 							
 							if ( $found_split && isset( $found_split['percentage'] ) ) {
-								// Calculate split amount from parent amount and percentage
-								$parent_amount = isset( $found_ingredient['amount'] ) ? $found_ingredient['amount'] : '';
-								$parent_amount_parsed = WPRM_Recipe_Parser::parse_quantity( $parent_amount );
-								
-									if ( $parent_amount_parsed > 0 ) {
-										$split_percentage = floatval( $found_split['percentage'] );
-										$split_amount_parsed = ( $parent_amount_parsed * $split_percentage ) / 100;
-										
-										// Format the calculated amount.
-										$amount = WPRM_Recipe_Parser::format_quantity( $split_amount_parsed, $decimals, WPRM_Settings::get( 'fractions_enabled' ), true );
-									} else {
-									$amount = '';
-								}
-								
+								$split_percentage = floatval( $found_split['percentage'] );
+								$amount = WPRM_Recipe_Parser::format_split_quantity(
+									$found_ingredient['amount'] ?? '', $split_percentage, $decimals, WPRM_Settings::get( 'fractions_enabled' )
+								);
+
 								// Use parent's unit
 								$unit = isset( $found_ingredient['unit'] ) ? $found_ingredient['unit'] : '';
 								// Use split value as key to avoid conflicts
@@ -1599,7 +1736,7 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 							}
 
 							$ingredient_name = isset( $found_ingredient['name'] ) ? $found_ingredient['name'] : '';
-							$split_amount_parsed_for_plural = WPRM_Recipe_Parser::parse_quantity( $amount );
+							$split_amount_parsed_for_plural = WPRM_Recipe_Parser::get_form_quantity( $amount ) ?: WPRM_Recipe_Parser::parse_quantity( $amount );
 
 							if ( $is_split && $split_amount_parsed_for_plural > 0 ) {
 								// Split-specific unit singular/plural.
@@ -1648,17 +1785,15 @@ class WPRM_SC_Instructions extends WPRM_Template_Shortcode {
 								if ( isset( $ingredient_for_output['converted'] ) && is_array( $ingredient_for_output['converted'] ) ) {
 									foreach ( $ingredient_for_output['converted'] as $system => $converted ) {
 										if ( isset( $converted['amount'] ) && '' !== $converted['amount'] ) {
-											$converted_amount = WPRM_Recipe_Parser::parse_quantity( $converted['amount'] );
-
-											if ( $converted_amount > 0 ) {
-												$converted_split = ( $converted_amount * $split_percentage ) / 100;
-												// Check system-specific fraction setting, fall back to general setting.
-												$allow_fractions = WPRM_Settings::get( 'unit_conversion_system_' . $system . '_fractions' );
-												$ingredient_for_output['converted'][ $system ]['amount'] = WPRM_Recipe_Parser::format_quantity( $converted_split, $decimals, $allow_fractions, true );
+											$converted_split = WPRM_Recipe_Parser::format_split_quantity(
+												$converted['amount'], $split_percentage, $decimals, WPRM_Settings::get( 'unit_conversion_system_' . $system . '_fractions' )
+											);
+											if ( '' !== $converted_split ) {
+												$ingredient_for_output['converted'][ $system ]['amount'] = $converted_split;
 												$ingredient_for_output['converted'][ $system ]['unit'] = $get_unit_for_amount(
 														isset( $converted['unit'] ) ? $converted['unit'] : '',
 														isset( $converted['unit_id'] ) ? intval( $converted['unit_id'] ) : 0,
-														$converted_split
+														WPRM_Recipe_Parser::get_form_quantity( $converted_split )
 													);
 											} else {
 												$ingredient_for_output['converted'][ $system ]['amount'] = '';

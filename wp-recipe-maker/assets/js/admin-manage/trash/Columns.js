@@ -5,6 +5,8 @@ import TextFilter from '../general/TextFilter';
 import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import { __wprm } from 'Shared/Translations';
+import { confirmDelete } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 
 export default {
     getColumns( recipes ) {
@@ -26,6 +28,7 @@ export default {
                     <Icon
                         type="restore"
                         title={ __wprm( 'Restore Recipe' ) }
+                        label={ actionLabel( __wprm( 'Restore Recipe' ), row.original.name ) }
                         onClick={() => {
                             Api.manage.bulkEdit( 'trash', 'trash', [ row.original.id ], { type: 'restore', options: false } ).then(() => recipes.refreshData());
                         }}
@@ -33,11 +36,13 @@ export default {
                     <Icon
                         type="trash"
                         title={ __wprm( 'Permanently Delete' ) }
-                        onClick={() => {
-                            if( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${row.original.name}"?` ) ) {
-                                Api.recipe.delete(row.original.id, true).then(() => recipes.refreshData());
+                        label={ actionLabel( __wprm( 'Permanently Delete' ), row.original.name ) }
+                        onClick={ async () => {
+                            if ( await confirmDelete( { title: __wprm( 'Permanently Delete' ), name: row.original.name, note: __wprm( 'This can’t be undone.' ), confirmLabel: __wprm( 'Delete permanently' ) } ) ) {
+                                // Through the Trash route, which only deletes what is still in the trash.
+                                Api.manage.bulkEdit( 'trash', 'trash', [ row.original.id ], { type: 'delete', options: false } ).then(() => recipes.refreshData());
                             }
-                        }}
+                        } }
                     />
                 </div>
             ),
@@ -50,6 +55,7 @@ export default {
         },{
             Header: __wprm( 'Date' ),
             id: 'date',
+            dateFormat: 'date',
             accessor: 'date',
             width: 150,
             Filter: (props) => (<TextFilter {...props}/>),

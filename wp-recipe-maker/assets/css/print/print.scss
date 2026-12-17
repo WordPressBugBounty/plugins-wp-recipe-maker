@@ -25,31 +25,279 @@
   	}
 }
 
+// The print page's own look: outlined buttons, the site's accent colour on Print and on what is chosen.
+$wprm-print-accent: var(--wprm-print-accent, #444444);
+$wprm-print-phone: 699.98px;
+// Content of the header lines stays within this width on a wide screen: wide enough for all seven
+// Include checkboxes on one row, as on the old page.
+$wprm-print-header-width: 1100px;
+// Hover and pressed: a light grey on white buttons, a little darker on filled ones.
+$wprm-print-hover: #f2f2f2;
+$wprm-print-pressed: #e6e6e6;
+// The same greys as a shade laid over the button, for buttons a site may have recoloured in its
+// Print CSS: the site's background and text colour stay, the button only gets a little darker.
+$wprm-print-hover-shade: inset 0 0 0 999px rgba(0, 0, 0, 0.05);
+$wprm-print-pressed-shade: inset 0 0 0 999px rgba(0, 0, 0, 0.1);
+
+@mixin wprm-print-focus {
+	outline: 2px solid $wprm-print-accent;
+	outline-offset: 2px;
+}
+
 #wprm-print-header {
-	padding: 10px;
+	// Room before the content, as master's header padding gave it.
+	padding-bottom: 10px;
 	font-size: 16px;
-	text-align: center;
+	line-height: 1.4;
+	text-align: left;
 
 	.wprm-print-button {
-		display: inline-block;
-		border: 0;
-		border-radius: 3px;
-		padding: 10px 20px;
-		margin: 10px;
-		font-size: 1em;
-		text-decoration: none;
-
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-height: 44px;
+		margin: 0;
+		padding: 0 16px;
 		border: 1px solid #444;
+		border-radius: 3px;
+		background-color: white;
 		color: #444;
+		font-family: inherit;
+		font-size: 1em;
+		line-height: 1.2;
+		text-align: center;
+		text-decoration: none;
+		// A label stays on one line; only one wider than the whole line wraps inside its button.
+		max-width: 100%;
+		overflow-wrap: anywhere;
+		-webkit-appearance: none;
+		appearance: none;
 
 		&:hover {
 			cursor: pointer;
 		}
+		// Only where there is a pointer that hovers: a tap on a phone leaves no grey behind.
+		@media (hover: hover) {
+			&:hover {
+				box-shadow: $wprm-print-hover-shade;
+			}
+		}
+		&:active {
+			box-shadow: $wprm-print-pressed-shade;
+		}
+
+		&:focus {
+			outline: none;
+		}
+		&:focus-visible {
+			@include wprm-print-focus;
+		}
+
+		&[hidden] {
+			display: none;
+		}
 
 		&#wprm-print-button-print {
-			border-color: #444444;
-			background-color: #444444;
+			padding: 0 24px;
+			border-color: $wprm-print-accent;
+			background-color: $wprm-print-accent;
 			color: white;
+
+			@media (hover: hover) {
+				&:hover {
+					filter: brightness(0.9);
+				}
+			}
+			&:active {
+				filter: brightness(0.8);
+			}
+		}
+
+		&[aria-busy="true"],
+		&.wprm-print-button-busy {
+			cursor: default;
+			color: #777;
+			border-color: #999;
+
+			&:hover,
+			&:active {
+				box-shadow: none;
+				filter: none;
+			}
+		}
+	}
+}
+
+// Collections and shopping lists have no line of their own at the top: a quiet one under the header.
+// Recipe prints keep what their template draws (the default templates start with a line).
+.wprm-print-collection,
+.wprm-print-shopping-list {
+	#wprm-print-header {
+		border-bottom: 1px solid #e3e0d9;
+		margin-bottom: 10px;
+	}
+}
+
+// The line with Go Back, the other buttons and Print.
+#wprm-print-header-main {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px max(12px, calc((100% - #{$wprm-print-header-width}) / 2));
+	background-color: white;
+
+	// Wider than a phone: a button that no longer fits (long labels, a narrow window) wraps to the
+	// side Print is on, not under Go Back.
+	@media (min-width: #{$wprm-print-phone + 0.02px}) {
+		justify-content: flex-end;
+	}
+
+	#wprm-print-button-back {
+		margin-right: auto;
+
+		&::before {
+			content: '\2039'; // ‹
+			font-size: 1.3em;
+			line-height: 0.8;
+			// Drawn as written: in right-to-left text a browser turns this character around by itself.
+			direction: ltr;
+			unicode-bidi: isolate;
+		}
+	}
+
+	// The script puts this between the phone's first line and the buttons after it.
+	.wprm-print-header-break {
+		display: none;
+	}
+
+	.wprm-print-options-button {
+		display: none;
+
+		&::after {
+			content: '';
+			display: inline-block;
+			width: 7px;
+			height: 7px;
+			margin-left: 2px;
+			border: solid currentColor;
+			border-width: 0 1.5px 1.5px 0;
+			transform: translateY(-2px) rotate(45deg);
+		}
+
+		&[aria-expanded="true"]::after {
+			transform: translateY(2px) rotate(-135deg);
+		}
+	}
+
+	// Stays at the top of the screen while scrolling (only this line, never on paper).
+	&.wprm-print-header-main-pinned {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 9990;
+		box-shadow: 0 1px 0 #cccccc, 0 4px 10px rgba(0, 0, 0, 0.08);
+	}
+
+	&.wprm-print-header-main-pinned-slide {
+		animation: wprm-print-slide-in 0.2s ease-out;
+	}
+}
+
+@keyframes wprm-print-slide-in {
+	from {
+		transform: translateY(-100%);
+	}
+	to {
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#wprm-print-header-main.wprm-print-header-main-pinned-slide {
+		animation: none;
+	}
+}
+
+// Messages (a PDF that failed, the Email Me form's notice) and the summary line.
+.wprm-print-header-messages {
+	padding: 0 max(12px, calc((100% - #{$wprm-print-header-width}) / 2));
+	font-size: 14px;
+
+	&:empty {
+		display: none;
+	}
+}
+
+.wprm-print-header-summary {
+	display: none;
+	padding: 0 0 10px;
+	color: #666;
+}
+
+.wprm-print-header-message {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	margin: 0 0 10px;
+	padding: 8px 10px;
+	border: 1px solid #d6d3cb;
+	border-radius: 3px;
+	background-color: #faf9f5;
+
+	&[role="alert"] {
+		padding-right: 40px;
+		border-color: #e0b4ae;
+		background-color: #fdf0ee;
+		color: #7a271e;
+	}
+
+	.wprm-print-header-message-hint {
+		flex-basis: 100%;
+		color: #7a5a55;
+	}
+
+	.wprm-print-header-message-link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		cursor: pointer;
+
+		&:focus {
+			outline: none;
+		}
+		&:focus-visible {
+			@include wprm-print-focus;
+		}
+	}
+
+	.wprm-print-header-message-close {
+		position: absolute;
+		top: 2px;
+		right: 4px;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font-size: 20px;
+		line-height: 1;
+		cursor: pointer;
+
+		&:focus {
+			outline: none;
+		}
+		&:focus-visible {
+			@include wprm-print-focus;
 		}
 	}
 }
@@ -61,6 +309,7 @@
 	border: 1px solid #444444;
 	border-radius: 3px;
 	font-size: 0.9em;
+	text-align: center;
 
 	&[hidden],
 	[hidden] {
@@ -99,9 +348,75 @@
 	justify-content: center;
 	align-items: center;
 	flex-wrap: wrap;
+	padding: 0 max(12px, calc((100% - #{$wprm-print-header-width}) / 2)) 10px;
 
 	.wprm-print-spacer {
 		width: 100%;
+	}
+
+	// Grouped by the print script: a label in front of each kind of choice.
+	&.wprm-print-options-grouped {
+		justify-content: flex-start;
+		align-items: flex-start;
+		gap: 10px 32px;
+
+		.wprm-print-spacer {
+			display: none;
+		}
+
+		.wprm-print-toggle-container,
+		.wprm-print-option-container,
+		#wprm-print-servings-container,
+		#wprm-print-unit-conversion-container,
+		#wprm-print-size-container {
+			margin: 0;
+		}
+	}
+
+	.wprm-print-option-group {
+		display: flex;
+		align-items: center;
+		gap: 6px 12px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	.wprm-print-option-group-label {
+		flex: none;
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 34px;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: #777;
+	}
+
+	.wprm-print-option-group-items {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 20px;
+		min-width: 0;
+	}
+
+	.wprm-print-option-group-include {
+		flex-basis: 100%;
+		align-items: flex-start;
+	}
+
+	// Servings: a message under the field only adds height; the label stays level with the field.
+	.wprm-print-option-group-servings {
+		align-items: flex-start;
+
+		.wprm-print-option-group-label {
+			line-height: 36px;
+		}
+	}
+
+	.wprm-print-options-done {
+		display: none;
 	}
 
 	.wprm-print-toggle-container {
@@ -112,17 +427,18 @@
 		.wprm-print-toggle {
 			position: absolute;
 			opacity: 0;
-		
+
 			& + label {
 				position: relative;
 				cursor: pointer;
 				padding: 0;
 			}
-		
+
 			// Box.
 			& + label:before {
 				content: '';
-				margin-right: 5px;
+				flex: none;
+				margin-right: 6px;
 				display: inline-block;
 				vertical-align: text-top;
 				width: 20px;
@@ -131,40 +447,51 @@
 				border: 1px solid #444;
 				border-radius: 3px;
 			}
-			
-			// Box focus
-			&:focus + label:before {
-				box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.12);
+
+			// Box hover and pressed, while not ticked.
+			@media (hover: hover) {
+				&:not(:checked):not(:disabled) + label:hover:before {
+					background: $wprm-print-hover;
+				}
 			}
-		
+			&:not(:checked):not(:disabled) + label:active:before {
+				background: $wprm-print-pressed;
+			}
+
+			// Box focus, in the accent colour.
+			&:focus-visible + label:before {
+				@include wprm-print-focus;
+			}
+
 			// Box checked
 			&:checked + label:before {
-				border-color: #444444;
-				background: #444444;
+				border-color: $wprm-print-accent;
+				background: $wprm-print-accent;
 			}
-			
+
 			// Disabled state label.
 			&:disabled + label {
 				color: #b8b8b8;
 				cursor: auto;
 			}
-		
+
 			// Disabled box.
 			&:disabled + label:before {
 				box-shadow: none;
 				background: #ddd;
 			}
-		
-			// Checkmark. Could be replaced with an image
+
+			// Checkmark.
 			&:checked + label:after {
 				content: '';
 				position: absolute;
 				left: 6px;
-				top: 10px;
+				top: 50%;
+				margin-top: 1px;
 				background: white;
 				width: 2px;
 				height: 2px;
-				box-shadow: 
+				box-shadow:
 					2px 0 0 white,
 					4px 0 0 white,
 					4px -2px 0 white,
@@ -174,10 +501,11 @@
 				transform: rotate(45deg);
 			}
 		}
-		
+
 		label {
 			display: flex;
 			align-items: center;
+			min-height: 34px;
 			&:hover {
 				cursor: pointer;
 			}
@@ -185,38 +513,198 @@
 	}
 
 	.wprm-print-option-container {
+		display: inline-flex;
+		flex-wrap: wrap;
+		max-width: 100%;
 		margin: 10px;
 
 		a.wprm-print-option {
 			border: 1px solid #444444;
 			background-color: white;
 			color: #444;
-	
+
 			display: inline-flex;
 			align-items: center;
-			height: 30px;
-			padding: 0 10px;
+			min-height: 36px;
+			padding: 0 12px;
 			font-size: 1em;
 			text-decoration: none;
-	
+
+			// One border between two options (also when they wrap on a narrow screen).
+			& + a.wprm-print-option {
+				margin-left: -1px;
+			}
+
 			&:first-child {
 				border-top-left-radius: 3px;
 				border-bottom-left-radius: 3px;
-				border-right: 0;
 			}
 			&:last-child {
 				border-top-right-radius: 3px;
 				border-bottom-right-radius: 3px;
 			}
-	
+
 			&.option-active {
-				background: #444444;
+				position: relative;
+				background: $wprm-print-accent;
 				color: white;
 			}
-	
+
 			&:hover {
 				cursor: pointer;
 			}
+
+			// Hover and pressed: grey on the white ones, a little darker on the chosen one.
+			&:not(.option-active):not(.wprmpuc-active) {
+				@media (hover: hover) {
+					&:hover {
+						box-shadow: $wprm-print-hover-shade;
+					}
+				}
+				&:active {
+					box-shadow: $wprm-print-pressed-shade;
+				}
+			}
+			&.option-active,
+			&.wprmpuc-active {
+				@media (hover: hover) {
+					&:hover {
+						filter: brightness(0.9);
+					}
+				}
+				&:active {
+					filter: brightness(0.8);
+				}
+			}
+
+			&:focus {
+				outline: none;
+			}
+			&:focus-visible {
+				position: relative;
+				z-index: 1;
+				@include wprm-print-focus;
+			}
+		}
+	}
+}
+
+// Phone: Go Back, Options and Print on the first line; Email, PDF and other buttons after them on a
+// line of their own (the script puts them in that order); the options open under the buttons with
+// Options and close with Done.
+@media (max-width: $wprm-print-phone) {
+	#wprm-print-header-main {
+		#wprm-print-button-back {
+			padding: 0 12px;
+		}
+
+		.wprm-print-header-break {
+			display: block;
+			flex-basis: 100%;
+			height: 0;
+			// One gap between the two lines, not two.
+			margin-top: -8px;
+
+			&:last-child {
+				display: none;
+			}
+		}
+
+		// Pinned on a phone: only the first line; the buttons after it are in the page, at the top.
+		&.wprm-print-header-main-pinned .wprm-print-header-break ~ * {
+			display: none;
+		}
+	}
+
+	// Only where the script set up the Options button that opens them.
+	#wprm-print-header.wprm-print-options-ready .wprm-print-options-button {
+		display: inline-flex;
+		padding: 0 12px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	#wprm-print-header.wprm-print-options-ready:not(.wprm-print-header-options-open) .wprm-print-header-summary {
+		display: block;
+	}
+
+	// Closed while the script starts, so they do not show for a moment; after that only where an
+	// Options button opens them. Without the script they simply show.
+	.wprm-print-js:not(.wprm-print-ready) #wprm-print-header-options,
+	#wprm-print-header.wprm-print-options-ready #wprm-print-header-options:not(.wprm-print-options-open) {
+		display: none;
+	}
+
+	#wprm-print-header-options.wprm-print-options-grouped {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+		margin: 0 12px 10px;
+		padding: 12px 0 0;
+		border-top: 1px solid #e3e0d9;
+
+		.wprm-print-option-group {
+			flex-wrap: wrap;
+		}
+
+		.wprm-print-option-group-label {
+			width: 90px;
+		}
+
+		.wprm-print-option-group-servings .wprm-print-option-group-label {
+			line-height: 44px;
+		}
+
+		.wprm-print-option-group-include {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 2px;
+			// The full width, so the grid's height is measured with its real columns (not as one column, stretching the rows).
+			flex-basis: auto;
+			width: 100%;
+
+			.wprm-print-option-group-label {
+				width: auto;
+			}
+
+			.wprm-print-option-group-items {
+				width: 100%;
+				display: grid;
+				// Two columns, one where two do not fit.
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+				gap: 0 12px;
+			}
+		}
+
+		.wprm-print-toggle-container label {
+			min-height: 44px;
+			overflow-wrap: anywhere;
+		}
+
+		// Targets a finger can hit.
+		.wprm-print-option-container a.wprm-print-option {
+			min-height: 44px;
+		}
+
+		.wprm-print-options-done {
+			display: flex;
+			justify-content: flex-end;
+		}
+	}
+}
+
+// A very narrow phone: a little less padding, so Go Back, Options and Print stay on one line.
+@media (max-width: 374.98px) {
+	#wprm-print-header #wprm-print-header-main {
+		#wprm-print-button-back,
+		.wprm-print-options-button {
+			padding: 0 8px;
+		}
+
+		#wprm-print-button-print {
+			padding: 0 16px;
 		}
 	}
 }
@@ -261,6 +749,7 @@
 
 @media print {
 	#wprm-print-header,
+	.wprm-print-header-main-spacer,
 	#wprm-print-in-app-notice,
 	#wprm-print-footer-ad,
 	.wprm-prevent-sleep {
@@ -268,17 +757,51 @@
 	}
 }
 
-.rtl {
+// Right to left: a site language that reads that way (body class) or a page set to it (dir).
+.rtl,
+[dir="rtl"] {
+	#wprm-print-header {
+		text-align: right;
+	}
+
+	#wprm-print-header-main {
+		#wprm-print-button-back {
+			margin-right: 0;
+			margin-left: auto;
+
+			&::before {
+				content: '\203A'; // ›
+			}
+		}
+
+		.wprm-print-options-button::after {
+			margin-left: 0;
+			margin-right: 2px;
+		}
+	}
+
+	.wprm-print-header-message {
+		&[role="alert"] {
+			padding-right: 10px;
+			padding-left: 40px;
+		}
+
+		.wprm-print-header-message-close {
+			right: auto;
+			left: 4px;
+		}
+	}
+
 	#wprm-print-header-options {
 		.wprm-print-toggle-container {
 			.wprm-print-toggle {
 				// Box.
 				& + label:before {
 					margin-right: 0;
-					margin-left: 5px;
+					margin-left: 6px;
 				}
-			
-				// Checkmark. Could be replaced with an image
+
+				// Checkmark.
 				&:checked + label:after {
 					left: initial;
 					right: 14px;
@@ -287,20 +810,25 @@
 		}
 
 		.wprm-print-option-container {
-			a.wprm-print-option {    
+			a.wprm-print-option {
+				& + a.wprm-print-option {
+					margin-left: 0;
+					margin-right: -1px;
+				}
 				&:first-child {
 					border-top-left-radius: 0;
 					border-bottom-left-radius: 0;
 					border-top-right-radius: 3px;
 					border-bottom-right-radius: 3px;
-					border-left: 0;
-					border-right: 1px solid #444444;
 				}
 				&:last-child {
 					border-top-left-radius: 3px;
 					border-bottom-left-radius: 3px;
 					border-top-right-radius: 0;
 					border-bottom-right-radius: 0;
+				}
+				&:first-child:last-child {
+					border-radius: 3px;
 				}
 			}
 		}

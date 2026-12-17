@@ -1,9 +1,9 @@
+// The custom taxonomy window (admin-modal/taxonomy) in the dialog frame (general/frame.scss); its
+// form is drawn with general/dialog-form.scss.
 .wprm-admin-modal-taxonomy {
-    max-width: 500px;
-
-    .wprm-admin-modal-taxonomy-container {
-        padding: 10px;
-        padding-bottom: 0;
-        margin-bottom: -5px;
+    // Archive pages, apart from the names: an option with what it opens.
+    .wprm-admin-modal-taxonomy-archive {
+        padding-top: var(--wprm-modal-space-4);
+        border-top: 1px solid var(--wprm-modal-color-border);
     }
 }

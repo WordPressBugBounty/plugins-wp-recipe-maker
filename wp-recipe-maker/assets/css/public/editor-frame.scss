@@ -1,0 +1,146 @@
+// The recipe editor's frame over a front-end page (assets/js/editor-frame.js). The editor itself
+// gets wp-admin's styles in the frame. What is out here is little, and kept from the theme's
+// styles with the id and by resetting every property first.
+// WordPress's default admin colour since 7.1. A public page has no admin colour scheme to
+// follow, so the little that shows out here uses the default.
+$wprm-editor-frame-accent: #3858e9;
+
+#wprm-editor-frame,
+#wprm-editor-frame * {
+    all: revert;
+    box-sizing: border-box;
+}
+
+#wprm-editor-frame {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2147483000;
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: rgba( 0, 0, 0, 0.35 );
+    color: #1e1e1e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+
+    // The editor dims the page itself.
+    &.wprm-editor-frame-ready {
+        background: transparent;
+
+        .wprm-editor-frame-panel {
+            display: none;
+        }
+
+        .wprm-editor-frame-iframe {
+            visibility: visible;
+        }
+    }
+
+    .wprm-editor-frame-iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        // A frame only shows the page behind it when both use the same color scheme.
+        color-scheme: normal;
+        visibility: hidden;
+    }
+
+    .wprm-editor-frame-panel {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: max-content;
+        max-width: calc( 100% - 32px );
+        padding: 20px 24px;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: 0 8px 32px rgba( 0, 0, 0, 0.2 );
+        transform: translate( -50%, -50% );
+        outline: none;
+    }
+
+    .wprm-editor-frame-status {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .wprm-editor-frame-spinner {
+        display: block;
+        flex: none;
+        width: 20px;
+        height: 20px;
+        border: 2px solid #dcdcde;
+        border-top-color: $wprm-editor-frame-accent;
+        border-radius: 50%;
+        animation: wprm-editor-frame-spin 0.8s linear infinite;
+    }
+
+    &.wprm-editor-frame-problem .wprm-editor-frame-spinner {
+        display: none;
+    }
+
+    .wprm-editor-frame-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .wprm-editor-frame-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        margin: 0;
+        padding: 0 12px;
+        border: 1px solid $wprm-editor-frame-accent;
+        border-radius: 4px;
+        background: #fff;
+        color: $wprm-editor-frame-accent;
+        font: inherit;
+        line-height: 1;
+        text-decoration: none;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid $wprm-editor-frame-accent;
+            outline-offset: 2px;
+        }
+    }
+
+    .wprm-editor-frame-button-primary {
+        background: $wprm-editor-frame-accent;
+        color: #fff;
+    }
+}
+
+@keyframes wprm-editor-frame-spin {
+    to {
+        transform: rotate( 360deg );
+    }
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+    #wprm-editor-frame .wprm-editor-frame-spinner {
+        animation-duration: 2.4s;
+    }
+}

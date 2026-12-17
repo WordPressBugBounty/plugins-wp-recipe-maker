@@ -1,0 +1,4513 @@
+// The Settings page (docs/plans/20.0.0-settings-page.md).
+// Fixed light colors, like the rest of wp-admin. Everything is scoped to .wprm-sp.
+@use 'sass:meta';
+
+$sp-text: #1e1e1e;
+$sp-muted: #646970;
+$sp-soft: #50575e;
+$sp-line: #dcdcde;
+$sp-line-soft: #f0f0f1;
+$sp-grey: #f6f7f7;
+// The accent follows WordPress's admin colour (shared/accent.scss); the fallbacks are WordPress 7.1's.
+$sp-accent: var(--wprm-admin-accent, #3858e9);
+$sp-accent-dark: var(--wprm-admin-accent-darker, #2a44b8);
+$sp-accent-soft: color-mix(in srgb, var(--wprm-admin-accent, #3858e9) 8%, #fff);
+$sp-current: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 12%, #fff);
+$sp-current-text: var(--wprm-admin-accent-dark, #135e96);
+$sp-link: var(--wprm-admin-accent, #2271b1);
+$sp-green: #1a7f37;
+$sp-amber: #bd8600;
+$sp-red: #b32d2e;
+$sp-top: 56px;
+$sp-rail: 236px;
+$sp-control: 300px;
+$sp-phone: 782px;
+// The arrow of a dropdown, as WordPress draws it, and the check mark of the chosen line.
+$sp-check: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4.5%2010.5l3.5%203.5%207.5-8%22%2F%3E%3C%2Fsvg%3E");
+$sp-chevron: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%23555%22%2F%3E%3C%2Fsvg%3E");
+
+// The page fills the WordPress content area edge to edge.
+.wp-recipe-maker_page_wprm_settings {
+    #wpcontent {
+        padding-left: 0;
+    }
+
+    #wpbody-content {
+        padding-bottom: 0;
+    }
+
+    #wpfooter {
+        display: none;
+    }
+
+    #wprm-settings.wrap {
+        margin: 0;
+    }
+
+    // Notices from other plugins stay readable above the page.
+    #wpbody-content > .notice,
+    #wpbody-content > .updated,
+    #wpbody-content > .error {
+        margin: 12px 20px;
+    }
+}
+
+.wprm-sp {
+    color: $sp-text;
+    font-size: 13px;
+    line-height: 1.45;
+    background: #fff;
+    min-height: calc(100vh - 32px);
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    a {
+        color: $sp-link;
+    }
+
+    .button-link {
+        color: $sp-link;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+
+        &:disabled {
+            color: $sp-muted;
+            text-decoration: none;
+        }
+    }
+
+    .button.wprm-sp-danger,
+    .button-primary.wprm-sp-danger {
+        background: $sp-red;
+        border-color: $sp-red;
+        color: #fff;
+    }
+
+    :focus-visible {
+        outline: 2px solid $sp-accent;
+        outline-offset: 1px;
+    }
+}
+
+.wprm-sp-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.wprm-sp-muted {
+    color: $sp-muted;
+}
+
+.wprm-sp-mono {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+}
+
+.wprm-sp-overline {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: $sp-muted;
+    margin: 0 0 8px;
+}
+
+// Small pieces: dots, tags, chips.
+.wprm-sp-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: #c3c4c7;
+
+    &.wprm-sp-dot-on {
+        background: $sp-green;
+    }
+
+    &.wprm-sp-dot-off {
+        background: #fff;
+        box-shadow: inset 0 0 0 1.5px #a7aaad;
+    }
+
+    &.wprm-sp-dot-attention {
+        background: $sp-amber;
+    }
+
+    &.wprm-sp-dot-unsaved {
+        background: $sp-amber;
+    }
+}
+
+.wprm-sp-differs-dot {
+    display: inline-block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: $sp-accent;
+}
+
+.wprm-sp-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    padding: 0 7px;
+    border: 1px solid #c3c4c7;
+    border-radius: 9px;
+    color: $sp-soft;
+    background: #fff;
+    white-space: nowrap;
+
+    &.wprm-sp-tag-unsaved {
+        border-color: $sp-amber;
+        color: #8a6200;
+        background: #fcf6e5;
+    }
+
+    &.wprm-sp-tag-quiet {
+        color: $sp-muted;
+        background: $sp-grey;
+    }
+
+    &.wprm-sp-tag-code {
+        border-color: #c3c4c7;
+        font-family: ui-monospace, Menlo, monospace;
+    }
+}
+
+.wprm-sp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+.wprm-sp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 12px;
+    background: $sp-line-soft;
+    font-size: 12px;
+    white-space: nowrap;
+
+    &.wprm-sp-chip-blue {
+        background: $sp-accent-soft;
+        color: $sp-accent-dark;
+    }
+
+    &.wprm-sp-chip-green {
+        background: #eef8f0;
+        color: #14602a;
+    }
+
+    &.wprm-sp-chip-amber {
+        background: #fcf6e5;
+        color: #6b4c00;
+    }
+
+    &.wprm-sp-chip-red {
+        background: #fcf0f1;
+        color: #8a2424;
+    }
+}
+
+.wprm-sp-chip-remove {
+    border: 0;
+    background: none;
+    padding: 0 2px;
+    margin-right: -4px;
+    font-size: 16px;
+    line-height: 1;
+    color: inherit;
+    cursor: pointer;
+}
+
+.wprm-sp-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: $sp-text;
+    cursor: pointer;
+
+    &:hover {
+        background: $sp-line-soft;
+    }
+
+    &:disabled {
+        opacity: .5;
+        cursor: default;
+    }
+}
+
+// Icon buttons with a tooltip in dense lists ("Different from defaults"): a 28px target, the
+// link colour on hover, and a visible focus ring.
+.wprm-sp-icon-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin: -4px -6px -4px auto;
+    font-weight: 400;
+}
+
+.wprm-sp .wprm-sp-icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: $sp-soft;
+    cursor: pointer;
+    text-decoration: none;
+    vertical-align: middle;
+
+    &:hover {
+        background: $sp-line-soft;
+        color: $sp-link;
+    }
+
+    &:focus {
+        box-shadow: none;
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $sp-accent;
+        outline-offset: 0;
+        color: $sp-link;
+    }
+}
+
+.wprm-sp .wprm-sp-table-action .wprm-sp-icon-action {
+    display: flex;
+    margin: -5px -6px -5px auto;
+}
+
+// The chapter's icons sit right above the rows' icons.
+.wprm-sp-defaults-group > .wprm-sp-result-head .wprm-sp-icon-actions {
+    margin-right: -10px;
+}
+
+// Top bar.
+.wprm-sp-top {
+    position: sticky;
+    top: 32px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: $sp-top;
+    padding: 0 20px;
+    background: #fff;
+    border-bottom: 1px solid $sp-line;
+}
+
+// Two classes: WordPress styles ".wrap h1" itself (larger, lighter, with a padding that
+// pushes the text below the middle of the bar). The title starts where the rail's text
+// starts and is as wide as the rail, so the search field starts with the page below it.
+.wprm-sp-top .wprm-sp-title {
+    flex: none;
+    min-width: calc(#{$sp-rail} - 20px + 32px - 16px);
+    margin: 0;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.wprm-sp-rail-toggle.button {
+    display: none;
+}
+
+.wprm-sp-search {
+    position: relative;
+    flex: 0 1 420px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+
+    input[type="search"] {
+        width: 100%;
+        height: 34px;
+        min-height: 34px;
+        margin: 0;
+        padding: 0 34px 0 32px;
+        border: 1px solid #a7aaad;
+        border-radius: 3px;
+        font-size: 13px;
+        line-height: 32px;
+
+        &:focus {
+            border-color: $sp-accent;
+            box-shadow: 0 0 0 1px $sp-accent;
+            outline: none;
+        }
+
+        &::-webkit-search-cancel-button {
+            display: none;
+        }
+    }
+
+    kbd {
+        position: absolute;
+        right: 8px;
+        font: 11px ui-monospace, Menlo, monospace;
+        border: 1px solid #c3c4c7;
+        border-radius: 3px;
+        padding: 0 5px;
+        color: $sp-muted;
+        background: $sp-grey;
+        line-height: 17px;
+    }
+}
+
+.wprm-sp-search-icon {
+    position: absolute;
+    left: 9px;
+    color: #787c82;
+    pointer-events: none;
+}
+
+.wprm-sp-search-clear {
+    position: absolute;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    font-size: 18px;
+    line-height: 1;
+    color: $sp-muted;
+    cursor: pointer;
+
+    &:hover {
+        background: $sp-line-soft;
+    }
+}
+
+.wprm-sp-top-end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.wprm-sp-search-count {
+    color: $sp-muted;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.wprm-sp-top-sep {
+    color: #a7aaad;
+}
+
+.wprm-sp-license {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $sp-text;
+
+}
+
+.wprm-sp a.wprm-sp-license {
+    text-decoration: none;
+    color: $sp-text;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+// Body: rail and main.
+.wprm-sp-body {
+    display: flex;
+    align-items: flex-start;
+}
+
+.wprm-sp-rail {
+    position: sticky;
+    top: calc(32px + #{$sp-top});
+    flex: none;
+    width: $sp-rail;
+    height: calc(100vh - 32px - #{$sp-top});
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px 0 24px;
+    background: $sp-grey;
+    border-right: 1px solid $sp-line;
+
+    .wprm-sp-has-edits & {
+        height: calc(100vh - 32px - #{$sp-top} - 56px);
+    }
+
+    // More chapters below the fold: the last ones fade out.
+    &.has-more {
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+    }
+}
+
+.wprm-sp-rail-phone-head,
+.wprm-sp-rail-backdrop,
+.wprm-sp-jump,
+.wprm-sp-rail-small-only,
+.wprm-sp-rail-phone-only {
+    display: none;
+}
+
+.wprm-sp-rail-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 0;
+    }
+}
+
+.wprm-sp-rail-note {
+    margin: 0;
+    padding: 2px 20px 6px;
+    font-size: 12px;
+    color: $sp-muted;
+}
+
+.wprm-sp-rail-heading {
+    margin: 0;
+    padding: 14px 20px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: $sp-muted;
+}
+
+.wprm-sp .wprm-sp-rail-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px; // The smallest target size WCAG asks for; the rail lists every chapter.
+    padding: 2px 14px 2px 20px;
+    font-size: 13px;
+    color: $sp-text;
+    text-decoration: none;
+
+    &:hover {
+        color: $sp-current-text;
+        background: #eceef0;
+    }
+
+    &:focus {
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+
+    &[aria-current="page"] {
+        background: $sp-current;
+        color: $sp-current-text;
+        font-weight: 600;
+
+        &::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: $sp-accent;
+        }
+    }
+
+    &.wprm-sp-rail-overview {
+        min-height: 34px;
+        font-size: 14px;
+    }
+
+    .wprm-sp-rail-name {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .wprm-sp-dot,
+    .wprm-sp-tag {
+        margin-left: auto;
+    }
+}
+
+// The marker column of the rail: a chapter's state dot, or the number of its unsaved changes in
+// the dot's place. Both are centred on the same line, a little inside the item's right padding.
+.wprm-sp-rail-marker {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-height: 20px;
+    margin: 0 -8px 0 auto;
+}
+
+.wprm-sp .wprm-sp-rail-link .wprm-sp-rail-marker .wprm-sp-dot {
+    margin: 0;
+}
+
+// Unsaved changes in a chapter: the colours of the row's "Unsaved" pill (dark amber on pale
+// amber, 5:1), so the count reads as the same thing.
+.wprm-sp-rail-edited {
+    flex: none;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border: 1px solid $sp-amber;
+    border-radius: 9px;
+    background: #fcf6e5;
+    color: #8a6200;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+}
+
+.wprm-sp-rail-upgrade {
+    margin-top: 8px;
+    border-top: 1px solid $sp-line;
+    padding-top: 2px;
+
+    .wprm-sp-rail-list .wprm-sp-rail-link {
+        color: $sp-muted;
+    }
+}
+
+.wprm-sp-rail-fold {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &[aria-expanded="false"] .wprm-sp-rail-fold-icon {
+        transform: rotate(-90deg);
+    }
+}
+
+.wprm-sp-rail-fold-icon {
+    margin-left: auto;
+}
+
+.wprm-sp-main {
+    flex: 1;
+    min-width: 0;
+    padding: 22px 32px 120px;
+
+    &:focus {
+        outline: none;
+    }
+
+    > article,
+    > .wprm-sp-results,
+    > .wprm-sp-defaults {
+        max-width: 880px;
+    }
+}
+
+// A chapter.
+.wprm-sp-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: $sp-muted;
+
+    a {
+        color: $sp-muted;
+    }
+}
+
+.wprm-sp-chapter-head,
+.wprm-sp-overview > h2,
+.wprm-sp-defaults > h2 {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+
+    h2 {
+        margin: 0;
+        padding: 0;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.25;
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    .wprm-sp-doc-link {
+        margin-left: auto;
+        margin-top: 4px;
+        white-space: nowrap;
+    }
+}
+
+.wprm-sp-overview > h2,
+.wprm-sp-defaults > h2 {
+    margin: 0 0 16px;
+    padding: 0;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.wprm-sp-chapter-description {
+    margin-top: 4px !important;
+    color: $sp-soft;
+    max-width: 70ch;
+}
+
+.wprm-sp-upgrade-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 9px 12px;
+    background: $sp-grey;
+    border-radius: 3px;
+    color: $sp-soft;
+
+    svg {
+        flex: none;
+    }
+
+    p {
+        flex: 1;
+        margin: 0;
+    }
+
+    a {
+        flex: none;
+        white-space: nowrap;
+    }
+}
+
+.wprm-sp-chapter-picks {
+    margin-top: 16px;
+}
+
+// Sections.
+.wprm-sp-section {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid $sp-line;
+
+    &:focus {
+        outline: none;
+    }
+
+    .wprm-sp-chapter > &:first-of-type,
+    &:first-child {
+        border-top: 0;
+        padding-top: 0;
+    }
+}
+
+.wprm-sp-section-head {
+    margin-bottom: 4px;
+
+    h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 2px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+}
+
+.wprm-sp-section-description {
+    color: $sp-muted;
+    max-width: 80ch;
+}
+
+.wprm-sp-section-doc {
+    font-size: 12px;
+}
+
+.wprm-sp-pointer {
+    margin: 10px 0 0 !important;
+    padding: 8px 12px;
+    background: $sp-grey;
+    border-radius: 3px;
+    color: $sp-soft;
+}
+
+// A row.
+.wprm-sp-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) $sp-control;
+    gap: 6px 24px;
+    align-items: start;
+    padding: 11px 0;
+
+    + .wprm-sp-row {
+        border-top: 1px solid $sp-line-soft;
+    }
+
+    // Across the whole row, above the name and the control (search: what it waits for).
+    > .wprm-sp-row-note {
+        grid-column: 1 / -1;
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &.wprm-sp-row-wide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &.wprm-sp-row-special {
+        display: block;
+    }
+
+    &.is-unsaved::after {
+        content: "";
+        position: absolute;
+        left: -14px;
+        top: 8px;
+        bottom: 8px;
+        width: 3px;
+        border-radius: 2px;
+        background: $sp-amber;
+    }
+
+    &.is-target {
+        animation: wprm-sp-target 2.4s ease-out;
+    }
+
+    &.is-paid {
+        .wprm-sp-row-name,
+        .wprm-sp-row-description {
+            color: #787c82;
+        }
+    }
+}
+
+@keyframes wprm-sp-target {
+    0%,
+    40% {
+        background: #fff8e5;
+        box-shadow: 0 0 0 8px #fff8e5;
+    }
+
+    100% {
+        background: transparent;
+        box-shadow: 0 0 0 8px transparent;
+    }
+}
+
+.wprm-sp-row-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 20px;
+    font-weight: 600;
+
+    label {
+        cursor: pointer;
+        vertical-align: baseline;
+    }
+}
+
+.wprm-sp-row-description {
+    margin-top: 2px;
+    max-width: 62ch;
+    color: $sp-muted;
+    font-size: 12.5px;
+
+    a {
+        color: $sp-link;
+    }
+}
+
+.wprm-sp-row-doc {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+.wprm-sp-placeholders {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: $sp-muted;
+}
+
+.wprm-sp-placeholder {
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 3px;
+    background: $sp-accent-soft;
+    color: $sp-accent-dark;
+    font: 11px ui-monospace, Menlo, monospace;
+    cursor: pointer;
+
+    &:hover {
+        background: #dfe5fc;
+    }
+}
+
+.wprm-sp-row-control {
+    min-width: 0;
+}
+
+// A panel that fills its section (Units): no name line, its menu at the top right.
+.wprm-sp-row-nameless .wprm-sp-row-control-line {
+    align-items: flex-start;
+}
+
+.wprm-sp-row-control-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+
+    > :first-child:not(.wprm-sp-switch) {
+        flex: 1;
+        min-width: 0;
+    }
+
+    > .wprm-sp-menu {
+        margin-left: auto;
+    }
+}
+
+// A control with notes under its field (a picker): the menu beside the field, not beside the notes.
+.wprm-sp-row-control-line-top {
+    align-items: flex-start;
+
+    > .wprm-sp-menu {
+        // The 28px button, centred on the 32px field.
+        margin-top: 2px;
+    }
+}
+
+.wprm-sp-row-notes {
+    font-size: 12px;
+    color: $sp-muted;
+
+    > div,
+    > a {
+        margin-top: 4px;
+    }
+
+    > a {
+        display: inline-block;
+    }
+
+    .button-link {
+        font-size: 12px;
+    }
+}
+
+.wprm-sp-row-error {
+    color: $sp-red;
+}
+
+// Worth a second look, not wrong: the page's amber dot and plain text.
+.wprm-sp-row-warning {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: $sp-text;
+
+}
+
+.wprm-sp-control-note {
+    color: $sp-muted;
+    font-size: 12px;
+}
+
+// Controls.
+.wprm-sp-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $sp-soft;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+        opacity: .55;
+    }
+}
+
+.wprm-sp-switch-track {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 18px;
+    border-radius: 9px;
+    background: #a7aaad;
+    transition: background .12s;
+
+    .is-on & {
+        background: $sp-accent;
+    }
+}
+
+.wprm-sp-switch-thumb {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background: #fff;
+    transition: left .12s;
+
+    .is-on & {
+        left: 18px;
+    }
+}
+
+.wprm-sp select.wprm-sp-select {
+    // As tall as a field (32px) and starting where a field's text starts: WordPress 7.1 and up
+    // makes a dropdown taller through its line height. Room for the arrow on the right: a long
+    // choice stops before it instead of running under it.
+    padding: 0 34px 0 9px;
+    line-height: 30px;
+    text-overflow: ellipsis;
+}
+
+.wprm-sp .wprm-sp-select,
+.wprm-sp .wprm-sp-input,
+.wprm-sp .wprm-sp-textarea {
+    width: 100%;
+    max-width: 100%;
+    min-height: 32px;
+    // No side margins of WordPress: every kind of field and dropdown has the same edges.
+    margin: 0;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+    background-color: #fff;
+    font-size: 13px;
+    color: $sp-text;
+
+    &:focus {
+        border-color: $sp-accent;
+        box-shadow: 0 0 0 1px $sp-accent;
+        outline: none;
+    }
+
+    &:disabled {
+        background-color: $sp-grey;
+        color: $sp-muted;
+        border-color: $sp-line;
+    }
+
+    &[aria-invalid="true"] {
+        border-color: $sp-red;
+        box-shadow: 0 0 0 1px $sp-red;
+    }
+}
+
+.wprm-sp .wprm-sp-input {
+    padding: 4px 9px;
+    line-height: 22px;
+}
+
+.wprm-sp .wprm-sp-textarea {
+    padding: 6px 9px;
+    min-height: 72px;
+    resize: vertical;
+}
+
+.wprm-sp-row-wide .wprm-sp-textarea {
+    min-height: 140px;
+}
+
+.wprm-sp-number {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center;
+    gap: 8px;
+
+    .wprm-sp-input-number {
+        width: 100px;
+    }
+}
+
+.wprm-sp-suffix {
+    color: $sp-muted;
+}
+
+.wprm-sp-color {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center;
+    gap: 6px;
+}
+
+.wprm-sp-color-swatch {
+    width: 34px;
+    height: 32px;
+    padding: 2px;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+    background: #fff;
+    cursor: pointer;
+
+    &::-webkit-color-swatch-wrapper {
+        padding: 0;
+    }
+
+    &::-webkit-color-swatch {
+        border: 0;
+        border-radius: 2px;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+    }
+}
+
+.wprm-sp .wprm-sp-color-text {
+    width: 96px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.wprm-sp-secret {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .wprm-sp-input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.wprm-sp .wprm-sp-secret-value {
+    display: flex;
+    align-items: center;
+    background: $sp-grey;
+    color: $sp-soft;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wprm-sp-capability {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .wprm-sp-control-note {
+        display: block;
+    }
+}
+
+.wprm-sp-legacy-control {
+    &.is-disabled {
+        opacity: .55;
+    }
+
+    // The older controls keep their own markup; only line them up.
+    .wprm-setting-input,
+    input[type="text"],
+    select {
+        max-width: 100%;
+    }
+}
+
+// The ⋯ menu.
+.wprm-sp-menu {
+    position: relative;
+    flex: none;
+}
+
+.wprm-sp-menu-button {
+    width: 28px;
+    height: 28px;
+    color: $sp-muted;
+
+    &[aria-expanded="true"] {
+        background: $sp-line-soft;
+        color: $sp-text;
+    }
+}
+
+.wprm-sp-menu-popover {
+    position: fixed;
+    z-index: 100050;
+    min-width: 220px;
+    max-width: 320px;
+    padding: 6px 0;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .18);
+}
+
+.wprm-sp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 14px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-size: 13px;
+    color: $sp-text;
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+        background: $sp-current;
+        outline: none;
+    }
+
+    &:disabled {
+        color: #a7aaad;
+        cursor: default;
+    }
+}
+
+.wprm-sp-menu-note {
+    margin-top: 6px;
+    padding: 8px 14px 4px;
+    border-top: 1px solid $sp-line-soft;
+    font-size: 12px;
+    color: $sp-muted;
+    word-break: break-all;
+}
+
+// Settings that wait for something this page cannot change right here (option A, 2026-12-08):
+// one closed line; opened, one plain tinted panel. No side bars, labels in the normal colour.
+.wprm-sp-waiting {
+    margin: 8px 0;
+    padding: 9px 14px;
+    background: $sp-grey;
+    border-radius: 4px;
+
+    &.is-open {
+        padding-bottom: 2px;
+    }
+}
+
+.wprm-sp-waiting-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    color: $sp-soft;
+
+    // The text takes the room; "View"/"Hide" stays at the end of the line while it fits.
+    > span {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+.wprm-sp-waiting-toggle {
+    white-space: nowrap;
+}
+
+.wprm-sp-waiting-rows {
+    margin-top: 8px;
+    border-top: 1px solid $sp-line;
+
+    // On the grey panel the usual light line between rows would vanish.
+    .wprm-sp-row + .wprm-sp-row {
+        border-top-color: $sp-line;
+    }
+}
+
+// The quiet line under a setting others wait for (option A): muted text, no box, no link.
+.wprm-sp-hint {
+    grid-column: 1 / -1;
+    margin-top: -2px;
+    color: $sp-muted;
+    font-size: 12px;
+    line-height: 1.5;
+
+    p {
+        margin: 0;
+    }
+
+    .wprm-sp-text-cell &,
+    .wprm-sp-look & {
+        margin-top: 4px;
+    }
+}
+
+// Previews next to a section.
+.wprm-sp-preview {
+    margin: 10px 0 6px;
+    padding: 12px 14px;
+    background: $sp-grey;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+}
+
+// The front end's own rules for what the previews show, loaded inside the preview so they cannot
+// restyle the rest of wp-admin (the bundle is on other admin screens too). Their document-level
+// rules (:root variables, body classes) match nothing here: the previews set the variables themselves.
+.wprm-sp-preview {
+    --comment-rating-star-color: #343434;
+
+    @include meta.load-css('../public/modal');
+    @include meta.load-css('../public/comment_rating');
+}
+
+.wprm-sp-preview-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: $sp-muted;
+}
+
+.wprm-sp-preview-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+}
+
+.wprm-sp-preview-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
+// Text in the admin font: the site's own font is the theme's.
+.wprm-sp-preview-text {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    font-size: 14px;
+    color: #1d2327;
+}
+
+.wprm-sp-preview-sentence {
+    font-size: 14px;
+    color: #1d2327;
+}
+
+// Star Ratings: one line per example rating.
+.wprm-sp-preview-ratings {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    color: #1d2327;
+}
+
+.wprm-sp-preview-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    .wprm-recipe-rating {
+        display: inline-flex;
+        line-height: 1;
+    }
+}
+
+// Popup Modal and Tooltips: the real window and box, at a width that fits the strip.
+.wprm-sp-preview-modal {
+    width: 380px;
+    max-width: 100%;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+
+    .wprm-popup-modal__container {
+        max-height: none;
+    }
+}
+
+.wprm-sp-preview-tooltip {
+    max-width: 300px;
+    // Room for the arrow below the box.
+    padding-bottom: 8px;
+}
+
+.wprm-sp-contrast {
+    flex-basis: 100%;
+    color: #8a6200;
+    font-size: 12px;
+}
+
+.wprm-sp-segmented {
+    display: inline-flex;
+    border: 1px solid #c3c4c7;
+    border-radius: 3px;
+    overflow: hidden;
+    background: #fff;
+
+    button {
+        height: 28px;
+        padding: 0 11px;
+        border: 0;
+        border-left: 1px solid #c3c4c7;
+        background: none;
+        font-size: 12px;
+        color: #3c434a;
+        cursor: pointer;
+
+        &:first-child {
+            border-left: 0;
+        }
+
+        &[aria-pressed="true"],
+        &[aria-checked="true"] {
+            background: $sp-current;
+            color: $sp-current-text;
+            font-weight: 600;
+        }
+    }
+
+    // Radio buttons drawn as segments (the print proof's Saved / With your edits).
+    label {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 11px;
+        border-left: 1px solid #c3c4c7;
+        font-size: 12px;
+        color: #3c434a;
+        cursor: pointer;
+
+        &:first-child {
+            border-left: 0;
+        }
+
+        &.is-on {
+            background: $sp-current;
+            color: $sp-current-text;
+            font-weight: 600;
+        }
+
+        &:has(input:disabled) {
+            color: #a7aaad;
+            cursor: default;
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid $sp-accent;
+            outline-offset: -2px;
+        }
+    }
+
+    input[type="radio"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+    }
+}
+
+// A line of the import that needs a choice: name and reason, then the choice.
+.wprm-sp .wprm-sp-import-choice {
+    align-items: flex-start;
+
+    .wprm-sp-import-choice-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+        color: $sp-soft;
+
+        label {
+            color: $sp-text;
+        }
+    }
+
+    .wprm-sp-select {
+        flex: none;
+        width: 280px;
+    }
+
+    @media screen and (max-width: 782px) {
+        flex-direction: column;
+        align-items: stretch;
+
+        .wprm-sp-select {
+            width: 100%;
+        }
+    }
+}
+
+// Cards and lists (Overview, tools).
+.wprm-sp-card {
+    background: #fff;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+}
+
+.wprm-sp-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 11px 16px;
+
+    + .wprm-sp-list-item {
+        border-top: 1px solid $sp-line-soft;
+    }
+}
+
+.wprm-sp-card-empty {
+    padding: 14px 16px;
+    color: $sp-muted;
+}
+
+.wprm-sp-card-footer {
+    padding: 10px 16px;
+    border-top: 1px solid $sp-line-soft;
+}
+
+.wprm-sp-overview {
+    max-width: 1140px !important;
+}
+
+.wprm-sp-overview-block {
+    margin-top: 22px;
+}
+
+.wprm-sp-overview-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+// The left column holds two blocks (common tasks, what the newest version added).
+.wprm-sp-overview-column {
+    min-width: 0;
+}
+
+.wprm-sp-tasks {
+    .wprm-sp-list-item {
+        padding: 0;
+    }
+}
+
+.wprm-sp .wprm-sp-task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 16px;
+    color: $sp-text;
+    text-decoration: none;
+
+    &:hover {
+        background: $sp-grey;
+        color: $sp-current-text;
+    }
+
+}
+
+.wprm-sp-recent {
+    align-items: flex-start;
+}
+
+// Search results.
+.wprm-sp-results {
+    > h2 {
+        margin: 0 0 4px;
+        padding: 0;
+        font-size: 22px;
+        font-weight: 600;
+    }
+}
+
+.wprm-sp-result-group {
+    margin-top: 20px;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.wprm-sp-result-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-weight: 600;
+
+    .wprm-sp-actions {
+        margin: 0 0 0 auto;
+        font-weight: 400;
+    }
+
+    .wprm-sp-defaults-group > & {
+        border: 1px solid $sp-line;
+        border-bottom: 0;
+    }
+
+    padding: 9px 16px;
+    background: $sp-grey;
+    border-bottom: 1px solid $sp-line;
+    border-radius: 6px 6px 0 0;
+
+    h3 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+.wprm-sp-result-rows {
+    padding: 0 16px;
+
+    // Enter from search lands on the row itself when it has nothing to operate (a locked
+    // setting or panel, a line of information): show where the keyboard is.
+    .wprm-sp-row:focus-visible {
+        outline: 2px solid $sp-accent;
+        outline-offset: 2px;
+        border-radius: 3px;
+    }
+}
+
+.wprm-sp-results mark {
+    background: #fff2b3;
+    color: inherit;
+    padding: 0 1px;
+    border-radius: 2px;
+}
+
+// Different from defaults, History and tables.
+.wprm-sp-defaults-group {
+    margin-top: 22px;
+
+    > h3,
+    .wprm-sp-defaults-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+}
+
+.wprm-sp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+
+    th,
+    td {
+        padding: 8px 12px;
+        text-align: left;
+        vertical-align: top;
+        border-top: 1px solid $sp-line-soft;
+    }
+
+    thead th {
+        border-top: 0;
+        background: $sp-grey;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: $sp-muted;
+    }
+}
+
+.wprm-sp .wprm-sp-table-name {
+    font-weight: 600;
+
+    &.button-link,
+    .button-link {
+        font-weight: 600;
+        text-decoration: none;
+        color: $sp-text;
+
+        &:hover {
+            text-decoration: underline;
+            color: $sp-link;
+        }
+    }
+}
+
+.wprm-sp-table-action {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right !important;
+}
+
+.wprm-sp-old,
+.wprm-sp-review-values del {
+    background: #fcf0f1;
+    color: #8a2424;
+    text-decoration: line-through;
+    padding: 0 4px;
+    border-radius: 2px;
+    overflow-wrap: anywhere;
+}
+
+.wprm-sp-new,
+.wprm-sp-review-values ins {
+    background: #eef8f0;
+    color: #14602a;
+    text-decoration: none;
+    padding: 0 4px;
+    border-radius: 2px;
+    overflow-wrap: anywhere;
+}
+
+.wprm-sp-history-entry {
+    padding: 12px 16px;
+
+    + .wprm-sp-history-entry {
+        border-top: 1px solid $sp-line-soft;
+    }
+}
+
+.wprm-sp-history-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+
+.wprm-sp-history-changes {
+    margin: 10px 0 2px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 4px 0;
+    }
+}
+
+// Settings Tools.
+.wprm-sp-tabs {
+    display: flex;
+    gap: 22px;
+    margin: 16px 0 0;
+    border-bottom: 1px solid $sp-line;
+}
+
+.wprm-sp-tab {
+    position: relative;
+    padding: 8px 0 9px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: $sp-soft;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+        color: $sp-text;
+        font-weight: 600;
+
+        &::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -1px;
+            height: 2px;
+            background: $sp-accent;
+        }
+    }
+}
+
+.wprm-sp-tabpanel {
+    padding-top: 18px;
+
+    &:focus {
+        outline: none;
+    }
+
+    > p + p,
+    > p + .wprm-sp-choices,
+    > .wprm-sp-choices + * {
+        margin-top: 12px;
+    }
+}
+
+.wprm-sp-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.wprm-sp-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    input {
+        margin-top: 2px !important;
+    }
+}
+
+.wprm-sp-chapter-picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 4px 16px;
+    margin: 4px 0 12px 24px;
+}
+
+.wprm-sp-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 140px;
+    padding: 20px;
+    border: 2px dashed #c3c4c7;
+    border-radius: 6px;
+    background: $sp-grey;
+    color: $sp-soft;
+    text-align: center;
+
+    &.is-over {
+        border-color: $sp-accent;
+        background: $sp-accent-soft;
+    }
+}
+
+.wprm-sp-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+.wprm-sp-tool {
+    padding: 16px 18px;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+    background: #fff;
+
+    h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    fieldset {
+        border: 0;
+        padding: 0;
+        min-width: 0;
+    }
+
+    > p + p,
+    > .wprm-sp-drop,
+    > .button {
+        margin-top: 12px;
+    }
+}
+
+// History: a compact dated list (mockup history).
+.wprm-sp-history {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        margin: 0;
+    }
+
+    .wprm-sp-history-entry {
+        display: grid;
+        grid-template-columns: 170px minmax(0, 1fr) auto;
+        gap: 4px 16px;
+        align-items: start;
+        padding: 10px 16px;
+    }
+}
+
+.wprm-sp-history-when {
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    line-height: 18px;
+
+    strong {
+        font-weight: 600;
+        color: $sp-text;
+    }
+}
+
+.wprm-sp-history-what {
+    min-width: 0;
+
+    .wprm-sp-history-changes {
+        margin-top: 6px;
+    }
+}
+
+.wprm-sp-history-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.wprm-sp-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 6px;
+    margin-left: 4px;
+    border-radius: 9px;
+    background: #e3e4e6;
+    color: $sp-soft;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: center;
+}
+
+.wprm-sp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.wprm-sp-more {
+    margin-top: 6px !important;
+}
+
+.wprm-sp-left-out {
+    margin-top: 12px;
+    color: $sp-soft;
+
+    ul {
+        margin: 4px 0 0 18px;
+        list-style: disc;
+    }
+}
+
+.wprm-sp-earlier {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 0 0 14px;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    .button {
+        margin-top: 6px;
+    }
+}
+
+// The default, under the earlier values (or under the line that says there are none).
+.wprm-sp-earlier-default {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid $sp-line-soft;
+
+    > div {
+        margin-bottom: 6px;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Integrations.
+.wprm-sp-services {
+    margin-top: 18px;
+
+    > p {
+        margin: 0 0 20px;
+    }
+}
+
+.wprm-sp-service-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.wprm-sp-service {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+    background: #fff;
+
+    p {
+        color: $sp-muted;
+        flex: 1;
+    }
+}
+
+.wprm-sp-service-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+
+    .wprm-sp-tag,
+    .wprm-sp-chip {
+        margin-left: auto;
+    }
+}
+
+.wprm-sp .wprm-sp-service {
+    h3 {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    p {
+        margin: 0 0 6px;
+    }
+
+    .button {
+        align-self: flex-start;
+        margin-top: auto;
+    }
+}
+
+.wprm-sp-services-all {
+    margin-top: 10px !important;
+}
+
+// Print proof.
+.wprm-sp-proof-open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    color: $sp-muted;
+}
+
+.wprm-sp-proof {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+}
+
+.wprm-sp-proof-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+}
+
+.wprm-sp-proof-recipe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .wprm-sp-combobox {
+        flex: 0 1 auto;
+        width: 280px;
+    }
+}
+
+.wprm-sp-proof-real {
+    margin-left: auto;
+}
+
+.wprm-sp-proof-diff {
+    color: $sp-muted;
+    font-size: 12px;
+}
+
+.wprm-sp-proof-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 420px;
+    border: 1px solid $sp-line;
+    border-radius: 4px;
+    background: #fff;
+}
+
+// Save bar.
+.wprm-sp .wprm-sp-savebar {
+    position: fixed;
+    left: 160px;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 56px;
+    padding: 8px 24px;
+    background: #fff;
+    border-top: 1px solid $sp-line;
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, .06);
+
+    .folded & {
+        left: 36px;
+    }
+}
+
+.wprm-sp-savebar-text {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+    flex: 1;
+
+    > strong,
+    > b {
+        font-weight: 600;
+    }
+}
+
+.wprm-sp-savebar-where {
+    color: $sp-muted;
+}
+
+.wprm-sp-savebar-invalid {
+    color: $sp-red;
+}
+
+.wprm-sp-savebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+}
+
+.wprm-sp .wprm-sp-savebar-discard {
+    color: $sp-text;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+// After saving.
+.wprm-sp-saved {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: min(560px, calc(100vw - 48px));
+    padding: 10px 10px 10px 16px;
+    border-radius: 4px;
+    background: #1d2327;
+    color: #f0f0f1;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+
+    .button-link {
+        color: #9ec2e6;
+    }
+
+    .wprm-sp-icon-button {
+        color: #f0f0f1;
+
+        &:hover {
+            background: rgba(255, 255, 255, .1);
+        }
+    }
+
+    .wprm-sp-has-edits & {
+        bottom: 80px;
+    }
+}
+
+// A write that is not settled: checking, not applied, not known, failed or refused.
+// In the dark toast the failure line has no box of its own: the toast is the box.
+.wprm-sp-saved .wprm-request-failure-status {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+}
+
+.wprm-sp-import-status {
+    margin: 0 0 16px;
+    padding: 8px 12px;
+    border-left: 4px solid $sp-amber;
+    background: #fcf9e8;
+    color: #1d2327;
+}
+
+// Dialogs and the side sheet.
+.wprm-sp-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(29, 35, 39, .45);
+
+    &.wprm-sp-dialog-overlay-sheet {
+        justify-content: flex-end;
+        align-items: stretch;
+        padding: 0;
+    }
+}
+
+.wprm-sp-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 640px;
+    max-width: 100%;
+    max-height: calc(100vh - 48px);
+    overflow: hidden;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .3);
+    color: $sp-text;
+    font-size: 13px;
+    line-height: 1.45;
+
+    &:focus {
+        outline: none;
+    }
+
+    &.wprm-sp-dialog-small {
+        width: 440px;
+    }
+
+    &.wprm-sp-dialog-medium {
+        width: 720px;
+    }
+
+    &.wprm-sp-dialog-wide {
+        width: 960px;
+    }
+
+    &.wprm-sp-dialog-sheet {
+        width: min(1000px, 92vw);
+        max-height: none;
+        height: 100%;
+        border-radius: 0;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+}
+
+.wprm-sp-dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 14px 14px 14px 20px;
+    border-bottom: 1px solid $sp-line;
+
+    h2 {
+        margin: 0;
+        padding: 0;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .wprm-sp-dialog-close {
+        margin-left: auto;
+    }
+}
+
+.wprm-sp-dialog-aside {
+    color: $sp-muted;
+}
+
+.wprm-sp-dialog-subtitle {
+    margin: 0 0 10px !important;
+    color: $sp-muted;
+
+    * + & {
+        margin-top: 20px !important;
+    }
+}
+
+.wprm-sp-dialog-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+
+    h3 {
+        margin: 16px 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    .wprm-sp-dialog-sheet & {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+.wprm-sp-dialog-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 12px 20px;
+    border-top: 1px solid $sp-line;
+    background: $sp-grey;
+}
+
+// Review and conflicts.
+.wprm-sp-review {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-review-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 0;
+
+    + .wprm-sp-review-item {
+        border-top: 1px solid $sp-line-soft;
+    }
+}
+
+.wprm-sp-review-main {
+    flex: 1;
+    min-width: 0;
+
+    > div + div {
+        margin-top: 3px;
+    }
+}
+
+.wprm-sp-review-name {
+    font-weight: 600;
+
+    .button-link {
+        font-weight: 600;
+        color: $sp-text;
+        text-decoration: none;
+
+        &:hover {
+            color: $sp-link;
+            text-decoration: underline;
+        }
+    }
+}
+
+.wprm-sp-review-values {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.wprm-sp-review-effects {
+    margin-top: 6px !important;
+    padding: 6px 10px;
+    background: $sp-accent-soft;
+    border-radius: 3px;
+    color: #1e2f8a;
+    font-size: 12px;
+
+    ul {
+        margin: 2px 0 0 16px;
+        list-style: disc;
+    }
+}
+
+.wprm-sp-conflicts {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-conflict {
+    margin: 0;
+    padding: 12px 0;
+
+    + .wprm-sp-conflict {
+        border-top: 1px solid $sp-line-soft;
+    }
+
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    legend {
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    label {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 4px 0;
+    }
+}
+
+// Phone and small screens.
+@media (max-width: 1100px) {
+    .wprm-sp {
+        --wprm-sp-control: 260px;
+    }
+
+    .wprm-sp-row {
+        grid-template-columns: minmax(0, 1fr) 260px;
+    }
+
+    .wprm-sp-search {
+        flex-basis: 300px;
+    }
+
+    // Too little room to keep the search field above the page: it follows the title.
+    .wprm-sp-top .wprm-sp-title {
+        min-width: 0;
+    }
+
+    .wprm-sp-overview-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 960px) {
+    .wprm-sp .wprm-sp-savebar {
+        left: 36px;
+    }
+
+    .wprm-sp-top-sep,
+    .wprm-sp-defaults-link {
+        display: none;
+    }
+
+    // The rail has them instead.
+    .wprm-sp-rail-small-only {
+        display: list-item;
+    }
+}
+
+@media (max-width: #{$sp-phone}) {
+    .wprm-sp {
+        min-height: calc(100vh - 46px);
+    }
+
+    .wprm-sp-top {
+        top: 46px;
+        flex-wrap: wrap;
+        height: auto;
+        gap: 8px 10px;
+        padding: 8px 12px;
+
+        // Below the admin bar only once WordPress fixes it (wider than 600px).
+        @media (max-width: 600px) {
+            position: static;
+        }
+    }
+
+    .wprm-sp-rail-toggle.button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    // WordPress gives a button a bottom margin here, which lifts it above the title.
+    .wprm-sp-top .wprm-sp-rail-toggle.button {
+        margin: 0;
+    }
+
+    .wprm-sp-rail-phone-only {
+        display: list-item;
+    }
+
+    .wprm-sp-rail-phone-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 8px 8px 20px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid $sp-line;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .wprm-sp-rail-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 100005;
+        background: rgba(29, 35, 39, .45);
+    }
+
+    .wprm-sp-jump select {
+        width: 100%;
+        max-width: none;
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .wprm-sp-top .wprm-sp-title {
+        font-size: 18px;
+    }
+
+    .wprm-sp-top-end {
+        gap: 8px;
+
+        .wprm-sp-license,
+        .wprm-sp-top-sep {
+            display: none;
+        }
+    }
+
+    .wprm-sp-search {
+        order: 5;
+        flex: 1 1 100%;
+
+        input[type="search"] {
+            height: 40px;
+            font-size: 16px;
+        }
+
+        kbd {
+            display: none;
+        }
+    }
+
+    .wprm-sp-body {
+        display: block;
+    }
+
+    .wprm-sp-rail {
+        display: none;
+        position: fixed;
+        top: 46px;
+        left: 0;
+        bottom: 0;
+        z-index: 100010;
+        width: min(360px, 100vw);
+        height: auto !important;
+        padding-top: 8px;
+
+        .wprm-sp-rail-open & {
+            display: block;
+        }
+    }
+
+    .wprm-sp-rail-link {
+        min-height: 40px;
+        font-size: 14px;
+    }
+
+    .wprm-sp-main {
+        padding: 16px 14px 120px;
+    }
+
+    .wprm-sp-chapter-head {
+        flex-wrap: wrap;
+
+        .wprm-sp-doc-link {
+            margin-left: 0;
+        }
+    }
+
+    .wprm-sp-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 14px 0;
+
+        &.is-unsaved::after {
+            left: -10px;
+        }
+    }
+
+    .wprm-sp .wprm-sp-select,
+    .wprm-sp .wprm-sp-input,
+    .wprm-sp .wprm-sp-textarea {
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .wprm-sp select.wprm-sp-select {
+        line-height: 38px;
+    }
+
+    .wprm-sp-switch {
+        min-height: 40px;
+    }
+
+    .wprm-sp-menu-button {
+        width: 40px;
+        height: 40px;
+    }
+
+    .wprm-sp .wprm-sp-savebar {
+        left: 0;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 12px;
+    }
+
+    .wprm-sp-savebar-where {
+        display: none;
+    }
+
+    .wprm-sp-savebar-actions {
+        width: 100%;
+
+        .button-primary {
+            margin-left: auto;
+        }
+    }
+
+    .wprm-sp-has-edits .wprm-sp-saved {
+        bottom: 116px;
+    }
+
+    .wprm-sp-saved {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .wprm-sp-dialog-overlay {
+        padding: 0;
+        align-items: stretch;
+    }
+
+    .wprm-sp-dialog {
+        width: 100% !important;
+        max-height: none;
+        height: 100%;
+        border-radius: 0;
+    }
+
+    .wprm-sp-table {
+        thead {
+            display: none;
+        }
+
+        tr {
+            display: block;
+            padding: 8px 0;
+            border-top: 1px solid $sp-line-soft;
+        }
+
+        th[scope="row"],
+        td {
+            display: block;
+            border: 0;
+            padding: 2px 12px;
+        }
+
+        // The column headers are hidden when the rows stack: each value says what it is.
+        td[data-label]::before {
+            content: attr(data-label) ": ";
+            color: $sp-muted;
+        }
+    }
+
+    .wprm-sp-table-action {
+        text-align: left !important;
+    }
+
+    .wprm-sp .wprm-sp-table-action .wprm-sp-icon-action {
+        margin: 2px 0 0 -6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wprm-sp-row.is-target {
+        animation: none;
+        background: #fff8e5;
+    }
+
+    .wprm-sp-switch-track,
+    .wprm-sp-switch-thumb {
+        transition: none;
+    }
+}
+
+.wprm-sp-defaults-group .wprm-sp-table {
+    border-radius: 0 0 6px 6px;
+}
+
+// Notices from the plugin (like the template fonts notice) in "Needs attention": drawn as more
+// lines of the attention card, not as separate boxes in the Manage page style.
+.wprm-sp .wprm-sp-overview .wprm-admin-manage-notices {
+    margin: 0;
+
+    .wprm-admin-notice {
+        margin: 0;
+        padding: 12px 16px;
+        border: 1px solid $sp-line;
+        border-radius: 6px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: $sp-soft;
+    }
+
+    .wprm-admin-notice-title {
+        margin-bottom: 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: $sp-text;
+    }
+
+    .wprm-admin-notice-text p {
+        margin: 0 0 4px;
+        font-size: 13px;
+    }
+
+    .wprm-admin-notice-actions {
+        margin-top: 8px;
+    }
+}
+
+.wprm-sp .wprm-sp-overview .wprm-sp-card + .wprm-admin-manage-notices .wprm-admin-notice:first-child {
+    margin-top: -1px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.wprm-sp .wprm-sp-overview .wprm-sp-card:has(+ .wprm-admin-manage-notices) {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.wprm-sp .wprm-sp-overview .wprm-admin-manage-notices .wprm-admin-notice + .wprm-admin-notice {
+    margin-top: -1px;
+}
+
+.wprm-sp .wprm-sp-table th .wprm-sp-muted {
+    margin-left: 4px;
+    font-weight: 400;
+}
+
+
+// Rows in a chapter the edition does not include: text and code read-only, low (paid-c).
+.wprm-sp-readonly {
+    max-height: 64px;
+    margin: 0;
+    padding: 6px 8px;
+    overflow: hidden;
+    background: $sp-grey;
+    border: 1px solid $sp-line-soft;
+    border-radius: 3px;
+    color: $sp-muted;
+    font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &.wprm-sp-mono {
+        font-family: ui-monospace, Menlo, monospace;
+    }
+}
+
+.wprm-sp-row-readonly {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+// One line of plain text, readable and selectable, muted like the disabled fields around it.
+.wprm-sp-readonly-line {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    max-height: none;
+    min-height: 32px;
+    padding: 6px 8px;
+    background: $sp-grey;
+    border: 1px solid $sp-line;
+    color: $sp-muted;
+    font-size: 13px;
+    white-space: normal;
+    user-select: text;
+}
+
+.wprm-sp-danger-link.button-link {
+    color: $sp-red;
+
+    &:hover,
+    &:focus {
+        color: #8a2424;
+    }
+}
+
+.wprm-sp-notice.is-warning,
+.wprm-sp-saved.is-warning {
+    border-left-color: $sp-amber;
+}
+
+// The compact layout: texts in a table, colours and sizes in a grid (mockup compact).
+.wprm-sp-compact {
+    margin: 12px 0 4px;
+}
+
+.wprm-sp-compact-label {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: $sp-muted;
+}
+
+.wprm-sp-texts {
+    width: 100%;
+    border: 1px solid $sp-line;
+    border-radius: 4px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+
+    thead th {
+        padding: 7px 12px;
+        background: $sp-grey;
+        border-bottom: 1px solid $sp-line;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        text-align: left;
+        color: $sp-muted;
+
+        &:first-child {
+            width: 34%;
+            border-top-left-radius: 4px;
+        }
+
+        &:last-child {
+            width: 40px;
+            border-top-right-radius: 4px;
+        }
+    }
+
+    tbody tr + tr > * {
+        border-top: 1px solid $sp-line-soft;
+    }
+
+    tbody th {
+        padding: 8px 12px;
+        border-right: 1px solid $sp-line-soft;
+        font-weight: 400;
+        text-align: left;
+        vertical-align: top;
+        color: $sp-soft;
+    }
+
+    td {
+        padding: 4px 6px;
+        vertical-align: top;
+    }
+
+    .wprm-sp-row-description {
+        margin-top: 4px;
+        font-size: 12px;
+    }
+}
+
+.wprm-sp-text-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-height: 20px;
+
+    label {
+        cursor: text;
+    }
+
+    .wprm-sp-differs-dot {
+        position: static;
+    }
+}
+
+.wprm-sp-info {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #8c8f94;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: $sp-link;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $sp-accent;
+        outline-offset: 1px;
+        border-radius: 50%;
+    }
+}
+
+.wprm-sp-cell-input.wprm-sp-cell-input {
+    width: 100%;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 8px;
+    // A field at rest too: a faint border and a white ground, stronger on hover.
+    border: 1px solid $sp-line;
+    border-radius: 3px;
+    background: #fff;
+    box-shadow: none;
+    color: $sp-text;
+    cursor: text;
+
+    &::placeholder {
+        color: #8c8f94;
+    }
+
+    &:hover {
+        border-color: #8c8f94;
+    }
+
+    &:focus {
+        border-color: $sp-accent;
+        background: #fff;
+        box-shadow: 0 0 0 1px $sp-accent;
+        outline: none;
+    }
+
+    &[aria-invalid="true"] {
+        border-color: $sp-red;
+    }
+}
+
+.wprm-sp-text-cell {
+    .wprm-sp-cell-placeholders {
+        display: none;
+        margin: 4px 8px 4px;
+    }
+
+    &:focus-within .wprm-sp-cell-placeholders {
+        display: flex;
+    }
+
+    .wprm-sp-row-notes {
+        margin: 2px 8px 6px;
+    }
+}
+
+.wprm-sp-text-menu {
+    text-align: right;
+}
+
+.wprm-sp-text-row {
+    &:focus {
+        outline: none;
+    }
+
+    &.is-unsaved > th {
+        box-shadow: inset 3px 0 0 $sp-accent;
+    }
+
+    &.is-invalid > th {
+        box-shadow: inset 3px 0 0 $sp-red;
+    }
+
+    &.is-target > * {
+        background: $sp-accent-soft;
+    }
+}
+
+.wprm-sp-looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px 20px;
+}
+
+.wprm-sp-look {
+    min-width: 0;
+
+    &:focus {
+        outline: none;
+    }
+
+    &.is-target {
+        outline: 2px solid $sp-accent-soft;
+        outline-offset: 4px;
+    }
+
+    .wprm-sp-row-notes {
+        margin-top: 4px;
+    }
+}
+
+.wprm-sp-look-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-bottom: 4px;
+    color: $sp-soft;
+
+    .wprm-sp-differs-dot {
+        position: static;
+    }
+}
+
+.wprm-sp-look-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .wprm-sp-color-text {
+        width: 96px;
+    }
+}
+
+// A run of waiting sections: one summary, then each section's heading only (mockup dormant-b).
+.wprm-sp-dormant {
+    display: flex;
+    align-items: center;
+    gap: 6px 20px;
+    margin: 24px 0 0;
+    padding: 12px 16px;
+    border-radius: 4px;
+    background: $sp-grey;
+
+    + .wprm-sp-section {
+        border-top: 0;
+        margin-top: 14px;
+        padding-top: 0;
+    }
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+.wprm-sp-dormant-text {
+    flex: 1;
+    min-width: 0;
+
+    p {
+        margin: 0;
+    }
+}
+
+.wprm-sp-dormant-title {
+    font-weight: 600;
+    color: $sp-text;
+}
+
+.wprm-sp-dormant-what {
+    margin-top: 2px !important;
+    color: $sp-soft;
+    font-size: 12px;
+}
+
+.wprm-sp-dormant-toggle {
+    flex: none;
+    white-space: nowrap;
+}
+
+.wprm-sp-section.is-dormant {
+    margin-top: 10px;
+    padding-top: 10px;
+
+    .wprm-sp-section-head h3 {
+        color: $sp-soft;
+        font-weight: 500;
+    }
+
+    .wprm-sp-waiting.is-in-run:not(.is-open) {
+        margin: 0;
+        padding: 0;
+        background: none;
+
+        .wprm-sp-waiting-line {
+            font-size: 12px;
+        }
+    }
+}
+
+// "On this page": beside the chapter on wide screens, a sticky select on smaller ones (size-b).
+.wprm-sp-main > article.has-toc {
+    position: relative;
+}
+
+.wprm-sp-toc {
+    display: none;
+}
+
+.wprm-sp-on-this-page {
+    position: sticky;
+    top: calc(32px + #{$sp-top});
+    z-index: 20;
+    display: block;
+    margin: 10px -32px 0;
+    padding: 8px 32px;
+    background: #fff;
+    border-bottom: 1px solid $sp-line-soft;
+
+    .wprm-sp-jump {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wprm-sp-jump-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: $sp-muted;
+        white-space: nowrap;
+    }
+
+    select {
+        min-width: 240px;
+        max-width: 100%;
+    }
+}
+
+// From where the content column keeps at least about 680 px beside it, "On this page" stands
+// to the right of the column. The column has the same left edge and width on every chapter, with
+// or without that list, and in search and "Different from defaults" (round 5: no jump in width
+// between chapters). Overview is a dashboard and keeps its own, wider width.
+@mixin sp-side-list($scope) {
+    #{$scope} .wprm-sp-main {
+        > article,
+        > .wprm-sp-results,
+        > .wprm-sp-defaults,
+        > .wprm-sp-recovery {
+            max-width: min(880px, calc(100% - 256px));
+        }
+
+        > article.has-toc > .wprm-sp-on-this-page {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: calc(100% + 36px);
+            width: 220px;
+            margin: 0;
+            padding: 0;
+            background: none;
+            border: 0;
+        }
+    }
+
+    #{$scope} .wprm-sp-on-this-page .wprm-sp-jump {
+        display: none;
+    }
+
+    #{$scope} .wprm-sp-has-edits .wprm-sp-toc {
+        max-height: calc(100vh - 32px - #{$sp-top} - 104px);
+    }
+
+    #{$scope} {
+        .wprm-sp-toc {
+            display: block;
+            position: sticky;
+            top: calc(32px + #{$sp-top} + 24px);
+            max-height: calc(100vh - 32px - #{$sp-top} - 48px);
+            overflow-y: auto;
+            padding-top: 6px;
+
+            ul {
+                margin: 8px 0 0;
+                padding: 0;
+                list-style: none;
+                border-left: 1px solid $sp-line;
+            }
+
+            li {
+                margin: 0;
+            }
+
+            a {
+                display: block;
+                margin-left: -1px;
+                padding: 4px 0 4px 12px;
+                border-left: 2px solid transparent;
+                color: $sp-soft;
+                text-decoration: none;
+                line-height: 1.4;
+
+                &:hover {
+                    color: $sp-link;
+                }
+
+                &:focus-visible {
+                    outline: 2px solid $sp-accent;
+                    outline-offset: -2px;
+                }
+            }
+
+            .is-current a {
+                border-left-color: $sp-accent;
+                color: $sp-current-text;
+                font-weight: 600;
+            }
+        }
+
+        .wprm-sp-toc-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: $sp-muted;
+        }
+
+        .wprm-sp-toc-count {
+            margin: 10px 0 0;
+            font-size: 12px;
+            color: $sp-muted;
+        }
+    }
+}
+
+@media (min-width: 1400px) {
+    @include sp-side-list("body");
+}
+
+// With the admin menu folded the main area is 124 px wider.
+@media (min-width: 1280px) and (max-width: 1399px) {
+    @include sp-side-list("body.folded");
+}
+
+// Settings Tools: change groups, import compare.
+.wprm-sp-change-groups {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        margin: 0;
+        padding: 4px 0;
+    }
+}
+
+.wprm-sp-change-group-toggle.button-link {
+    font-weight: 500;
+}
+
+.wprm-sp-compare-row td {
+    padding-top: 0;
+}
+
+.wprm-sp-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+
+    pre {
+        max-height: 240px;
+        margin: 4px 0 0;
+        padding: 8px;
+        overflow: auto;
+        background: $sp-grey;
+        border-radius: 3px;
+        font: 12px/1.45 ui-monospace, Menlo, monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: #{$sp-phone}) {
+    .wprm-sp-on-this-page {
+        top: 46px;
+        margin: 10px -12px 0;
+        padding: 8px 12px;
+
+        // The admin bar scrolls away below 600px.
+        @media (max-width: 600px) {
+            top: 0;
+        }
+
+        .wprm-sp-jump {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 4px;
+        }
+    }
+
+    .wprm-sp-dormant {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    // The texts table stacks: the name above its text.
+    .wprm-sp-texts {
+        thead {
+            display: none;
+        }
+
+        tbody,
+        tr,
+        th,
+        td {
+            display: block;
+            width: auto;
+        }
+
+        tbody tr {
+            position: relative;
+            padding: 8px 40px 8px 8px;
+        }
+
+        tbody tr + tr {
+            border-top: 1px solid $sp-line-soft;
+        }
+
+        tbody tr + tr > * {
+            border-top: 0;
+        }
+
+        tbody th {
+            padding: 0 0 4px;
+            border-right: 0;
+        }
+
+        td {
+            padding: 0;
+        }
+
+        .wprm-sp-text-menu {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+        }
+    }
+
+    .wprm-sp-cell-input.wprm-sp-cell-input {
+        border-color: $sp-line;
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .wprm-sp-history .wprm-sp-history-entry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wprm-sp-compare {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// Search: what an inactive result waits for (C7).
+.wprm-sp-row-waits {
+    margin-bottom: 4px;
+    padding: 4px 8px;
+    border-left: 2px solid $sp-line;
+    background: $sp-grey;
+    color: $sp-soft;
+    font-size: 12px;
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+// Integrations: facts per service (C10).
+.wprm-sp-service-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        margin: 0;
+    }
+}
+
+.wprm-sp-service-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: auto;
+    padding-top: 4px;
+    font-size: 12px;
+}
+
+// Overview: Needs attention as compact items (mockup nav-b).
+.wprm-sp-attention-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-attention {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 16px;
+
+    + .wprm-sp-attention {
+        border-top: 1px solid $sp-line-soft;
+    }
+
+    > .wprm-sp-dot {
+        flex: none;
+        align-self: flex-start;
+        margin-top: 6px;
+    }
+}
+
+.wprm-sp-dot.wprm-sp-dot-notice {
+    background: $sp-accent;
+}
+
+.wprm-sp-attention-title {
+    font-weight: 600;
+    color: $sp-text;
+}
+
+.wprm-sp-attention-text {
+    color: $sp-soft;
+    font-size: 12px;
+
+    .button-link {
+        font-size: inherit;
+    }
+}
+
+.wprm-sp-attention-details {
+    margin-top: 6px;
+    color: $sp-soft;
+    font-size: 12px;
+
+    p {
+        margin: 0 0 4px;
+        font-size: inherit;
+    }
+}
+
+.wprm-sp-attention-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 12px;
+    max-width: 50%;
+}
+
+@media (max-width: #{$sp-phone}) {
+    .wprm-sp-attention {
+        flex-wrap: wrap;
+    }
+
+    .wprm-sp-attention-actions {
+        max-width: none;
+        width: 100%;
+        justify-content: flex-start;
+        padding-left: 20px;
+    }
+}
+
+// Search: how to get into the results by keyboard.
+.wprm-sp-results-hint {
+    margin: -4px 0 12px;
+    font-size: 12px;
+    color: $sp-muted;
+}
+
+// Units (Unit Conversion): the aliases get most of the width, singular and plural are short.
+.wprm-sp .wprm-setting-unit-conversion-units {
+    border-collapse: separate;
+    border-spacing: 0 8px;
+
+    th {
+        padding: 0 12px 0 0;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    thead th {
+        font-size: 12px;
+        color: $sp-muted;
+    }
+
+    th:nth-child(2) {
+        width: 64%;
+    }
+
+    th:nth-child(3),
+    th:nth-child(4) {
+        width: 18%;
+    }
+
+    td {
+        padding: 0 8px 0 0;
+    }
+
+    input,
+    input.wprm-setting-unit-conversion-units-singular,
+    input.wprm-setting-unit-conversion-units-plural {
+        width: 100%;
+        max-width: none;
+        min-height: 32px;
+    }
+}
+
+// A setting another setting makes unused for now (overrides.js).
+.wprm-sp-row-overridden {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: $sp-muted;
+}
+
+// Who saved a conflicting value, and when: its own quiet line under the setting's name.
+.wprm-sp-conflict-who {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+// A colour value's chip next to its hex code (Swatch.js).
+.wprm-sp-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2);
+    vertical-align: -1px;
+}
+
+// Comment Ratings preview: the form and a posted comment side by side.
+.wprm-sp-preview-pair {
+    align-self: flex-start;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-right: 24px;
+    font-size: 12px;
+}
+
+// Comment Ratings preview: the admin's comment screen caps the form's stars (admin/comments.scss),
+// the front end does not.
+.wprm-sp-preview fieldset.wprm-comment-ratings-container {
+    input[type=radio],
+    span {
+        max-width: none;
+        max-height: none;
+    }
+}
+
+// Comment Ratings preview: posted comment stars at their size, as the custom CSS sets it.
+.wprm-sp-preview-pair .wprm-comment-rating svg {
+    width: var(--wprm-sp-star-size) !important;
+    height: var(--wprm-sp-star-size) !important;
+}
+
+// Recipe Snippets preview (Modern mode): a post with the snippet where it goes.
+.wprm-sp-preview-post {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 260px;
+    padding: 10px 12px;
+    border: 1px solid $sp-line;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.wprm-sp-preview-post-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.wprm-sp-preview-post-line {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: #dcdcde;
+
+    &.is-short {
+        width: 70%;
+    }
+}
+
+.wprm-sp-preview-post-image {
+    display: block;
+    height: 36px;
+    border-radius: 3px;
+    background: #e8e9eb;
+}
+
+.wprm-sp-preview-post-snippet,
+.wprm-sp-preview-post-card {
+    padding: 3px 10px;
+    border: 1px dashed #8c8f94;
+    border-radius: 3px;
+    color: $sp-muted;
+    font-size: 11px;
+    text-align: center;
+}
+
+// The snippet is the one placed thing: a stronger outline.
+.wprm-sp-preview-post-snippet {
+    border: 2px dashed var(--wprm-admin-accent, #2271b1);
+    color: var(--wprm-admin-accent, #2271b1);
+    font-weight: 600;
+}
+
+.wprm-sp-preview-post-card {
+    padding: 10px;
+}
+
+// Permissions: the capability behind a standard role choice, for developers.
+.wprm-sp-capability-name {
+    display: block;
+    margin-top: 2px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    color: #8c8f94;
+}
+
+// Import: lines that came with a preview read again.
+.wprm-sp-import-fresh {
+    margin: 8px 0;
+    padding: 6px 10px;
+    border-left: 3px solid $sp-amber;
+    background: #fff8e5;
+}
+
+// Settings page additions A: the saved notice's follow-up (permalink refresh, cache reminder).
+.wprm-sp-saved {
+    .wprm-sp-saved-cache {
+        display: block;
+        margin-top: 4px;
+        color: #c3c4c7;
+    }
+
+    .wprm-sp-saved-link {
+        color: #9ec2e6;
+        white-space: nowrap;
+
+        &:focus {
+            outline: 2px solid #9ec2e6;
+            outline-offset: 2px;
+            border-radius: 2px;
+            box-shadow: none;
+        }
+    }
+
+    // The next step's button, light on the dark notice (#1d2327 on #f0f0f1: 14:1).
+    .button.wprm-sp-saved-action {
+        flex: none;
+        border-color: #f0f0f1;
+        background: #f0f0f1;
+        color: #1d2327;
+
+        &:hover {
+            border-color: #fff;
+            background: #fff;
+            color: #1d2327;
+        }
+
+        &:focus {
+            border-color: #f0f0f1;
+            outline: 2px solid #9ec2e6;
+            outline-offset: 2px;
+            box-shadow: none;
+            color: #1d2327;
+        }
+
+        // Busy ("Refreshing permalinks…"): still readable (#50575e on #dcdcde: 5.6:1).
+        &:disabled,
+        &[disabled] {
+            border-color: #dcdcde !important;
+            background: #dcdcde !important;
+            color: #50575e !important;
+        }
+    }
+
+    .wprm-sp-saved-done:focus {
+        outline: 2px solid #9ec2e6;
+        outline-offset: 2px;
+        border-radius: 2px;
+    }
+}
+
+// Settings page additions A: unsaved changes kept from an earlier visit.
+.wprm-sp-recovery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    max-width: 880px;
+    margin: 0 0 16px;
+    padding: 10px 16px;
+    border: 1px solid #c5d9ed;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--wprm-admin-accent, #2271b1) 6%, #fff);
+    color: #1d2327;
+
+    svg {
+        color: var(--wprm-admin-accent, #2271b1);
+        flex: none;
+    }
+}
+
+// Settings page additions A: History filter and "Put back this one".
+.wprm-sp-history-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin: 14px 0 0;
+
+    .wprm-sp-input {
+        width: min(280px, 100%);
+    }
+
+    .wprm-sp-select {
+        width: auto;
+        max-width: min(240px, 100%);
+    }
+
+    @media screen and (max-width: 782px) {
+        .wprm-sp-input,
+        .wprm-sp-select {
+            flex: 1 1 100%;
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+}
+
+.wprm-sp-history-empty {
+    margin: 14px 0 0;
+}
+
+.wprm-sp-history .wprm-sp-history-changes li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    margin: 0;
+}
+
+.wprm-sp-history-change {
+    min-width: 0;
+}
+
+// Quiet until the line is hovered or the button has focus; always reachable by keyboard.
+.wprm-sp-history-put-back {
+    flex: none;
+    opacity: 0;
+
+    li:hover > &,
+    &:focus-within {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}
+
+.wprm-sp-history-more {
+    margin-top: 2px;
+}
+
+// "Worth a look" (Overview): quieter than Needs attention, no warning colour.
+.wprm-sp-worth-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-worth-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 16px;
+
+    + .wprm-sp-worth-line {
+        border-top: 1px solid $sp-line-soft;
+    }
+}
+
+.wprm-sp-worth-list + .wprm-sp-worth-list {
+    border-top: 1px solid $sp-line-soft;
+}
+
+.wprm-sp-worth-hidden .wprm-sp-worth-line > .wprm-sp-grow {
+    color: $sp-muted;
+}
+
+.wprm-sp-worth-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.wprm-sp-worth-failed {
+    margin: 0;
+    padding: 8px 16px;
+    color: $sp-red;
+}
+
+@media (max-width: $sp-phone) {
+    .wprm-sp-worth-line {
+        flex-wrap: wrap;
+    }
+
+    .wprm-sp-worth-actions {
+        width: 100%;
+    }
+}
+
+// Pickers for a page, a user or a category (B2), in the style of the Permissions presets.
+.wprm-sp-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    .wprm-sp-control-note {
+        display: block;
+    }
+}
+
+.wprm-sp-picker-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    font-size: 12px;
+    color: $sp-muted;
+
+    a {
+        font-size: 12px;
+    }
+}
+
+.wprm-sp-picker-value {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+// "Check a recipe": where a recipe gets its author (B3), under the author settings.
+.wprm-sp-author-check {
+    margin: 12px 0 6px;
+
+    .wprm-sp-proof-recipe {
+        margin: 8px 0 10px;
+    }
+}
+
+.wprm-sp-author-intro {
+    margin: -4px 0 0;
+    font-size: 13px;
+}
+
+.wprm-sp-author-results {
+    display: grid;
+    gap: 12px;
+
+    &.has-edits {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+}
+
+.wprm-sp-author-result {
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid $sp-line;
+    border-radius: 4px;
+
+    p {
+        margin: 6px 0 0;
+    }
+}
+
+.wprm-sp-author-title {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $sp-muted;
+}
+
+.wprm-sp-author-byline {
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+
+    .wprm-recipe-author-with-image {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .wprm-recipe-author-image img {
+        display: block;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+    }
+
+    a {
+        color: var(--wprm-admin-accent, #2271b1);
+    }
+}
+
+.wprm-sp-author-details {
+    font-size: 12px;
+    color: $sp-muted;
+    overflow-wrap: anywhere;
+}
+
+.wprm-sp-author-source {
+    font-size: 13px;
+}
+
+.wprm-sp-author-change {
+    font-size: 12px;
+    color: $sp-muted;
+
+    a,
+    .button-link {
+        font-size: 12px;
+    }
+}
+
+// "Try an amount" in the Adjustable Servings preview (B4).
+.wprm-sp-try {
+    flex: 1 1 100%;
+    font-size: 13px;
+}
+
+.wprm-sp-try-toggle {
+    font-size: 13px;
+}
+
+.wprm-sp-try-body {
+    margin-top: 8px;
+}
+
+.wprm-sp-try-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 12px;
+        color: $sp-muted;
+    }
+
+    .wprm-sp-input {
+        width: 140px;
+    }
+
+    .wprm-sp-input-number {
+        width: 80px;
+    }
+}
+
+.wprm-sp-try-output {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    min-height: 22px;
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: #1d2327;
+}
+
+// One searchable dropdown (page/Combobox.js): closed it looks like the page's dropdowns, opened
+// it is the search field with the list in the top layer (or fixed above the page).
+.wprm-sp-combobox {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+
+    .wprm-sp-control-note {
+        display: block;
+    }
+}
+
+.wprm-sp .wprm-sp-combobox-input {
+    padding: 4px 30px 4px 9px;
+    line-height: 22px;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    background: #fff $sp-chevron no-repeat right 5px top 55%;
+    background-size: 16px 16px;
+
+    &::placeholder {
+        color: $sp-soft;
+        opacity: 1;
+    }
+
+    .is-open > & {
+        cursor: text;
+    }
+
+    &:disabled {
+        cursor: default;
+        background-color: $sp-grey;
+    }
+}
+
+.wprm-sp-combobox-popup {
+    position: fixed;
+    inset: auto;
+    z-index: 100100;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 4px 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #a7aaad;
+    border-radius: 3px;
+    background: #fff;
+    color: $sp-text;
+    font-size: 13px;
+    line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
+}
+
+.wprm-sp-combobox-line {
+    display: block;
+    padding: 7px 12px;
+    color: $sp-muted;
+}
+
+.wprm-sp-combobox-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wprm-sp-combobox-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 7px 12px;
+    cursor: pointer;
+
+    &.is-active {
+        background: $sp-current;
+        color: $sp-current-text;
+    }
+
+    &.is-none {
+        color: $sp-soft;
+    }
+
+    &.is-extra {
+        margin-top: 4px;
+        border-top: 1px solid $sp-line;
+        padding-top: 10px;
+    }
+}
+
+.wprm-sp-combobox-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    min-width: 0;
+}
+
+.wprm-sp-combobox-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.wprm-sp-combobox-sub {
+    color: $sp-muted;
+    font-size: 12px;
+
+    .is-active & {
+        color: inherit;
+    }
+}
+
+.wprm-sp-combobox-check {
+    flex: none;
+    color: $sp-accent;
+
+    .is-active & {
+        color: inherit;
+    }
+}
+
+// The older dropdowns (react-select: a template, a recipe, several choices at once) look like the
+// page's other dropdowns: the same field closed, the searchable dropdown's list opened. Under
+// .wprm-sp, to outweigh the styles react-select adds to the page itself.
+.wprm-sp {
+    .wprm-sp-rs__control {
+        min-height: 32px;
+        border: 1px solid #a7aaad;
+        border-radius: 3px;
+        background: #fff $sp-chevron no-repeat right 5px top 55%;
+        background-size: 16px 16px;
+        box-shadow: none;
+        font-size: 13px;
+        line-height: 1.4;
+        cursor: pointer;
+        transition: none;
+
+        &:hover {
+            border-color: #a7aaad;
+        }
+
+        &.wprm-sp-rs__control--is-focused {
+            border-color: $sp-accent;
+            box-shadow: 0 0 0 1px $sp-accent;
+        }
+
+        &.wprm-sp-rs__control--menu-is-open {
+            cursor: text;
+        }
+    }
+
+    .wprm-sp-rs__value-container {
+        padding: 0 0 0 9px;
+
+        &.wprm-sp-rs__value-container--is-multi {
+            gap: 4px;
+            padding: 3px 0 3px 4px;
+        }
+    }
+
+    .wprm-sp-rs__single-value {
+        margin: 0;
+        color: $sp-text;
+    }
+
+    .wprm-sp-rs__placeholder {
+        margin: 0;
+        color: $sp-soft;
+    }
+
+    .wprm-sp-rs__multi-value {
+        margin: 0;
+        border-radius: 2px;
+        background: $sp-line-soft;
+    }
+
+    .wprm-sp-rs__multi-value__label {
+        padding: 2px 4px 2px 7px;
+        font-size: 12px;
+        color: $sp-text;
+    }
+
+    .wprm-sp-rs__multi-value__remove {
+        color: $sp-muted;
+        cursor: pointer;
+
+        &:hover {
+            background: #f5e1e1;
+            color: $sp-red;
+        }
+    }
+
+    // The field react-select types in: no box of its own (WordPress 7.1 and up makes a field 40px tall).
+    .wprm-sp-rs__input input {
+        min-height: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: none;
+        font-size: inherit;
+        line-height: 20px;
+        color: $sp-text;
+    }
+
+    // The arrow is the field's background, as in the other dropdowns.
+    .wprm-sp-rs__indicator-separator {
+        display: none;
+    }
+
+    .wprm-sp-rs__dropdown-indicator {
+        width: 30px;
+        padding: 0;
+
+        svg {
+            display: none;
+        }
+    }
+
+    .wprm-sp-rs__clear-indicator {
+        padding: 4px;
+        color: $sp-muted;
+        cursor: pointer;
+
+        &:hover {
+            color: $sp-text;
+        }
+    }
+
+    .wprm-sp-rs__menu {
+        margin: 4px 0 0;
+        border: 1px solid #a7aaad;
+        border-radius: 3px;
+        background: #fff;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
+        color: $sp-text;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .wprm-sp-rs__menu-list {
+        padding: 4px 0;
+    }
+
+    .wprm-sp-rs__option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+
+        &:active {
+            background: $sp-current;
+        }
+
+        &.wprm-sp-rs__option--is-focused {
+            background: $sp-current;
+            color: $sp-current-text;
+        }
+
+        // The chosen one has a check mark, not a colour of its own.
+        &.wprm-sp-rs__option--is-selected::after {
+            content: "";
+            flex: none;
+            width: 16px;
+            height: 16px;
+            margin-left: auto;
+            background: $sp-accent;
+            -webkit-mask: $sp-check center / 16px 16px no-repeat;
+            mask: $sp-check center / 16px 16px no-repeat;
+        }
+
+        &.wprm-sp-rs__option--is-selected.wprm-sp-rs__option--is-focused::after {
+            background: currentColor;
+        }
+    }
+
+    .wprm-sp-rs__group {
+        padding: 0;
+
+        & + .wprm-sp-rs__group {
+            margin-top: 4px;
+            border-top: 1px solid $sp-line;
+            padding-top: 4px;
+        }
+    }
+
+    .wprm-sp-rs__group-heading {
+        margin: 0;
+        padding: 7px 12px 3px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: $sp-muted;
+    }
+
+    .wprm-sp-rs__menu-notice {
+        padding: 7px 12px;
+        color: $sp-muted;
+        text-align: left;
+    }
+}
+
+@media screen and (max-width: 782px) {
+    .wprm-sp {
+        .wprm-sp-rs__control {
+            min-height: 40px;
+            font-size: 16px;
+        }
+
+        .wprm-sp-rs__menu {
+            font-size: 16px;
+        }
+
+        .wprm-sp-rs__option {
+            min-height: 40px;
+        }
+    }
+
+    .wprm-sp-combobox-popup {
+        font-size: 16px;
+    }
+
+    .wprm-sp-combobox-option {
+        min-height: 40px;
+    }
+}
+
+// "New since your last visit" on the Overview: one list per version, each under its number.
+.wprm-sp-added-release + .wprm-sp-added-release {
+    border-top: 1px solid $sp-line-soft;
+}
+
+.wprm-sp .wprm-sp-added-version {
+    margin: 0;
+    padding: 10px 16px 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $sp-muted;
+}
+
+.wprm-sp-added .wprm-sp-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.wprm-sp-added-error {
+    color: $sp-red;
+}
+
+// Marked as seen: one line that keeps the lists within reach.
+.wprm-sp .wprm-sp-added-fold {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 10px 16px;
+    color: $sp-soft;
+}
+
+.wprm-sp-added-lists {
+    border-top: 1px solid $sp-line-soft;
+}
+
+// Starting points under a chapter's main switch (Unit Conversion): a quiet box with the choices.
+.wprm-sp-start {
+    margin: 4px 0 12px;
+    padding: 14px 16px;
+    border: 1px solid $sp-line;
+    border-radius: 6px;
+    background: $sp-grey;
+
+    .wprm-sp-start-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: $sp-text;
+    }
+
+    .wprm-sp-start-description {
+        margin: 2px 0 10px;
+        color: $sp-soft;
+    }
+}
+
+.wprm-sp-start-folded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 10px 16px;
+}
+
+.wprm-sp-start-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+}
+
+.wprm-sp .wprm-sp-start-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin: 0;
+    padding-block: 9px;
+    padding-inline: 12px 34px;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    background: #fff;
+    color: $sp-text;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        border-color: $sp-soft;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $sp-accent;
+        outline-offset: 1px;
+    }
+
+    // The choice the page's values match: tint and a check, no side bar.
+    &.is-current {
+        background: $sp-current;
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 10px;
+            inset-inline-end: 10px;
+            width: 16px;
+            height: 16px;
+            background: $sp-accent;
+            -webkit-mask: $sp-check center / 16px 16px no-repeat;
+            mask: $sp-check center / 16px 16px no-repeat;
+        }
+    }
+}
+
+.wprm-sp-start-choice-name {
+    font-weight: 600;
+}
+
+.wprm-sp-start-choice-detail {
+    color: $sp-muted;
+    font-size: 12px;
+}
+
+// A part between the dots stays whole, and keeps its dot at the end of the line.
+.wprm-sp-start-choice-part {
+    white-space: nowrap;
+}
+
+// Under .wprm-sp-start: the page's own rule for paragraphs takes their margins away.
+.wprm-sp-start .wprm-sp-start-picked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    margin: 12px 0 0;
+
+    // The sentence keeps a line of its own when the links do not fit next to it.
+    .wprm-sp-grow {
+        flex: 1 1 260px;
+    }
+}

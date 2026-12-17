@@ -47,15 +47,15 @@ class WPRM_Button {
 		if ( 'wprm_recipe_notes' !== $editor_id && in_array( $screen->base, array( 'post', 'page' ), true ) ) {
 			$title = 'WP Recipe Maker';
 
-			echo '<button type="button" class="button wprm-modal-menu-button" data-editor="' . esc_attr( $editor_id ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $title ) . '</button>';
+			echo '<button type="button" aria-haspopup="dialog" class="button wprm-modal-menu-button" data-editor="' . esc_attr( $editor_id ) . '" title="' . esc_attr( $title ) . '"><span class="dashicons dashicons-plus-alt2" style="vertical-align: middle; width: 16px; height: 16px; font-size: 16px; line-height: 1;" aria-hidden="true"></span> ' . esc_html( $title ) . '</button>';
 
 			// Edit Recipe button.
 			$recipe_ids = WPRM_Recipe_Manager::get_recipe_ids_from_post();
 
 			if ( $recipe_ids && isset( $recipe_ids[0] ) ) {
 				$recipe_id = $recipe_ids[0];
-				$title = __( 'Edit Recipe', 'wp-recipe-maker' );
-				echo '<button type="button" class="button wprm-modal-edit-button" data-recipe="' . esc_attr( $recipe_id ) . '" data-editor="' . esc_attr( $editor_id ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $title ) . '</button>';
+				$title = __( 'Edit recipe', 'wp-recipe-maker' );
+				echo '<button type="button" aria-haspopup="dialog" class="button wprm-modal-edit-button" data-recipe="' . esc_attr( $recipe_id ) . '" data-editor="' . esc_attr( $editor_id ) . '" title="' . esc_attr( $title ) . '">' . esc_html( $title ) . '</button>';
 			}
 		}
 	}

@@ -138,8 +138,6 @@ class WPRM_SC_Tumblr_Share extends WPRM_Template_Shortcode {
 		$url = $url ? $url : get_permalink();
 		$url = $url ? $url : get_home_url();
 
-        $url = 'https://demo.wprecipemaker.com/amazing-vegetable-pizza/';
-
 		$share_url = 'https://www.tumblr.com/widgets/share/tool?posttype=link';
 		$share_url .= '&url=' . urlencode( $url );
 

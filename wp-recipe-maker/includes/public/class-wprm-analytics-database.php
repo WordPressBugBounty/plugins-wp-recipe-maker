@@ -147,15 +147,53 @@ class WPRM_Analytics_Database {
 	public static function purge( $days ) {
 		global $wpdb;
 		$table_name = self::get_table_name();
-
-		$days = intval( $days );
-		// Keep whole site-local days, matching created_at and the export boundary.
-		$datetime = current_datetime()->modify( $days . ' days ago' )->setTime( 0, 0 );
-		$created_at = $datetime->format( 'Y-m-d H:i:s' );
+		$created_at = self::get_purge_cutoff( $days )->format( 'Y-m-d H:i:s' );
 
 		$wpdb->query( $wpdb->prepare( "DELETE FROM `$table_name` WHERE created_at < %s", $created_at ) );
 
 		return true;
+	}
+
+	/**
+	 * Whether a purge with this number of days would remove any action.
+	 *
+	 * @since    20.0.0
+	 * @param    int $days Number of days to keep.
+	 * @return   bool
+	 */
+	public static function has_actions_to_purge( $days ) {
+		global $wpdb;
+		$table_name = self::get_table_name();
+		$created_at = self::get_purge_cutoff( $days )->format( 'Y-m-d H:i:s' );
+
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM `$table_name` WHERE created_at < %s LIMIT 1", $created_at ) );
+	}
+
+	/**
+	 * Count the records shown by the cleanup notice and its action log link.
+	 *
+	 * @since 20.0.0
+	 * @param DateTimeImmutable $cutoff First instant to keep in the site timezone.
+	 * @return int
+	 */
+	public static function count_actions_before( $cutoff ) {
+		global $wpdb;
+		$table_name = self::get_table_name();
+
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `$table_name` WHERE created_at < %s", $cutoff->format( 'Y-m-d H:i:s' ) ) );
+	}
+
+	/**
+	 * Oldest created_at that a purge keeps.
+	 *
+	 * @since    20.0.0
+	 * @param    int $days Number of days to keep.
+	 * @return   DateTimeImmutable
+	 */
+	public static function get_purge_cutoff( $days ) {
+		$days = intval( $days );
+		// Keep whole site-local days, matching created_at and the export boundary.
+		return current_datetime()->modify( $days . ' days ago' )->setTime( 0, 0 );
 	}
 
 	/**
@@ -226,15 +264,17 @@ class WPRM_Analytics_Database {
 	}
 
 	/**
-	 * Count all actions.
+	 * Count all actions, or the ones a condition leaves.
 	 *
 	 * @since    6.5.0
+	 * @param    string $where Optional condition, as built (and escaped) by the caller. Never from a request.
 	 */
-	public static function count() {
+	public static function count( $where = '' ) {
 		global $wpdb;
 		$table_name = self::get_table_name();
 
-		$query = 'SELECT count(*) FROM ' . $table_name;
+		$where = is_string( $where ) ? trim( $where ) : '';
+		$query = 'SELECT count(*) FROM ' . $table_name . ( $where ? ' WHERE ' . $where : '' );
 		$count = $wpdb->get_var( $query );
 
 		return intval( $count );

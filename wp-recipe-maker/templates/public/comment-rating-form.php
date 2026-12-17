@@ -10,7 +10,9 @@
  */
 
 $hide_form = '';
-$displaying_in_admin = is_admin() && ! wp_doing_ajax();
+// Quick Edit and Reply also render the list column, via admin-ajax.php.
+$in_comment_list = isset( $comment_id ) && $comment_id && is_admin();
+$displaying_in_admin = $in_comment_list || ( is_admin() && ! wp_doing_ajax() );
 
 if ( ! $displaying_in_admin && false === WPRM_Template_Shortcodes::get_current_recipe_id() ) {
 	$hide_form = ' style="display: none"';
@@ -45,7 +47,7 @@ if ( function_exists( 'is_amp_endpoint' ) && is_amp_endpoint() ) {
 $label_id = $displaying_in_admin ? false : 'wprm-comment-rating-' . wp_rand();
 
 // Name for the input element.
-$name = $displaying_in_admin && isset( $comment_id ) && $comment_id ? 'wprm-comment-rating-' . $comment_id : 'wprm-comment-rating';
+$name = $in_comment_list ? 'wprm-comment-rating-' . $comment_id : 'wprm-comment-rating';
 
 
 // Currently selected rating.
@@ -58,11 +60,15 @@ $selected = isset( $rating ) && $rating ? $rating : 0;
 	}
 	?>
 	<span class="wprm-rating-stars">
-		<fieldset class="wprm-comment-ratings-container" data-original-rating="<?php echo esc_attr( $selected ); ?>" data-current-rating="<?php echo esc_attr( $selected ); ?>">
+		<fieldset class="wprm-comment-ratings-container" data-original-rating="<?php echo esc_attr( $selected ); ?>" data-current-rating="<?php echo esc_attr( $selected ); ?>"
+			<?php if ( $displaying_in_admin ) : ?>
+				data-clear-rating="<?php esc_attr_e( 'Clear this comment rating', 'wp-recipe-maker' ); ?>"
+			<?php endif; ?>
+		>
 			<legend><?php echo esc_html( WPRM_Template_Helper::label( 'comment_rating' ) ); ?></legend>
 			<?php
 			$labels = array(
-				0 => __( "Don't rate this recipe", 'wp-recipe-maker' ),
+				0 => $displaying_in_admin ? __( 'No comment rating', 'wp-recipe-maker' ) : __( "Don't rate this recipe", 'wp-recipe-maker' ),
 				1 => __( 'Rate this recipe 1 out of 5 stars', 'wp-recipe-maker' ),
 				2 => __( 'Rate this recipe 2 out of 5 stars', 'wp-recipe-maker' ),
 				3 => __( 'Rate this recipe 3 out of 5 stars', 'wp-recipe-maker' ),
@@ -84,7 +90,7 @@ $selected = isset( $rating ) && $rating ? $rating : 0;
 				$svg = ob_get_contents();
 				ob_end_clean();
 
-				// Add padding.
+				// Add padding. Mirrored by commentFormSvg() for the Settings page preview.
 				if ( $padding ) {
 					$ratio = 120 / ( $size * 5 );
 					$viewbox_padding = $padding * $ratio;
@@ -107,23 +113,28 @@ $selected = isset( $rating ) && $rating ? $rating : 0;
 				}
 
 				// Replace color when using custom style.
-				if ( WPRM_Settings::get( 'features_custom_style' ) ) {
+				// Keep the admin artwork neutral, including the stroke on rounded stars.
+				if ( ! $displaying_in_admin && WPRM_Settings::get( 'features_custom_style' ) ) {
 					$svg = str_replace( '#343434', WPRM_Settings::get( 'template_color_comment_rating' ), $svg );
 				}
 
 				// Output HTML.
 				echo '<input aria-label="' . esc_attr( $labels[ $star ] ) . '" name="' . esc_attr( $name ) .'" value="' . esc_attr( $star ) . '" type="radio"' . wp_kses_post( $onclick );
+				if ( $displaying_in_admin && $star ) {
+					// The same row can gain or lose its rating without a page reload.
+					// translators: %d is the number of stars.
+					$add_rating = sprintf( __( 'Add a %d-star rating to this comment', 'wp-recipe-maker' ), $star );
+					// translators: %d is the number of stars.
+					$change_rating = sprintf( _n( 'Change this comment rating to %d star', 'Change this comment rating to %d stars', $star, 'wp-recipe-maker' ), $star );
+					echo ' data-add-rating="' . esc_attr( $add_rating ) . '" data-change-rating="' . esc_attr( $change_rating ) . '"';
+				}
 				echo 5 === $star && $label_id ? ' id="' . esc_attr( $label_id ) . '"' : '';
 				echo wp_kses_post( 0 === $star ? $first_input_style : $input_style );
 				echo $selected === $star ? ' checked="checked"' : '';
 
 				// Prevent all inputs from becoming part of the URL when doing a search.
-				if ( $displaying_in_admin ) {
-					$screen = get_current_screen();
-
-					if ( $screen && 'edit-comments' === $screen->id ) {
-						echo ' form="wprm-comment-rating"';
-					}
+				if ( $in_comment_list ) {
+					echo ' form="wprm-comment-rating"';
 				}
 
 				echo '>';

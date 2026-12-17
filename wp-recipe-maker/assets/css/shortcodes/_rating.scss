@@ -23,3 +23,45 @@
         font-size: 0.8em;
     }
 }
+
+// Opt-in compact details formats (data-format: votes, votes-parentheses, average-votes) shown inline.
+// Centering the line boxes leaves the text optically off by up to 2px, by an amount that depends on each font's
+// ascent/descent metrics (low in Frank Ruhl Libre, high in Poppins). Instead, center the stars by their own box and
+// trim the text box to its cap height and baseline, so the figures and the stars share one center in any font.
+// Browsers without text-box trimming keep centered line boxes.
+.wprm-recipe-rating.wprm-recipe-rating-inline:has(> .wprm-recipe-rating-details[data-format]) .wprm-rating-star svg {
+    display: block;
+    margin-top: 0 !important;
+}
+
+.wprm-recipe-rating.wprm-recipe-rating-inline > .wprm-recipe-rating-details[data-format],
+.wprm-recipe-rating.wprm-recipe-rating-inline > .wprm-recipe-rating-details-average-votes > span {
+    text-box: trim-both cap alphabetic;
+}
+
+// Opt-in "Average Before Stars, Vote Count After" details format. Inline, the details element lets its two parts
+// become items of the stars row, so the average sits before the stars and the vote count after them.
+.wprm-recipe-rating.wprm-recipe-rating-inline > .wprm-recipe-rating-details.wprm-recipe-rating-details-average-votes {
+    display: contents;
+
+    .wprm-recipe-rating-average {
+        order: -1;
+        margin-right: 0.5em;
+    }
+
+    .wprm-recipe-rating-votes {
+        margin-left: 10px;
+    }
+}
+
+.rtl .wprm-recipe-rating.wprm-recipe-rating-inline > .wprm-recipe-rating-details.wprm-recipe-rating-details-average-votes {
+    .wprm-recipe-rating-average {
+        margin-right: 0;
+        margin-left: 0.5em;
+    }
+
+    .wprm-recipe-rating-votes {
+        margin-left: 0;
+        margin-right: 10px;
+    }
+}

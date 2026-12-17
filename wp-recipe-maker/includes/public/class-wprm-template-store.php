@@ -119,14 +119,103 @@ class WPRM_Template_Store {
 	 *
 	 * @param string $name Option name.
 	 * @param array $value Value to serialize and persist.
+	 * @param string $autoload Autoload flag for a new row; an existing row keeps its own.
 	 * @return void
 	 * @throws RuntimeException When storage cannot be read, written, or verified.
 	 */
-	private static function write( $name, $value ) {
+	private static function write( $name, $value, $autoload = 'no' ) {
 		self::$stage = 'write';
 		self::remember( $name );
-		self::$expected[$name] = array( 'option_value' => maybe_serialize( $value ), 'autoload' => self::$before[$name]['autoload'] ?? 'no' );
+		self::$expected[$name] = array( 'option_value' => maybe_serialize( $value ), 'autoload' => self::$before[$name]['autoload'] ?? $autoload );
 		self::put_row( $name, self::$expected[$name] );
+	}
+
+	/**
+	 * Throw unless called inside atomic().
+	 *
+	 * @return void
+	 * @throws RuntimeException Outside atomic().
+	 */
+	private static function require_held() {
+		if ( ! self::$held ) { throw new RuntimeException( 'Template storage helpers only work inside WPRM_Template_Store::atomic().' ); }
+	}
+
+	/**
+	 * Inside atomic(): read an array option from the database, without caches.
+	 *
+	 * @since 20.0.0
+	 * @param string $name Option name.
+	 * @return array|false Stored array, or false when absent.
+	 * @throws RuntimeException When storage cannot be read or the value is not an array.
+	 */
+	public static function read_option( $name ) {
+		self::require_held();
+		return self::read( $name );
+	}
+
+	/**
+	 * Inside atomic(): write an array option, restored if the operation fails.
+	 *
+	 * @since 20.0.0
+	 * @param string $name     Option name.
+	 * @param array  $value    Value.
+	 * @param string $autoload Autoload flag for a new row ('yes' or 'no'); an existing row keeps its own.
+	 * @return void
+	 * @throws RuntimeException When storage cannot be written.
+	 */
+	public static function write_option( $name, $value, $autoload = 'no' ) {
+		self::require_held();
+		self::write( $name, $value, $autoload );
+	}
+
+	/**
+	 * Inside atomic(): delete an option row, restored if the operation fails.
+	 *
+	 * @since 20.0.0
+	 * @param string $name Option name.
+	 * @return void
+	 * @throws RuntimeException When storage cannot be written.
+	 */
+	public static function delete_option_row( $name ) {
+		self::require_held();
+		self::$stage = 'delete';
+		self::remember( $name );
+		self::$expected[$name] = null;
+		self::put_row( $name, null );
+	}
+
+	/**
+	 * Inside atomic(): save a template the way save() does (same sanitising, revision check and
+	 * index update), as one step of a larger operation.
+	 *
+	 * @since 20.0.0
+	 * @param array    $template Template.
+	 * @param int|null $expected Required current revision, or null.
+	 * @return array|WP_Error Saved template, or a revision conflict.
+	 * @throws RuntimeException When storage cannot be read, written, or verified.
+	 */
+	public static function save_in_operation( $template, $expected = null ) {
+		self::require_held();
+		$saved = self::prepare( $template, $expected );
+		if ( is_wp_error( $saved ) ) { return $saved; }
+		self::persist( $saved );
+		return $saved;
+	}
+
+	/**
+	 * Inside atomic(): delete a database template and its index entry.
+	 *
+	 * @since 20.0.0
+	 * @param string $slug Template slug.
+	 * @return void
+	 * @throws RuntimeException When storage cannot be written.
+	 */
+	public static function delete_in_operation( $slug ) {
+		self::require_held();
+		$slug = WPRM_Template_Manager::slugify( $slug );
+		$index = self::read( 'wprm_templates' );
+		self::write( 'wprm_templates', array_values( array_diff( is_array( $index ) ? $index : array(), array( $slug ) ) ) );
+		self::delete_option_row( 'wprm_template_' . $slug );
 	}
 
 	/**
@@ -239,6 +328,10 @@ class WPRM_Template_Store {
 		self::$stage = 'lock';
 		self::$engine = null;
 		try {
+			// Named locks belong to one connection. Route reads to the primary before acquiring the lock.
+			if ( method_exists( $wpdb, 'send_reads_to_masters' ) ) {
+				$wpdb->send_reads_to_masters();
+			}
 			$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );
 			if ( '0' === (string) $acquired ) { return new WP_Error( 'wprm_template_busy', 'A template write is in progress. Try again.', array( 'status' => 409 ) ); }
 			if ( '1' !== (string) $acquired ) { throw new RuntimeException( 'Template write locking is unavailable.' ); }
@@ -288,6 +381,8 @@ class WPRM_Template_Store {
 			wp_cache_delete( 'alloptions', 'options' );
 			wp_cache_delete( 'notoptions', 'options' );
 			WPRM_Template_Manager::reset_cache();
+			// The recipe editor's tip defaults come from the default templates.
+			if ( $locked && class_exists( 'WPRM_Tip' ) ) { WPRM_Tip::clear_template_defaults_cache(); }
 			if ( $locked ) { $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) ); }
 		}
 	}
@@ -298,10 +393,11 @@ class WPRM_Template_Store {
 	 * @param array $template Template to save.
 	 * @param int|null $expected Required current revision, or null to omit the check.
 	 * @param array|false|null $before Receives the original target data, before legacy identity normalization.
+	 * @param array|null $provenance Kitchen origin from a verified package install, never from a template payload.
 	 * @return array|WP_Error Prepared template, or a revision conflict.
 	 * @throws RuntimeException When storage cannot be read, written, or verified.
 	 */
-	private static function prepare( $template, $expected, &$before = null ) {
+	private static function prepare( $template, $expected, &$before = null, $provenance = null ) {
 		$slug = ! empty( $template['slug'] ) ? WPRM_Template_Manager::slugify( $template['slug'] ) : false;
 		$current = $slug ? self::read( 'wprm_template_' . $slug ) : false;
 		$before = $current;
@@ -315,17 +411,8 @@ class WPRM_Template_Store {
 		if ( $saved['slug'] !== $slug ) { $before = false; }
 		$saved['localTemplateId'] = $current ? $current['localTemplateId'] : wp_generate_uuid4();
 		$saved['revision'] = $current ? $current['revision'] + 1 : 1;
-		// Existing provenance cannot be changed by a stale editor's payload.
-		$provenance = $current && isset( $current['kitchen'] ) ? $current['kitchen'] : null;
-		if ( ! $current && isset( $template['kitchen'] ) && is_array( $template['kitchen'] ) ) {
-			$origin = array();
-			foreach ( array( 'template_id', 'version_id' ) as $field ) {
-				$value = $template['kitchen'][$field] ?? null;
-				$origin[$field] = is_string( $value ) && preg_match( '/^[a-f0-9-]{36}$/', $value ) ? $value : null;
-			}
-			$provenance = $origin;
-		}
-		if ( isset( $template['_kitchen_provenance'] ) ) { $provenance = $template['_kitchen_provenance']; }
+		// Only Kitchen installs set provenance. Editor saves keep the stored origin, so clones and pasted imports start unlinked.
+		if ( null === $provenance && $current && isset( $current['kitchen'] ) ) { $provenance = $current['kitchen']; }
 		if ( $provenance ) { $saved['kitchen'] = $provenance; }
 		return $saved;
 	}
@@ -380,6 +467,9 @@ class WPRM_Template_Store {
 			self::remember( $name );
 			self::$expected[$name] = null;
 			self::put_row( $name, null );
+			// The Template Editor's draft, presence and saved versions go with the template, so a
+			// new template with the same slug never inherits them.
+			if ( class_exists( 'WPRM_Template_Publisher' ) ) { WPRM_Template_Publisher::forget_in_operation( $slug ); }
 			return $slug;
 		} );
 	}
@@ -420,9 +510,9 @@ class WPRM_Template_Store {
 				$template['oldSlug'] = $template['slug'];
 				$template['slug'] = false;
 			}
-			$template['_kitchen_provenance'] = array( 'template_id' => $package['template_id'], 'version_id' => $package['version_id'] );
+			$provenance = array( 'template_id' => $package['template_id'], 'version_id' => $package['version_id'] );
 			$before = false;
-			$saved = self::prepare( $template, $expected, $before );
+			$saved = self::prepare( $template, $expected, $before, $provenance );
 			if ( is_wp_error( $saved ) ) { return $saved; }
 			$export = WPRM_Template_Package::export( $saved );
 			if ( ! hash_equals( $package['checksum'], $export['checksum'] ) ) { return new WP_Error( 'wprm_template_checksum', 'Installed content did not match the package.', array( 'status' => 422 ) ); }

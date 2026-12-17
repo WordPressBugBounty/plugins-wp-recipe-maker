@@ -1,0 +1,320 @@
+// The failed-request notice (assets/js/shared/RequestFailureNotice.js). Shown on every WPRM admin
+// screen, on top of the recipe editor and the other modals, so it carries its own copy of the
+// editor's tokens (modal/recipe/shell.scss) and the dialog look (modal/general/dialog.scss).
+// It also shows on the front end (recipe modal from the admin bar) and in page builders, where
+// WordPress' buttons.css is not loaded and the theme styles buttons, headings and links: every
+// element is styled here completely, with selectors that outrank a theme's element rules.
+// Without this stylesheet at all, the component falls back to inline layout (FALLBACK_STYLES).
+
+// The editor's tokens, for the overlay and for the crash notice that error boundaries show in the page.
+@mixin request-failure-tokens {
+    --wprm-modal-color-text: #1e1e1e;
+    --wprm-modal-color-muted: #646970;
+    --wprm-modal-color-border: #dcdcde;
+    --wprm-modal-color-surface: #fff;
+    --wprm-modal-color-subtle: #f6f7f7;
+    --wprm-modal-color-accent: var(--wprm-admin-accent, #2271b1);
+    --wprm-modal-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --wprm-modal-radius: 4px;
+    --wprm-modal-space-2: 8px;
+    --wprm-modal-space-3: 12px;
+    --wprm-modal-space-4: 16px;
+    --wprm-modal-space-5: 24px;
+}
+
+.wprm-request-failure-overlay {
+    @include request-failure-tokens;
+    // Tells the component its stylesheet is on the page (STYLED_MARKER).
+    --wprm-request-failure-styled: 1;
+
+    position: fixed;
+    inset: 0;
+    // Above the WPRM modals (100001+) and their confirm dialogs (1000000).
+    z-index: 1000100;
+    background: rgba(0, 0, 0, .5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // Scrolling the overlay or the notice never scrolls the page underneath.
+    overscroll-behavior: contain;
+}
+
+.wprm-request-failure {
+    box-sizing: border-box;
+    width: min(480px, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: var(--wprm-modal-space-5);
+    background: var(--wprm-modal-color-surface);
+    color: var(--wprm-modal-color-text);
+    border-radius: var(--wprm-modal-radius);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .2);
+    font-family: var(--wprm-modal-font);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    letter-spacing: normal;
+    text-transform: none;
+
+    &:focus { outline: none; }
+
+    h2 {
+        margin: 0 0 var(--wprm-modal-space-3);
+        padding: 0;
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: normal;
+        text-transform: none;
+        color: inherit;
+    }
+
+    p {
+        margin: 0 0 var(--wprm-modal-space-3);
+        padding: 0;
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 1.5;
+        color: inherit;
+    }
+
+    .wprm-request-failure-repeat {
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+    }
+
+    .wprm-request-failure-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        width: auto;
+        min-height: 0;
+        margin: var(--wprm-modal-space-2) 0 0;
+        padding: 4px 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--wprm-modal-color-accent);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.5;
+        letter-spacing: normal;
+        text-transform: none;
+        text-decoration: none;
+        cursor: pointer;
+
+        &:hover,
+        &:focus {
+            background: none;
+            color: var(--wprm-modal-color-accent);
+            text-decoration: underline;
+        }
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: 2px;
+            border-radius: 2px;
+        }
+    }
+
+    .wprm-request-failure-toggle-icon {
+        flex: none;
+        transition: transform .15s;
+    }
+
+    .wprm-request-failure-toggle[aria-expanded="true"] .wprm-request-failure-toggle-icon {
+        transform: rotate(90deg);
+    }
+
+    .wprm-request-failure-details {
+        margin-top: var(--wprm-modal-space-3);
+
+        &[hidden] { display: none; }
+
+        textarea {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            margin: 0 0 var(--wprm-modal-space-2);
+            padding: var(--wprm-modal-space-2);
+            border: 1px solid var(--wprm-modal-color-border);
+            border-radius: var(--wprm-modal-radius);
+            background: var(--wprm-modal-color-subtle);
+            color: var(--wprm-modal-color-text);
+            height: auto;
+            min-height: 0;
+            max-width: none;
+            box-shadow: none;
+            font-family: Menlo, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            resize: vertical;
+            white-space: pre-wrap;
+        }
+
+        p { font-size: 13px; }
+        strong { user-select: all; overflow-wrap: anywhere; }
+    }
+
+    .wprm-request-failure-copy {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--wprm-modal-space-3);
+        margin-bottom: var(--wprm-modal-space-3);
+
+        [role="status"] {
+            color: var(--wprm-modal-color-muted);
+            font-size: 13px;
+        }
+    }
+
+    .wprm-request-failure-link {
+        color: var(--wprm-modal-color-accent);
+        font: inherit;
+        text-decoration: underline;
+        box-shadow: none;
+        border: 0;
+
+        &:hover,
+        &:focus { color: var(--wprm-admin-accent-dark, #135e96); }
+        &:focus-visible {
+            outline: 2px solid var(--wprm-modal-color-accent);
+            outline-offset: 2px;
+            border-radius: 2px;
+        }
+    }
+
+    // The look of WordPress' .button and .button-primary, without depending on buttons.css.
+    .wprm-request-failure-button {
+        appearance: none;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        min-height: 32px;
+        margin: 0;
+        padding: 0 12px;
+        border: 1px solid var(--wprm-modal-color-accent);
+        border-radius: 3px;
+        background: var(--wprm-modal-color-surface);
+        box-shadow: none;
+        color: var(--wprm-modal-color-accent);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 2.15384615;
+        letter-spacing: normal;
+        text-align: center;
+        text-decoration: none;
+        text-transform: none;
+        text-shadow: none;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover {
+            background: #f0f0f1;
+            border-color: var(--wprm-admin-accent-darker, #0a4b78);
+            color: var(--wprm-admin-accent-darker, #0a4b78);
+            text-decoration: none;
+        }
+
+        &:focus { text-decoration: none; }
+
+        &:focus-visible {
+            outline: 2px solid transparent;
+            box-shadow: 0 0 0 1px var(--wprm-modal-color-surface), 0 0 0 3px var(--wprm-modal-color-accent);
+        }
+
+        &.wprm-request-failure-button-primary {
+            background: var(--wprm-modal-color-accent);
+            border-color: var(--wprm-modal-color-accent);
+            color: #fff;
+
+            &:hover {
+                background: var(--wprm-admin-accent-dark, #135e96);
+                border-color: var(--wprm-admin-accent-dark, #135e96);
+                color: #fff;
+            }
+        }
+    }
+
+    .wprm-request-failure-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--wprm-modal-space-3);
+        justify-content: flex-end;
+        margin-top: var(--wprm-modal-space-5);
+    }
+
+    // Contact support sits apart from the buttons that end the notice, on the other side.
+    .wprm-request-failure-contact { margin-right: auto; }
+}
+
+@media (max-width: 781px) {
+    .wprm-request-failure-overlay { align-items: flex-end; }
+    .wprm-request-failure {
+        width: 100%;
+        max-height: 90dvh;
+        border-radius: 4px 4px 0 0;
+    }
+}
+
+// What an error boundary shows in place of the part that crashed (shared/CrashNotice.js): the
+// notice's card, in the page instead of over it.
+.wprm-request-failure-inline {
+    @include request-failure-tokens;
+    margin: var(--wprm-modal-space-4);
+
+    .wprm-request-failure.wprm-crash-notice {
+        width: auto;
+        max-width: 560px;
+        max-height: none;
+        margin: 0 auto;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        box-shadow: none;
+    }
+}
+
+// A failed request in a screen's own status or error area (shared/RequestFailureInline.js), in the
+// look of a WordPress error notice.
+.wprm-request-failure-status {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 4px solid #d63638;
+    background: #fff;
+    color: #1e1e1e;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+
+    .wprm-request-failure-status-actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin-left: 8px;
+        vertical-align: baseline;
+    }
+
+    // Inside an error area that has its own look.
+    &.wprm-request-failure-status-plain {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font-size: inherit;
+    }
+}
+
+// The page underneath does not scroll while the notice is open.
+html.wprm-request-failure-open,
+html.wprm-request-failure-open body {
+    overflow: hidden !important;
+}

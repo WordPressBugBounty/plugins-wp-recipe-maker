@@ -135,12 +135,54 @@
 
     max-width: 75px;
     max-height: 75px;
+}
 
-    margin: 0 auto;
+// An image with its size, or a pin image with its Repin ID, in one cell.
+.wprm-manage-media-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    font-size: 12px;
+}
+
+.wprm-manage-repin-id {
+    overflow-wrap: anywhere;
+}
+
+// A roundup list's items: the total ("6 items"), with the internal and external ones smaller
+// under it ("5 internal · 1 external").
+.wprm-manage-list-items {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+
+    .wprm-manage-list-items-parts {
+        font-size: 12px;
+        line-height: 16px;
+    }
+
+    .wprm-manage-list-items-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    // Items whose recipe or post was deleted or is in the trash: the Manage page's warning.
+    .wprm-manage-list-items-missing {
+        flex: none;
+        padding: 0 6px;
+        border-radius: 3px;
+        background: var(--wprm-manage-warning-bg, #f0e2c4);
+        color: var(--wprm-manage-warning-text, #6e4e00);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+    }
 }
 
 .wprm-admin-manage-image-size {
-    text-align: center;
 
     &--warning {
         color: color.adjust( #f1c40f, $lightness: -10%, $space: hsl );
@@ -161,8 +203,27 @@
 
     display: flex;
 
+    // Clickable, it's a button: drop the button chrome so it looks like the plain bar.
+    box-sizing: content-box;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+
     &.wprm-admin-manage-seo-indicator-clickable {
         cursor: pointer;
+    }
+
+    // Focusable to reach its popover, also when it isn't clickable.
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--wprm-admin-accent, #2271b1);
+        outline-offset: 1px;
     }
 
     .wprm-admin-manage-seo-indicator-block {
@@ -246,6 +307,10 @@ $wprm-seo-good: #00a32a;
 }
 
 .wprm-admin-manage-seo-popover {
+    // Never taller than a good part of the screen; the rest scrolls.
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+
     .wprm-admin-manage-seo-popover-header {
         padding: 10px 12px;
         border-bottom: 1px solid #f0f0f1;
@@ -347,16 +412,6 @@ $wprm-seo-good: #00a32a;
     }
 }
 
-.wprm-admin-manage-recipes-parent-post-container {
-    width: 100%;
-    display: flex;
-    align-items: center;
-
-    .wprm-admin-icon {
-        margin-right: 5px;
-    }
-}
-
 .wprm-admin-manage-recipes-ratings-container {
     width: 100%;
     display: flex;
@@ -387,4 +442,24 @@ $wprm-seo-good: #00a32a;
             }
         }
     }
+}
+
+.wprm-manage-instructions,
+.wprm-manage-instruction-group {
+    display: grid;
+    gap: 6px;
+}
+
+.wprm-manage-instructions {
+    line-height: 1.45;
+
+    > .wprm-manage-muted { font-size: 0.9em; }
+}
+
+.wprm-manage-instruction {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }

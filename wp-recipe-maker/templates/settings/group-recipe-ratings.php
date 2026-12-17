@@ -259,7 +259,7 @@ $recipe_ratings = array(
 		),
 		array(
 			'name' => __( 'User Ratings Modal', 'wp-recipe-maker' ),
-			'description' => __( 'Settings related to the modal that pops up when a visitors clicks on the stars.', 'wp-recipe-maker' ) . ' ' . __( 'For colors and fonts, check out the Appearance > Custom Style section.', 'wp-recipe-maker' ),
+			'description' => __( 'The window that opens when a visitor clicks on the stars.', 'wp-recipe-maker' ),
 			'settings' => array(
 				array(
 					'id' => 'user_ratings_modal_title',

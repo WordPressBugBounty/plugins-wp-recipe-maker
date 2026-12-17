@@ -1,25 +1,20 @@
+import TemplateControl from '../shared/TemplateControl';
+import Placeholder from '../shared/Placeholder';
+
 const { __ } = wp.i18n;
 const { registerBlockType } = wp.blocks;
 const {
-    Button,
     PanelBody,
-    Toolbar,
-    TextControl,
-    SelectControl,
 } = wp.components;
-const { Fragment } = wp.element;
 
 // Backwards compatibility.
 let InspectorControls;
-let BlockControls;
 let useBlockProps;
 if ( wp.hasOwnProperty( 'blockEditor' ) ) {
 	InspectorControls = wp.blockEditor.InspectorControls;
-	BlockControls = wp.blockEditor.BlockControls;
 	useBlockProps = wp.blockEditor.useBlockProps;
 } else {
 	InspectorControls = wp.editor.InspectorControls;
-	BlockControls = wp.editor.BlockControls;
 	useBlockProps = wp.blockEditor ? wp.blockEditor.useBlockProps : ( () => ( { className: '' } ) );
 }
 
@@ -62,32 +57,16 @@ registerBlockType( 'wp-recipe-maker/recipe-snippet', {
         ]
     },
     edit: (props) => {
-        const { attributes, setAttributes, isSelected } = props;
+        const { attributes, setAttributes } = props;
         const blockProps = useBlockProps();
-
-        let templateOptions = [
-            { label: 'Use default from settings', value: '' },
-        ];
-        const templates = wprm_admin.recipe_templates.modern;
-
-        for (let template in templates) {
-            // Don't show Premium templates in list if we're not Premium.
-            if ( ! templates[template].premium || wprm_admin.addons.premium ) {
-                templateOptions.push({
-                    value: template,
-                    label: templates[template].name,
-                });
-            }
-        }
 
         return (
             <div { ...blockProps }>
                 <InspectorControls>
-                    <PanelBody title={ __( 'Recipe Snippet Details', 'wp-recipe-maker' ) }>
-                        <SelectControl
-                            label={ __( 'Recipe Snippet Template', 'wp-recipe-maker' ) }
+                    <PanelBody title={ __( 'Recipe snippet', 'wp-recipe-maker' ) }>
+                        <TemplateControl
+                            label={ __( 'Snippet template', 'wp-recipe-maker' ) }
                             value={ attributes.template }
-                            options={ templateOptions }
                             onChange={ (template) => setAttributes({
                                 template,
                             }) }
@@ -97,6 +76,12 @@ registerBlockType( 'wp-recipe-maker/recipe-snippet', {
                 <ServerSideRender
                     block="wp-recipe-maker/recipe-snippet"
                     attributes={ attributes }
+                    EmptyResponsePlaceholder={ () => (
+                        <Placeholder
+                            title={ __( 'Recipe snippet', 'wp-recipe-maker' ) }
+                            description={ __( 'The snippet uses the first recipe on this page.', 'wp-recipe-maker' ) }
+                        />
+                    ) }
                 />
             </div>
         )

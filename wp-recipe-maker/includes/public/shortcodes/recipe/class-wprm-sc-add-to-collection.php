@@ -137,6 +137,7 @@ class WPRM_SC_Add_To_Collection extends WPRM_Template_Shortcode {
 			),
 		) );
 
+		$atts = WPRM_Shortcode_Helper::insert_atts_after_key( $atts, 'border_radius', WPRM_Shortcode_Helper::get_link_spacing_atts() );
 		self::$attributes = $atts;
 		parent::init();
 	}

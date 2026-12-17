@@ -29,7 +29,7 @@ $analytics = array(
 				array(
 					'id' => 'analytics_days_to_keep',
 					'name' => __( 'Days to Keep', 'wp-recipe-maker' ),
-					'description' => __( 'How many days of data should stay stored in the database.', 'wp-recipe-maker' ),
+					'description' => __( 'Daily cleanup removes older local records even when tracking is off. Choose Unlimited to keep them until you delete them.', 'wp-recipe-maker' ),
 					'type' => 'dropdown',
 					'options' => array(
 						'unlimited' => __( 'Unlimited (not recommended for database growth)', 'wp-recipe-maker' ),
@@ -40,10 +40,6 @@ $analytics = array(
 						'7' => __( '7 Days', 'wp-recipe-maker' ),
 					),
 					'default' => '90',
-					'dependency' => array(
-						'id' => 'analytics_enabled',
-						'value' => true,
-					),
 				),
 				array(
 					'id' => 'analytics_exclude_ips',

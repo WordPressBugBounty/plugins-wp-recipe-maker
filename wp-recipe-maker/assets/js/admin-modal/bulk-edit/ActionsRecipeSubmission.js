@@ -1,5 +1,6 @@
-import React, { Fragment } from 'react';
+import React from 'react';
 
+import ActionChoices from './ActionChoices';
 import { __wprm } from 'Shared/Translations';
  
 const ActionsRecipeSubmission = (props) => {
@@ -10,33 +11,6 @@ const ActionsRecipeSubmission = (props) => {
         { value: 'delete', label: __wprm( 'Delete' ), default: false },
     ];
 
-    return (
-        <Fragment>
-            <div className="wprm-admin-modal-bulk-edit-label">{ __wprm( 'Select an action to perform:' ) }</div>
-            <div className="wprm-admin-modal-bulk-edit-actions">
-                {
-                    actionOptions.map((option) => (
-                        <div className="wprm-admin-modal-bulk-edit-action" key={option.value}>
-                            <input
-                                type="radio"
-                                value={option.value}
-                                name={`wprm-admin-radio-bulk-edit-action`}
-                                id={`wprm-admin-radio-bulk-edit-action-${option.value}`}
-                                checked={selectedAction === option.value}
-                                onChange={() => {
-                                    const newAction = {
-                                        type: option.value,
-                                        options: option.default,
-                                    }
-                
-                                    props.onActionChange(newAction);
-                                }}
-                            /><label htmlFor={`wprm-admin-radio-bulk-edit-action-${option.value}`}>{ option.label }</label>
-                        </div>
-                    ))
-                }
-            </div>
-        </Fragment>
-    );
+    return <ActionChoices options={ actionOptions } value={ selectedAction } onSelect={ props.onSelectAction } />;
 }
 export default ActionsRecipeSubmission;

@@ -1,0 +1,8 @@
+// Width visibility for interactive controls, based on the recipe card width classes.
+// Without those classes (before size-conditions.js runs) controls stay visible.
+@each $breakpoint in 900, 800, 700, 600, 500, 400 {
+    .wprm-recipe.wprm-min-#{$breakpoint} .wprm-control-visibility-narrow-#{$breakpoint},
+    .wprm-recipe.wprm-max-#{$breakpoint} .wprm-control-visibility-wide-#{$breakpoint} {
+        display: none;
+    }
+}

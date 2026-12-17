@@ -194,8 +194,8 @@ class WPRM_Tools_Sync_Recipe_Language {
 		$post_id = intval( $post_id );
 		$entry = array(
 			'post_id' => $post_id,
-			'title' => get_the_title( $post_id ),
-			'recipe' => '',
+			'title' => '',
+			'recipe' => '#' . $post_id,
 			'parent_post_id' => 0,
 			'parent_post' => '-',
 			'language' => false,
@@ -203,11 +203,22 @@ class WPRM_Tools_Sync_Recipe_Language {
 			'details' => __( 'No parent post language detected.', 'wp-recipe-maker' ),
 		);
 
-		$entry['recipe'] = $entry['title'] ? $entry['title'] . ' (#' . $post_id . ')' : '#' . $post_id;
-
-		if ( ! $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
+		// The IDs come from the request, only name a recipe the current user may read.
+		if ( 0 >= $post_id || WPRM_POST_TYPE !== get_post_type( $post_id ) ) {
 			$entry['status'] = __( 'Skipped: invalid recipe', 'wp-recipe-maker' );
 			$entry['details'] = __( 'Recipe could not be loaded.', 'wp-recipe-maker' );
+			return $entry;
+		}
+
+		if ( WPRM_Recipe_Manager::current_user_can_read_post( $post_id ) ) {
+			$entry['title'] = get_the_title( $post_id );
+			$entry['recipe'] = $entry['title'] ? $entry['title'] . ' (#' . $post_id . ')' : '#' . $post_id;
+		}
+
+		// Like Sync Parent Status, only change a recipe the current user may edit.
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			$entry['status'] = __( 'Skipped: insufficient permissions', 'wp-recipe-maker' );
+			$entry['details'] = __( 'The current user cannot edit this recipe.', 'wp-recipe-maker' );
 			return $entry;
 		}
 
@@ -221,7 +232,13 @@ class WPRM_Tools_Sync_Recipe_Language {
 
 		$parent_post_id = $recipe->parent_post_id();
 		$entry['parent_post_id'] = $parent_post_id ? intval( $parent_post_id ) : 0;
-		$entry['parent_post'] = $entry['parent_post_id'] ? get_the_title( $entry['parent_post_id'] ) . ' (#' . $entry['parent_post_id'] . ')' : '-';
+		// The title and language of the parent post are only for who may read it, the recipe still gets synced.
+		$parent_readable = $entry['parent_post_id'] && WPRM_Recipe_Manager::current_user_can_read_post( $entry['parent_post_id'] );
+		$entry['parent_post'] = $entry['parent_post_id'] ? '#' . $entry['parent_post_id'] : '-';
+
+		if ( $parent_readable ) {
+			$entry['parent_post'] = get_the_title( $entry['parent_post_id'] ) . ' (#' . $entry['parent_post_id'] . ')';
+		}
 
 		if ( ! $entry['parent_post_id'] ) {
 			$entry['status'] = __( 'Skipped: no parent post', 'wp-recipe-maker' );
@@ -232,7 +249,7 @@ class WPRM_Tools_Sync_Recipe_Language {
 		$language_before = WPRM_Compatibility::get_language_for( $post_id );
 		$parent_language = WPRM_Compatibility::get_language_for( $entry['parent_post_id'] );
 
-		$entry['language'] = $parent_language;
+		$entry['language'] = $parent_readable ? $parent_language : false;
 
 		if ( ! $parent_language ) {
 			return $entry;
@@ -243,18 +260,18 @@ class WPRM_Tools_Sync_Recipe_Language {
 
 		if ( $language_before !== $language_after ) {
 			$entry['status'] = __( 'Updated', 'wp-recipe-maker' );
-			$entry['details'] = sprintf(
+			$entry['details'] = $parent_readable ? sprintf(
 				/* translators: 1: previous language 2: new language */
 				__( 'Language changed from %1$s to %2$s.', 'wp-recipe-maker' ),
 				$language_before ? $language_before : '-',
 				$language_after ? $language_after : '-'
-			);
+			) : __( 'Language changed to the one of the parent post.', 'wp-recipe-maker' );
 		} else {
 			$entry['status'] = __( 'No changes', 'wp-recipe-maker' );
 			$entry['details'] = __( 'Recipe language already matched the parent post.', 'wp-recipe-maker' );
 		}
 
-		$entry['language'] = $language_after;
+		$entry['language'] = $parent_readable ? $language_after : false;
 
 		return $entry;
 	}

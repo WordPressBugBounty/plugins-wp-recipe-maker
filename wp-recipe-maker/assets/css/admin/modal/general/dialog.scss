@@ -1,0 +1,137 @@
+// The small confirm, alert and prompt dialogs (general/Dialog.js). The compact relative of the
+// editor's dialog frame (recipe/dialog.scss, general/frame.scss): no header or footer bar, but
+// the same tokens, set for `.wprm-dialog` in recipe/shell.scss, which is always in the same
+// stylesheet as this file where the dialogs render (admin-modal.css). react-modal renders them in
+// their own portal, outside the modal windows and their wp-admin style replicas, so they set
+// their own type and fields.
+
+// With nothing open behind it, as dark as behind a modal window (app.scss); over an open window
+// or the recipe editor, as light as behind the editor's own dialogs (recipe/shell.scss).
+.wprm-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    background: rgba(0, 0, 0, .7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body:has(.wprm-admin-modal-overlay, .wprm-admin-modal-overlay-secondary, .wprm-admin-modal-overlay-tertiary) .wprm-dialog-overlay {
+    background: rgba(0, 0, 0, .25);
+}
+
+.wprm-dialog {
+    box-sizing: border-box;
+    width: min(480px, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    padding: 20px;
+    border: 1px solid var(--wprm-modal-color-border);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-surface);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16);
+    color: var(--wprm-modal-color-text);
+    font-family: var(--wprm-modal-font);
+    font-size: 13px;
+    line-height: 1.4;
+
+    // As the frame's title (recipe/dialog.scss).
+    h2 {
+        margin: 0 0 var(--wprm-modal-space-3);
+        color: var(--wprm-modal-color-text);
+        font-family: var(--wprm-modal-font);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+    }
+
+    p + label {
+        margin-top: var(--wprm-modal-space-3);
+    }
+
+    label {
+        display: block;
+        margin-bottom: var(--wprm-modal-space-2);
+    }
+
+    // As the modal's own text fields (general/fields.scss): 40px tall.
+    input[type=text] {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 30px;
+        margin: 0;
+        padding: 8px 10px;
+        border: 1px solid hsl(0, 0%, 80%);
+        border-radius: 4px;
+        background: var(--wprm-modal-color-surface);
+        color: var(--wprm-modal-color-text);
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 22px;
+        box-shadow: none;
+
+        &::placeholder {
+            color: #444;
+            opacity: 0.333;
+        }
+
+        &:focus {
+            border-color: var(--wprm-modal-color-accent);
+            box-shadow: 0 0 0 1px var(--wprm-modal-color-accent);
+            outline: 2px solid transparent;
+        }
+    }
+
+    // As the frame's footer (recipe/dialog.scss), without its bar.
+    .wprm-dialog-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+
+        .button {
+            margin: 0;
+        }
+    }
+
+    // As Bulk Edit's button for an action that removes things for good (bulk-edit.scss).
+    .button.wprm-dialog-destructive {
+        border-color: #b32d2e;
+        background: #b32d2e;
+        color: #fff;
+
+        &:hover,
+        &:focus {
+            border-color: #8a2424;
+            background: #8a2424;
+            color: #fff;
+        }
+    }
+}
+
+// Phones and small tablets: a sheet at the bottom, with a field iOS doesn't zoom in on.
+@media (max-width: 781px) {
+    .wprm-dialog-overlay {
+        align-items: flex-end;
+    }
+
+    .wprm-dialog {
+        width: 100%;
+        max-height: 90dvh;
+        border-width: 1px 0 0;
+        border-radius: var(--wprm-modal-radius) var(--wprm-modal-radius) 0 0;
+
+        input[type=text] {
+            font-size: 16px;
+        }
+    }
+}

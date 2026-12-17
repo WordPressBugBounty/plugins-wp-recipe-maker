@@ -4,13 +4,32 @@
     font-weight: normal; // Prevent inheriting bold from parent hover state
 
     .wprm-dropdown-menu-item {
+        // A button that looks like a line of text in the menu.
+        display: block;
+        width: 100%;
+        margin: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        text-align: inherit;
+        appearance: none;
         padding: 5px;
         cursor: pointer;
         color: white;
         font-weight: normal; // Prevent inheriting bold from parent hover state
 
-        &:hover {
+        &:hover,
+        &:focus-visible {
             text-decoration: underline;
+        }
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid white;
+            outline-offset: -2px;
         }
 
         &.wprm-dropdown-menu-item-disabled {

@@ -112,8 +112,13 @@ class WPRM_Tools_Debug {
 		$default_settings  = WPRM_Settings::get_defaults();
 		$changed_settings  = array();
 
+		$excluded = WPRM_Settings_Secrets::get_never_imported_ids();
 		foreach ( $current_settings as $key => $value ) {
-			if ( ! isset( $default_settings[ $key ] ) || $default_settings[ $key ] !== $value ) {
+			// Only export known settings. Old add-ons can leave credentials behind.
+			if ( ! array_key_exists( $key, $default_settings ) || in_array( $key, $excluded, true ) || preg_match( '/license|password|token|secret|api_key|email/i', $key ) ) {
+				continue;
+			}
+			if ( $default_settings[ $key ] !== $value ) {
 				$changed_settings[ $key ] = $value;
 			}
 		}
@@ -158,9 +163,18 @@ class WPRM_Tools_Debug {
 
 		$web_server = isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : 'unknown';
 
+		// Emoji need utf8mb4 in the post meta and term name columns and the connection.
+		$postmeta_charset   = $wpdb->get_col_charset( $wpdb->postmeta, 'meta_value' );
+		$terms_charset      = $wpdb->get_col_charset( $wpdb->terms, 'name' );
+		$connection_charset = ! empty( $wpdb->is_mysql ) ? $wpdb->get_var( 'SELECT @@character_set_connection' ) : '';
+
 		return array(
 			'php_version'        => phpversion(),
 			'database_version'   => $wpdb->db_version(),
+			'database_charset'   => sanitize_key( $wpdb->charset ),
+			'connection_charset' => sanitize_key( (string) $connection_charset ),
+			'postmeta_charset'   => is_string( $postmeta_charset ) ? sanitize_key( $postmeta_charset ) : '',
+			'terms_charset'      => is_string( $terms_charset ) ? sanitize_key( $terms_charset ) : '',
 			'memory_limit'       => ini_get( 'memory_limit' ),
 			'max_execution_time' => (int) ini_get( 'max_execution_time' ),
 			'max_upload_size'    => size_format( wp_max_upload_size() ),

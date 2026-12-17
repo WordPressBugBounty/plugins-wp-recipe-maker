@@ -81,13 +81,48 @@ const suggestionsRequester = createSuggestionsRequester();
 
 export default {
     createSuggestionsRequester,
+    getSnippets() {
+        return ApiWrapper.call( `${modalEndpoint}/snippets`, 'GET', false, { silent: true } );
+    },
+    saveSnippet(snippet) {
+        return ApiWrapper.call( `${modalEndpoint}/snippets`, 'POST', snippet, { silent: true } );
+    },
+    deleteSnippet(id) {
+        return ApiWrapper.call( `${modalEndpoint}/snippets`, 'DELETE', { id }, { silent: true } );
+    },
     getSuggestions(args) {
         return suggestionsRequester.getSuggestions( args );
     },
-    getIngredientUnitConnector(unit, create = false) {
+    getIngredientUnitConnector(unit, create = false, options = {}) {
         return ApiWrapper.call( `${modalEndpoint}/ingredient-unit/connector`, 'POST', {
             unit,
             create,
-        } );
+        }, options );
+    },
+    getRecipeUsage(id, currentPostId = 0, { signal } = {}) {
+        return ApiWrapper.call( `${modalEndpoint}/recipe-usage?id=${ encodeURIComponent( id ) }&current_post_id=${ encodeURIComponent( currentPostId ) }`, 'GET', false, { silent: true, signal } ).catch( () => false );
+    },
+    checkRecipe(recipe, { signal } = {}) {
+        return ApiWrapper.call( `${modalEndpoint}/check`, 'POST', { recipe, ...( recipe.id ? { id: recipe.id } : {} ) }, { silent: true, signal } ).catch( () => false );
+    },
+    saveSiteDefaults(defaults) {
+        return ApiWrapper.call( `${modalEndpoint}/site-defaults`, 'POST', { defaults }, { silent: true } );
+    },
+    clearSiteDefaults() {
+        return ApiWrapper.call( `${modalEndpoint}/site-defaults`, 'DELETE', false, { silent: true } );
+    },
+    saveSiteChecks(checks) {
+        return ApiWrapper.call( `${modalEndpoint}/checks`, 'POST', { checks }, { silent: true } );
+    },
+    clearSiteChecks() {
+        return ApiWrapper.call( `${modalEndpoint}/checks`, 'DELETE', false, { silent: true } );
+    },
+    getPreferences() {
+        return ApiWrapper.call( `${modalEndpoint}/preferences`, 'GET', false, { silent: true } );
+    },
+    savePreferences(preferences) {
+        return ApiWrapper.call( `${modalEndpoint}/preferences`, 'POST', {
+            preferences,
+        }, { silent: true } );
     },
 };

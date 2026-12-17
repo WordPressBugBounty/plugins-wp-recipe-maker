@@ -2,4 +2,67 @@
     display: flex;
     gap: 10px;
     margin: 10px 20px 0 20px;
+
+    // Optional background, text color and padding.
+    &.wprm-interactivity-container-has-surface {
+        background-color: var(--wprm-interactivity-background, transparent);
+        color: var(--wprm-interactivity-text-color, inherit);
+        padding: var(--wprm-interactivity-vertical-padding, 0px) var(--wprm-interactivity-horizontal-padding, 0px);
+    }
+
+    &.wprm-interactivity-container-has-narrow-alignment {
+        justify-content: var(--wprm-interactivity-alignment, flex-start);
+    }
+}
+
+// Optional float: the list after the controls wraps around them instead of starting below a reserved row.
+// The internal container is not a formatting context, so its group names and items flow around the float and
+// take the full width below it. The section contains the float, so short lists don't let it hang into the next block.
+// List items can be positioned (advanced lists number them that way) and would then paint over the float and take
+// its clicks, so the floated controls get their own layer above them.
+.wprm-interactivity-container-float-right {
+    float: right;
+    position: relative;
+    z-index: 1;
+}
+.rtl .wprm-interactivity-container-float-right { float: left; }
+
+.wprm-recipe :has(> .wprm-interactivity-container-float) {
+    display: flow-root;
+}
+
+// Optional different style when the recipe card is narrow. Falls back to the regular values.
+@each $breakpoint in 900, 800, 700, 600, 500, 400 {
+    .wprm-recipe.wprm-max-#{$breakpoint} .wprm-interactivity-container-narrow-#{$breakpoint} {
+        &.wprm-interactivity-container-has-surface {
+            background-color: var(--wprm-interactivity-narrow-background, var(--wprm-interactivity-background, transparent));
+            color: var(--wprm-interactivity-narrow-text-color, var(--wprm-interactivity-text-color, inherit));
+            padding: var(--wprm-interactivity-narrow-vertical-padding, var(--wprm-interactivity-vertical-padding, 0px)) var(--wprm-interactivity-narrow-horizontal-padding, var(--wprm-interactivity-horizontal-padding, 0px));
+        }
+
+        &.wprm-interactivity-container-has-narrow-alignment {
+            justify-content: var(--wprm-interactivity-narrow-alignment, var(--wprm-interactivity-alignment, flex-start));
+        }
+
+        &.wprm-interactivity-container-float {
+            float: none;
+        }
+    }
+}
+
+// Don't show an empty bar when none of the controls inside are shown at the current width,
+// whatever breakpoints they use. Controls without width visibility always count as shown.
+$wprm-interactivity-width-hidden: '';
+@each $breakpoint in 900, 800, 700, 600, 500, 400 {
+    $wprm-interactivity-width-hidden: $wprm-interactivity-width-hidden + ':not(.wprm-recipe.wprm-min-#{$breakpoint} .wprm-control-visibility-narrow-#{$breakpoint}):not(.wprm-recipe.wprm-max-#{$breakpoint} .wprm-control-visibility-wide-#{$breakpoint})';
+}
+
+.wprm-interactivity-container:has(> *):not(:has(> #{$wprm-interactivity-width-hidden})) {
+    display: none;
+}
+
+// A bar with its own surface also disappears when the remaining controls are hidden until their feature
+// is available, like prevent sleep without the Wake Lock API. Plain containers keep their regular output.
+.wprm-interactivity-container-has-surface:has(> *):not(:has(> :not([style*="display:none"]):not([style*="display: none"])#{$wprm-interactivity-width-hidden})) {
+    display: none;
 }

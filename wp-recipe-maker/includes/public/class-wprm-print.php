@@ -26,6 +26,15 @@ class WPRM_Print {
 	private static $parent_content_recipe_ids = array();
 
 	/**
+	 * Parent posts being rendered for the check right now, by cache key.
+	 *
+	 * @since    20.0.0
+	 * @access   private
+	 * @var      array $parent_content_checking Cache keys of checks in progress.
+	 */
+	private static $parent_content_checking = array();
+
+	/**
 	 * Register actions and filters.
 	 *
 	 * @since    1.0.0
@@ -187,7 +196,6 @@ class WPRM_Print {
 				'type' => false,
 				'assets' => array(),
 				'recipe_ids' => array(),
-				''
 			), $print_args );
 			$prevent_from_getting_output = ob_get_contents();
 			ob_end_clean();
@@ -359,6 +367,9 @@ class WPRM_Print {
 				'utilities_endpoint' => rtrim( get_rest_url( null, 'wp-recipe-maker/v1/utilities' ), '/' ),
 				'nonce' => wp_create_nonce( 'wprm' ),
 				'auto_pdf_download' => $is_pdf_download_page,
+				'texts' => self::print_page_texts(),
+				// Remembered choices are per site: sites in subfolders of one host share the browser's storage.
+				'site' => (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ),
 			) ) . ';</script>',
 		);
 
@@ -402,6 +413,7 @@ class WPRM_Print {
 				$output['header'] = self::print_header_images( $recipe );
 				$output['type'] = 'recipe';
 				$output['recipe'] = $recipe;
+				$output['template'] = $template['slug'];
 				$output['recipe_ids'][] = $recipe_id;
 				$output['title'] = $recipe->name() . ' - ' . get_bloginfo( 'name' );
 				$output['url'] = self::recipe_permalink( $recipe );
@@ -458,6 +470,7 @@ class WPRM_Print {
 
 				$uid = 1;
 				$output['html'] = '';
+				$template_styles_added = array();
 				foreach ( $unique_recipes as $unique_recipe ) {
 					if ( WPRM_POST_TYPE === get_post_type( $unique_recipe['id'] ) ) {
 						$recipe = self::get_recipe( $unique_recipe['id'] );
@@ -473,17 +486,23 @@ class WPRM_Print {
 							'servings' => 0 < $unique_recipe['servings'] ? $unique_recipe['servings'] : $recipe->servings(),
 						);
 	
-						// Add styling for this recipe's print template.
+						// Add styling for this recipe's print template, once for recipes that share it.
 						if ( ! $custom_template ) {
-							$output['assets'][] = array(
-								'type' => 'custom',
-								'html' => WPRM_Template_Manager::get_template_styles( $recipe, 'print-collection' ),
-							);
+							$template_styles = WPRM_Template_Manager::get_template_styles( $recipe, 'print-collection' );
+
+							if ( ! in_array( $template_styles, $template_styles_added, true ) ) {
+								$template_styles_added[] = $template_styles;
+								$output['assets'][] = array(
+									'type' => 'custom',
+									'html' => $template_styles,
+								);
+							}
 						}
-						$recipe_template = WPRM_Template_Manager::get_template( $recipe, 'print-collection', $custom_template['slug'] );
+						$recipe_template = WPRM_Template_Manager::get_template( $recipe, 'print-collection', $custom_template ? $custom_template['slug'] : false );
 
 						// Update ID for adjustable servings.
 						$recipe_template = str_replace( 'wprm-recipe-servings-' . $unique_recipe['id'], 'wprm-recipe-servings-' . $uid, $recipe_template );
+						$recipe_template = str_replace( 'wprm-recipe-servings-unit-' . $unique_recipe['id'], 'wprm-recipe-servings-unit-' . $uid, $recipe_template );
 						$recipe_template = str_replace( 'wprm-nutrition-portions-' . $unique_recipe['id'], 'wprm-nutrition-portions-' . $uid, $recipe_template );
 						$recipe_template = str_replace( 'wprm-recipe-adjustable-servings-' . $unique_recipe['id'] . '-container', 'wprm-recipe-adjustable-servings-' . $uid . '-container', $recipe_template );
 						$recipe_template = str_replace( 'wprm-recipe-advanced-servings-' . $unique_recipe['id'] . '-container', 'wprm-recipe-advanced-servings-' . $uid . '-container', $recipe_template );
@@ -523,6 +542,7 @@ class WPRM_Print {
 
 		if ( $color !== $color_default ) {
 			$output .= '<style>';
+			$output .= ' :root { --wprm-print-accent: ' . $color . '; }';
 			$output .= ' #wprm-print-button-print { border-color: ' . $color . ' !important; background-color: ' . $color . ' !important; }';
 			$output .= ' .wprm-print-toggle:checked + label:before { border-color: ' . $color . ' !important; background: ' . $color . ' !important; }';
 			$output .= ' .wprm-print-option-container a.wprm-print-option { border-color: ' . $color . ' !important; }';
@@ -534,6 +554,101 @@ class WPRM_Print {
 	}
 
 	/**
+	 * Visitor-facing texts the print page script needs.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function print_page_texts() {
+		return array(
+			'include' => __( 'Include', 'wp-recipe-maker' ),
+			'servings' => __( 'Servings', 'wp-recipe-maker' ),
+			'units' => __( 'Units', 'wp-recipe-maker' ),
+			'size' => __( 'Text size', 'wp-recipe-maker' ),
+			'options' => __( 'Options', 'wp-recipe-maker' ),
+			'done' => __( 'Done', 'wp-recipe-maker' ),
+			'email_me_failed' => __( 'The form could not be opened. Please try again later.', 'wp-recipe-maker' ),
+			/* translators: %s: what the recipe is printed with, like "8 servings · Metric". */
+			'printing_with' => __( 'Printing with: %s', 'wp-recipe-maker' ),
+		);
+	}
+
+	/**
+	 * The mail link of the Email Link button: this print page's address, with the recipe name as subject.
+	 *
+	 * @since    20.0.0
+	 * @param    string $subject Subject of the mail, the recipe name.
+	 */
+	public static function email_link( $subject ) {
+		$url = self::current_url();
+		$body = $subject ? $subject . "\n" . $url : $url;
+
+		return 'mailto:?subject=' . rawurlencode( $subject ) . '&body=' . rawurlencode( $body );
+	}
+
+	/**
+	 * Address of the page being shown: the site's own scheme and host, with the path and query asked for.
+	 *
+	 * @since    20.0.0
+	 */
+	public static function current_url() {
+		$home = wp_parse_url( home_url() );
+		$scheme = isset( $home['scheme'] ) ? $home['scheme'] : ( is_ssl() ? 'https' : 'http' );
+		$host = isset( $home['host'] ) ? $home['host'] : '';
+		$port = isset( $home['port'] ) ? ':' . $home['port'] : '';
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		return esc_url_raw( $scheme . '://' . $host . $port . $uri );
+	}
+
+	/**
+	 * Whether a QR code gets printed for this recipe, as output_last() decides it.
+	 *
+	 * @since    20.0.0
+	 * @param    mixed $recipe Recipe getting printed, false when printing several.
+	 */
+	public static function prints_qr_code( $recipe ) {
+		if ( ! $recipe || ! WPRM_Settings::get( 'print_qr_code' ) ) {
+			return false;
+		}
+
+		return self::recipe_permalink( $recipe ) || WPRM_Settings::get( 'print_qr_code_use_homepage' );
+	}
+
+	/**
+	 * The "Email Me" button of the print page: opens the "Email me this recipe" form of Email Collection.
+	 *
+	 * Only where that form can really be used: the setting is on, a single recipe is printed and the
+	 * place asks this visitor for this recipe (the same checks as its own route).
+	 *
+	 * @since    20.0.0
+	 * @param    array $output Print page output.
+	 */
+	public static function email_me_button( $output ) {
+		if ( ! WPRM_Settings::get( 'print_email_me_button' ) || ! isset( $output['type'] ) || 'recipe' !== $output['type'] || empty( $output['recipe'] ) ) {
+			return '';
+		}
+
+		if ( ! class_exists( 'WPRM_Email_Collection' ) || ! class_exists( 'WPRM_Email_Collection_Recipe_Email' ) ) {
+			return '';
+		}
+
+		if ( ! WPRM_Email_Collection::page_offers_prompt() || ! WPRM_Email_Collection::is_place_active( WPRM_Email_Collection_Recipe_Email::PLACEMENT ) ) {
+			return '';
+		}
+
+		$recipe_id = $output['recipe']->id();
+		// The post the recipe was printed from, as the print link carries it. The route checks it again.
+		$post_id = isset( $_GET['wprm_public_post'] ) ? absint( wp_unslash( $_GET['wprm_public_post'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$source = WPRM_Email_Collection::resolve_source( $recipe_id, $post_id );
+
+		if ( is_wp_error( $source ) ) {
+			return '';
+		}
+
+		return '<button type="button" id="wprm-print-button-email-me" class="wprm-print-button" data-recipe-id="' . esc_attr( $recipe_id ) . '" data-post-id="' . esc_attr( $post_id ) . '" aria-haspopup="dialog">' . esc_html( __( 'Email Me', 'wp-recipe-maker' ) ) . '</button>';
+	}
+
+	/**
 	 * Get print header image toggles.
 	 *
 	 * @since    6.1.0
@@ -542,8 +657,8 @@ class WPRM_Print {
 	public static function print_header_images( $recipe = false ) {
 		$header = '';
 
-		// QR code toggle.
-		if ( WPRM_Settings::get( 'print_qr_code' ) && WPRM_Settings::get( 'print_qr_code_toggle' ) ) {
+		// QR code toggle. Only where a QR code gets printed: a single recipe with a page to link to (see output_last()).
+		if ( WPRM_Settings::get( 'print_qr_code' ) && WPRM_Settings::get( 'print_qr_code_toggle' ) && self::prints_qr_code( $recipe ) ) {
 			$header .= '<div class="wprm-print-toggle-container">';
 			$header .= '<input type="checkbox" id="wprm-print-toggle-qr" class="wprm-print-toggle" value="1" checked="checked"/><label for="wprm-print-toggle-qr">' . __( 'QR Code', 'wp-recipe-maker' ) . '</label>';
 			$header .= '</div>';
@@ -638,7 +753,7 @@ class WPRM_Print {
 				if ( $custom_print_css ) {
 					$output['assets'][] = array(
 						'type' => 'custom',
-						'html' => '<style>' . $custom_print_css . '</style>',
+						'html' => '<style id="wprm-print-custom-css">' . $custom_print_css . '</style>',
 					);	
 				}
 			}
@@ -678,7 +793,7 @@ class WPRM_Print {
 						require_once( WPRM_DIR . 'vendor/phpqrcode/phpqrcode.php' );
 						$img = QRCode::png( $url );
 
-						$output['html'] .= '<div class="wprm-qr-code-container"><img class="wprm-qr-code" src="data:image/jpg;base64,' . base64_encode( $img ) . '" alt="' . esc_attr( __( 'QR Code linking back to recipe', 'wp-recipe-maker' ) ) . '"></div>';
+						$output['html'] .= '<div class="wprm-qr-code-container"><img class="wprm-qr-code" src="data:image/png;base64,' . base64_encode( $img ) . '" alt="' . esc_attr( __( 'QR Code linking back to recipe', 'wp-recipe-maker' ) ) . '"></div>';
 
 						$output['classes'][] = 'wprm-print-has-qr-code';
 					}
@@ -722,7 +837,7 @@ class WPRM_Print {
 
 		foreach ( $options as $value => $label ) {
 			$active = 'normal' === $value ? ' option-active' : '';
-			$output .= '<a href="#" role="button" class="wprm-print-size wprm-print-option' . $active . '" data-size="' . esc_attr( $value ) . '" aria-label="' . __( 'Make print size', 'wp-recipe-maker' ) . ' ' . esc_attr( $label ) . '">' . $label . '</a>';
+			$output .= '<a href="#" role="button" class="wprm-print-size wprm-print-option' . $active . '" data-size="' . esc_attr( $value ) . '" aria-pressed="' . ( 'normal' === $value ? 'true' : 'false' ) . '" aria-label="' . esc_attr( __( 'Make print size', 'wp-recipe-maker' ) . ' ' . $label ) . '">' . esc_html( $label ) . '</a>';
 		}
 
 		$output .= '</div>';
@@ -888,10 +1003,18 @@ class WPRM_Print {
 	/**
 	 * Check if current user has the permissions to print a particular recipe.
 	 * 
+	 * With "only print recipes in the parent content" the parent post is rendered
+	 * to see which recipes it shows this visitor. A caller that only decides
+	 * whether to show a control while a page is being rendered passes false for
+	 * $render_parent: an answer already known is used, an unknown one counts as
+	 * allowed, and the action itself must check again with the full rule.
+	 *
 	 * @since	6.3.0
-	 * @param	mixed $recipe Recipe to print.
+	 * @param	mixed $recipe         Recipe to print.
+	 * @param	int   $public_post_id Post the recipe is shown on, if not its parent post.
+	 * @param	bool  $render_parent  Render the parent post when the rule needs it.
 	 */
-	public static function has_permission( $recipe, $public_post_id = 0 ) {
+	public static function has_permission( $recipe, $public_post_id = 0, $render_parent = true ) {
 		if ( ! $recipe || ! self::has_access() ) {
 			return false;
 		}
@@ -933,6 +1056,15 @@ class WPRM_Print {
 				if ( isset( self::$parent_content_recipe_ids[ $cache_key ] ) ) {
 					return isset( self::$parent_content_recipe_ids[ $cache_key ][ $recipe->id() ] );
 				}
+				if ( ! $render_parent ) {
+					return true;
+				}
+				// Asked again by something in the post that is being rendered for this very
+				// check: rendering it once more would never end. Not known yet means no.
+				if ( isset( self::$parent_content_checking[ $cache_key ] ) ) {
+					return false;
+				}
+				self::$parent_content_checking[ $cache_key ] = true;
 
 				// Membership integrations must still filter the actual rendering post.
 				$previous_post = $GLOBALS['post'] ?? null;
@@ -947,6 +1079,7 @@ class WPRM_Print {
 					self::$parent_content_recipe_ids[ $cache_key ] = array_fill_keys( $matches[1], true );
 					return isset( self::$parent_content_recipe_ids[ $cache_key ][ $recipe->id() ] );
 				} finally {
+					unset( self::$parent_content_checking[ $cache_key ] );
 					$GLOBALS['post'] = $previous_post;
 					if ( $previous_post instanceof WP_Post ) {
 						setup_postdata( $previous_post );

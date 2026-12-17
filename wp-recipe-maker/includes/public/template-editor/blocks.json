@@ -1,0 +1,1056 @@
+{
+	"$comment": "One description of template blocks, shared by PHP (WPRM_Template_Blocks) and JavaScript (assets/js/template-editor/schema). Shortcode attributes stay in the PHP shortcode classes. tests/checks/template-blocks.test.cjs fails when this file and the code drift.",
+	"version": 1,
+	"groups": [
+		{
+			"id": "layout",
+			"name": "Layout",
+			"description": "Layout blocks help structure and organize your template with spacing and containers."
+		},
+		{
+			"id": "general",
+			"name": "General",
+			"description": "General purpose blocks for adding custom content, links, images, and other elements. These are fixed blocks that will look the same on all recipes and do not have any recipe-specific content."
+		},
+		{
+			"id": "recipe",
+			"name": "Recipe Fields",
+			"description": "Display specific recipe information like name, ingredients, instructions, and metadata."
+		},
+		{
+			"id": "roundup",
+			"name": "Recipe Roundup Fields",
+			"description": "Blocks designed specifically for recipe roundup templates, used in roundup posts that list multiple recipes."
+		},
+		{
+			"id": "snippet",
+			"name": "Recipe Snippet Fields",
+			"description": "Blocks designed specifically for recipe snippet templates, used for the snippet at the start of the post content that usually allow visitors to quickly jump to the recipe card."
+		},
+		{
+			"id": "interaction",
+			"name": "Recipe Interactions",
+			"description": "Interactive elements that allow users to adjust servings, convert units, and more."
+		},
+		{
+			"id": "sharing",
+			"name": "Recipe Sharing",
+			"description": "Social sharing buttons and options for users to share recipes."
+		},
+		{
+			"id": "integration",
+			"name": "Integrations",
+			"description": "Third-party integrations and services for enhanced recipe functionality."
+		},
+		{
+			"id": "deprecated",
+			"name": "Deprecated",
+			"description": "Old blocks that still render in existing templates but cannot be added anymore."
+		}
+	],
+	"blocks": {
+		"wprm-spacer": {
+			"group": "layout",
+			"description": "Add vertical spacing between blocks",
+			"plan": "free"
+		},
+		"wprm-expandable": {
+			"group": "layout",
+			"description": "Create a collapsible section that can be expanded/collapsed",
+			"plan": "free",
+			"encloses": true
+		},
+		"wprm-recipe-meta-container": {
+			"group": "layout",
+			"description": "A container that displays multiple recipe fields (cooking times, servings, tags, ...) in different styles",
+			"plan": "free"
+		},
+		"wprm-text": {
+			"group": "general",
+			"description": "Display custom text content",
+			"plan": "free"
+		},
+		"wprm-link": {
+			"group": "general",
+			"description": "Add a clickable link",
+			"plan": "free"
+		},
+		"wprm-qr-code": {
+			"group": "general",
+			"name": "QR Code",
+			"description": "Display a QR code for the recipe",
+			"plan": "free"
+		},
+		"wprm-image": {
+			"group": "general",
+			"description": "Display a custom image",
+			"plan": "free"
+		},
+		"wprm-tip": {
+			"group": "general",
+			"description": "Display a styled tip callout with optional icon and accent color",
+			"plan": "free",
+			"encloses": "optional"
+		},
+		"wprm-recipe-jump-to-section": {
+			"group": "general",
+			"description": "Add a link that jumps to a specific section",
+			"plan": "free"
+		},
+		"wprm-call-to-action": {
+			"group": "general",
+			"description": "Display a call-to-action button or link",
+			"plan": "premium"
+		},
+		"wprm-icon": {
+			"group": "general",
+			"description": "Display an icon",
+			"plan": "free"
+		},
+		"wprm-recipe-name": {
+			"group": "recipe",
+			"description": "Display the recipe name/title",
+			"plan": "free"
+		},
+		"wprm-recipe-image": {
+			"group": "recipe",
+			"description": "Display the recipe featured image",
+			"plan": "free"
+		},
+		"wprm-recipe-rating": {
+			"group": "recipe",
+			"description": "Display the recipe rating (stars)",
+			"plan": "free"
+		},
+		"wprm-recipe-date": {
+			"group": "recipe",
+			"description": "Display when the recipe was published",
+			"plan": "free"
+		},
+		"wprm-recipe-author": {
+			"group": "recipe",
+			"description": "Display the recipe author name",
+			"plan": "free"
+		},
+		"wprm-recipe-author-bio": {
+			"group": "recipe",
+			"description": "Display the recipe author biography",
+			"plan": "free"
+		},
+		"wprm-recipe-summary": {
+			"group": "recipe",
+			"description": "Display the recipe summary/description",
+			"plan": "free"
+		},
+		"wprm-recipe-tag": {
+			"group": "recipe",
+			"description": "Display recipe tags like course, cuisine, diet, ...",
+			"plan": "free"
+		},
+		"wprm-recipe-time": {
+			"group": "recipe",
+			"description": "Display prep, cook, or total time",
+			"plan": "free"
+		},
+		"wprm-recipe-cost": {
+			"group": "recipe",
+			"description": "Display the recipe cost",
+			"plan": "free"
+		},
+		"wprm-recipe-servings": {
+			"group": "recipe",
+			"description": "Display the number of servings",
+			"plan": "free"
+		},
+		"wprm-recipe-servings-unit": {
+			"group": "recipe",
+			"description": "Display the servings unit",
+			"plan": "free"
+		},
+		"wprm-recipe-equipment": {
+			"group": "recipe",
+			"description": "Display required equipment",
+			"plan": "free"
+		},
+		"wprm-recipe-ingredients": {
+			"group": "recipe",
+			"description": "Display the ingredients list",
+			"plan": "free"
+		},
+		"wprm-recipe-instructions": {
+			"group": "recipe",
+			"description": "Display the cooking instructions",
+			"plan": "free"
+		},
+		"wprm-recipe-video": {
+			"group": "recipe",
+			"description": "Display the recipe video",
+			"plan": "free"
+		},
+		"wprm-recipe-notes": {
+			"group": "recipe",
+			"description": "Display recipe notes",
+			"plan": "free"
+		},
+		"wprm-nutrition-label": {
+			"group": "recipe",
+			"description": "Display nutrition information label",
+			"plan": "premium"
+		},
+		"wprm-recipe-nutrition": {
+			"group": "recipe",
+			"description": "Display nutrition information",
+			"plan": "free"
+		},
+		"wprm-recipe-url": {
+			"group": "recipe",
+			"description": "Display the recipe URL",
+			"plan": "free"
+		},
+		"wprm-recipe-custom-field": {
+			"group": "recipe",
+			"description": "Display the value of one of your custom fields",
+			"plan": "pro"
+		},
+		"wprm-recipe-analytics": {
+			"group": "recipe",
+			"name": "Analytics",
+			"description": "Display a tracked interaction count for the current recipe",
+			"plan": "free",
+			"new": "10.8.0"
+		},
+		"wprm-recipe-counter": {
+			"group": "roundup",
+			"description": "Counter that displays the current recipe number in a roundup list",
+			"plan": "free"
+		},
+		"wprm-recipe-roundup-link": {
+			"group": "roundup",
+			"description": "Link to the full recipe in a roundup",
+			"plan": "free"
+		},
+		"wprm-recipe-roundup-credit": {
+			"group": "roundup",
+			"description": "Display the recipe credit as set for an external roundup recipe item",
+			"plan": "free"
+		},
+		"wprm-recipe-jump": {
+			"group": "snippet",
+			"description": "A button to jump to the recipe card",
+			"plan": "free"
+		},
+		"wprm-recipe-jump-to-comments": {
+			"group": "snippet",
+			"description": "A button to jump to the comments section",
+			"plan": "free"
+		},
+		"wprm-recipe-jump-video": {
+			"group": "snippet",
+			"description": "A button to jump to the recipe video",
+			"plan": "free"
+		},
+		"wprm-recipe-add-to-collection": {
+			"group": "interaction",
+			"description": "Button to add recipe to the Recipe Collections feature",
+			"plan": "elite"
+		},
+		"wprm-recipe-add-to-shopping-list": {
+			"group": "interaction",
+			"description": "Button to add ingredients to the Quick Access Shopping List feature",
+			"plan": "elite"
+		},
+		"wprm-recipe-favorite": {
+			"group": "interaction",
+			"description": "Button to add or remove a recipe from the visitor favorites list",
+			"plan": "premium",
+			"new": "10.5.0"
+		},
+		"wprm-recipe-add-products-to-cart": {
+			"group": "interaction",
+			"description": "Button to add products to a shopping cart, when running an eCommerce store on your own site",
+			"plan": "elite",
+			"new": "10.2.0"
+		},
+		"wprm-recipe-adjustable-servings": {
+			"group": "interaction",
+			"description": "Allow users to adjust serving size",
+			"plan": "premium"
+		},
+		"wprm-recipe-advanced-adjustable-servings": {
+			"group": "interaction",
+			"description": "Advanced serving size adjustment for baking",
+			"plan": "premium"
+		},
+		"wprm-recipe-unit-conversion": {
+			"group": "interaction",
+			"description": "Convert between different ingredient unit systems",
+			"plan": "pro"
+		},
+		"wprm-recipe-media-toggle": {
+			"group": "interaction",
+			"description": "Toggle to show or hide images and videos in the instructions",
+			"plan": "free"
+		},
+		"wprm-recipe-cook-mode": {
+			"group": "interaction",
+			"description": "Open a cook mode popup modal with step-by-step instructions",
+			"plan": "premium",
+			"new": "10.2.0"
+		},
+		"wprm-prevent-sleep": {
+			"group": "interaction",
+			"description": "Prevent device from sleeping while viewing recipe",
+			"plan": "premium"
+		},
+		"wprm-recipe-print": {
+			"group": "interaction",
+			"description": "Print button for the recipe",
+			"plan": "free"
+		},
+		"wprm-recipe-download-pdf": {
+			"group": "interaction",
+			"name": "Download PDF",
+			"description": "Download a PDF version of the recipe",
+			"plan": "premium",
+			"new": "10.4.0"
+		},
+		"wprm-recipe-email-me": {
+			"group": "interaction",
+			"name": "Email Me the Recipe",
+			"description": "Button for readers to get the recipe by email. Shows when \"Email me this recipe\" is switched on in the Email Collection settings",
+			"plan": "premium",
+			"new": "20.0.0"
+		},
+		"wprm-recipe-user-ratings-modal": {
+			"group": "interaction",
+			"description": "Modal for users to rate the recipe",
+			"plan": "premium"
+		},
+		"wprm-private-notes": {
+			"group": "interaction",
+			"description": "Allow visitors to add their own private notes about the recipe",
+			"plan": "premium"
+		},
+		"wprm-recipe-share-options-popup": {
+			"group": "sharing",
+			"description": "Popup that can show multiple different sharing options",
+			"plan": "premium",
+			"new": "10.1.0"
+		},
+		"wprm-recipe-email-share": {
+			"group": "sharing",
+			"name": "Email",
+			"description": "Share recipe via email",
+			"plan": "free"
+		},
+		"wprm-recipe-text-share": {
+			"group": "sharing",
+			"name": "Text Message",
+			"description": "Share recipe via text message",
+			"plan": "free"
+		},
+		"wprm-recipe-pin": {
+			"group": "sharing",
+			"name": "Pinterest",
+			"description": "Pin recipe to Pinterest",
+			"plan": "free"
+		},
+		"wprm-recipe-facebook-share": {
+			"group": "sharing",
+			"name": "Facebook",
+			"description": "Share recipe on Facebook",
+			"plan": "free"
+		},
+		"wprm-recipe-whatsapp-share": {
+			"group": "sharing",
+			"name": "WhatsApp",
+			"description": "Share recipe via WhatsApp",
+			"plan": "free"
+		},
+		"wprm-recipe-messenger-share": {
+			"group": "sharing",
+			"name": "Messenger",
+			"description": "Share recipe via Messenger",
+			"plan": "free"
+		},
+		"wprm-recipe-twitter-share": {
+			"group": "sharing",
+			"name": "Twitter/X",
+			"description": "Share recipe on Twitter/X",
+			"plan": "free"
+		},
+		"wprm-recipe-bluesky-share": {
+			"group": "sharing",
+			"name": "Bluesky",
+			"description": "Share recipe on Bluesky",
+			"plan": "free"
+		},
+		"wprm-recipe-mastodon-share": {
+			"group": "sharing",
+			"name": "Mastodon",
+			"description": "Share recipe on Mastodon",
+			"plan": "free",
+			"new": "10.1.0"
+		},
+		"wprm-recipe-tumblr-share": {
+			"group": "sharing",
+			"name": "Tumblr",
+			"description": "Share recipe on Tumblr",
+			"plan": "free",
+			"new": "10.1.0"
+		},
+		"wprm-google-preferred-sources": {
+			"group": "integration",
+			"name": "Google Preferred Sources",
+			"description": "Let readers add the site as a preferred source in Google using the official or a custom styled button",
+			"plan": "free",
+			"new": "10.9.0"
+		},
+		"wprm-recipe-grow.me": {
+			"group": "integration",
+			"name": "Grow.me",
+			"description": "A button to add the recipe to Grow.me",
+			"plan": "free"
+		},
+		"wprm-recipe-shop-instacart": {
+			"group": "integration",
+			"name": "Instacart",
+			"description": "A button to shop ingredients on Instacart",
+			"plan": "free"
+		},
+		"wprm-recipe-emeals": {
+			"group": "integration",
+			"name": "eMeals",
+			"description": "A button to shop ingredients on eMeals",
+			"plan": "free"
+		},
+		"wprm-recipe-chicory": {
+			"group": "integration",
+			"name": "Chicory",
+			"description": "A button to shop ingredients on Chicory",
+			"plan": "free"
+		},
+		"wprm-recipe-slickstream-favorites": {
+			"group": "integration",
+			"name": "Slickstream",
+			"description": "A button to add the recipe to Slickstream favorites",
+			"plan": "free"
+		},
+		"wprm-recipe-smart-with-food": {
+			"group": "integration",
+			"name": "Smart with Food",
+			"description": "A button to shop ingredients through Smart with Food",
+			"plan": "free"
+		},
+		"wprm-recipe-cookpal": {
+			"group": "integration",
+			"name": "CookPal",
+			"description": "A button to open the CookPal assistant",
+			"plan": "free",
+			"new": "10.5.0"
+		},
+		"wprm-recipe-my-shopping-help": {
+			"group": "integration",
+			"name": "My Shopping Help",
+			"description": "A button to add the recipe to My Shopping Help",
+			"plan": "free",
+			"new": "10.4.0"
+		},
+		"wprm-hubbub-save-this": {
+			"group": "integration",
+			"name": "Hubbub Save This",
+			"description": "Display the Hubbub \"Save This\" form",
+			"plan": "free"
+		},
+		"wprm-gro-save-to-email": {
+			"group": "integration",
+			"name": "GRO Save to Email",
+			"description": "Display GRO’s save-to-email form for the current recipe",
+			"plan": "free",
+			"new": "10.9.0"
+		},
+		"wprm-hubbub-action-buttons": {
+			"group": "integration",
+			"name": "Hubbub Action Buttons",
+			"description": "Display Hubbub Action Buttons",
+			"plan": "free",
+			"new": "10.4.0"
+		},
+		"wprm-condition": {
+			"group": "layout",
+			"name": "Condition",
+			"description": "Show what is inside only when the recipe matches a condition, such as having a video or a tag",
+			"plan": "free",
+			"encloses": true,
+			"templateShortcode": false
+		},
+		"wprm-recipe-author-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-my-emissions-label": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-custom-field-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-cost-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-time-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-servings-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-tag-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-tags-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-nutrition-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		},
+		"wprm-recipe-times-container": {
+			"group": "deprecated",
+			"description": "",
+			"plan": "free",
+			"hidden": true,
+			"deprecated": true
+		}
+	},
+	"layout": {
+		"elements": {
+			"container": {
+				"class": "wprm-layout-container",
+				"name": "Container",
+				"description": "Generic layout container to wrap other elements.",
+				"properties": [
+					"float",
+					"align",
+					"padding",
+					"background-color",
+					"text-color",
+					"custom"
+				],
+				"surface": "container"
+			},
+			"column-container": {
+				"class": "wprm-layout-column-container",
+				"name": "Column Container",
+				"description": "Container that holds multiple columns. Add first to create a column container, then add columns inside of it.",
+				"properties": [
+					"vertical-align",
+					"column-gap",
+					"column-mobile",
+					"column-mobile-reverse",
+					"row-gap",
+					"custom"
+				],
+				"surface": "column-container",
+				"children": [
+					"column"
+				]
+			},
+			"column": {
+				"class": "wprm-layout-column",
+				"name": "Column",
+				"description": "Single column to add inside of a column container.",
+				"properties": [
+					"column-width",
+					"align",
+					"align-rows",
+					"padding",
+					"background-color",
+					"text-color",
+					"custom"
+				],
+				"surface": "column",
+				"parents": [
+					"column-container"
+				]
+			}
+		},
+		"properties": {
+			"text-color": {
+				"name": "Text Color",
+				"type": "color",
+				"storage": "style",
+				"variable": "text-color",
+				"default": "inherit"
+			},
+			"background-color": {
+				"name": "Background Color",
+				"type": "color",
+				"storage": "style",
+				"variable": "background-color",
+				"default": "inherit"
+			},
+			"float": {
+				"name": "Float",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "none",
+				"options": [
+					{
+						"value": "none",
+						"label": "None",
+						"class": ""
+					},
+					{
+						"value": "left",
+						"label": "Float Left",
+						"class": "wprm-container-float-left"
+					},
+					{
+						"value": "right",
+						"label": "Float Right",
+						"class": "wprm-container-float-right"
+					}
+				]
+			},
+			"vertical-align": {
+				"name": "Vertical Align",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "top",
+				"options": [
+					{
+						"value": "top",
+						"label": "Top",
+						"class": ""
+					},
+					{
+						"value": "middle",
+						"label": "Middle",
+						"class": "wprm-align-middle"
+					},
+					{
+						"value": "bottom",
+						"label": "Bottom",
+						"class": "wprm-align-bottom"
+					}
+				]
+			},
+			"align": {
+				"name": "Text Align",
+				"help": "Default keeps the inherited alignment (floated containers center their content). Start follows the text direction.",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "default",
+				"options": [
+					{
+						"value": "default",
+						"label": "Default",
+						"class": ""
+					},
+					{
+						"value": "left",
+						"label": "Left",
+						"class": "wprm-align-left"
+					},
+					{
+						"value": "center",
+						"label": "Center",
+						"class": "wprm-align-center"
+					},
+					{
+						"value": "right",
+						"label": "Right",
+						"class": "wprm-align-right"
+					},
+					{
+						"value": "start",
+						"label": "Start",
+						"class": "wprm-align-start"
+					}
+				]
+			},
+			"align-rows": {
+				"name": "Text Align (switched to rows)",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "default",
+				"options": [
+					{
+						"value": "default",
+						"label": "Same as default",
+						"class": ""
+					},
+					{
+						"value": "left",
+						"label": "Left",
+						"class": "wprm-align-rows-left"
+					},
+					{
+						"value": "center",
+						"label": "Center",
+						"class": "wprm-align-rows-center"
+					},
+					{
+						"value": "right",
+						"label": "Right",
+						"class": "wprm-align-rows-right"
+					}
+				]
+			},
+			"padding": {
+				"name": "Padding",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "none",
+				"prefix": "wprm-padding-",
+				"options": [
+					{
+						"value": "none",
+						"label": "None",
+						"class": ""
+					},
+					{
+						"value": "5",
+						"label": "5px",
+						"class": "wprm-padding-5"
+					},
+					{
+						"value": "10",
+						"label": "10px",
+						"class": "wprm-padding-10"
+					},
+					{
+						"value": "20",
+						"label": "20px",
+						"class": "wprm-padding-20"
+					},
+					{
+						"value": "30",
+						"label": "30px",
+						"class": "wprm-padding-30"
+					},
+					{
+						"value": "40",
+						"label": "40px",
+						"class": "wprm-padding-40"
+					},
+					{
+						"value": "50",
+						"label": "50px",
+						"class": "wprm-padding-50"
+					}
+				]
+			},
+			"column-mobile": {
+				"name": "Switch to Rows",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "mobile",
+				"options": [
+					{
+						"value": "never",
+						"label": "Never",
+						"class": "wprm-column-rows-never"
+					},
+					{
+						"value": "mobile",
+						"label": "On phones (480px screen)",
+						"class": ""
+					},
+					{
+						"value": "tablet",
+						"label": "On tablets (768px screen)",
+						"class": "wprm-column-rows-tablet"
+					},
+					{
+						"value": "recipe-900",
+						"label": "At 900px recipe card width",
+						"class": "wprm-column-rows-recipe-900"
+					},
+					{
+						"value": "recipe-800",
+						"label": "At 800px recipe card width",
+						"class": "wprm-column-rows-recipe-800"
+					},
+					{
+						"value": "recipe-700",
+						"label": "At 700px recipe card width",
+						"class": "wprm-column-rows-recipe-700"
+					},
+					{
+						"value": "recipe-600",
+						"label": "At 600px recipe card width",
+						"class": "wprm-column-rows-recipe-600"
+					},
+					{
+						"value": "recipe-500",
+						"label": "At 500px recipe card width",
+						"class": "wprm-column-rows-recipe-500"
+					},
+					{
+						"value": "recipe-400",
+						"label": "At 400px recipe card width",
+						"class": "wprm-column-rows-recipe-400"
+					}
+				]
+			},
+			"column-mobile-reverse": {
+				"name": "Reverse Order on Switch",
+				"type": "toggle",
+				"storage": "class",
+				"default": "0",
+				"options": [
+					{
+						"value": "0",
+						"label": "No",
+						"class": ""
+					},
+					{
+						"value": "1",
+						"label": "Yes",
+						"class": "wprm-column-rows-reverse"
+					}
+				]
+			},
+			"column-gap": {
+				"name": "Column Gap",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "none",
+				"prefix": "wprm-column-gap-",
+				"options": [
+					{
+						"value": "none",
+						"label": "None",
+						"class": ""
+					},
+					{
+						"value": "5",
+						"label": "5px",
+						"class": "wprm-column-gap-5"
+					},
+					{
+						"value": "10",
+						"label": "10px",
+						"class": "wprm-column-gap-10"
+					},
+					{
+						"value": "20",
+						"label": "20px",
+						"class": "wprm-column-gap-20"
+					},
+					{
+						"value": "30",
+						"label": "30px",
+						"class": "wprm-column-gap-30"
+					},
+					{
+						"value": "40",
+						"label": "40px",
+						"class": "wprm-column-gap-40"
+					},
+					{
+						"value": "50",
+						"label": "50px",
+						"class": "wprm-column-gap-50"
+					}
+				]
+			},
+			"row-gap": {
+				"name": "Row Gap",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "none",
+				"prefix": "wprm-row-gap-",
+				"options": [
+					{
+						"value": "none",
+						"label": "None",
+						"class": ""
+					},
+					{
+						"value": "5",
+						"label": "5px",
+						"class": "wprm-row-gap-5"
+					},
+					{
+						"value": "10",
+						"label": "10px",
+						"class": "wprm-row-gap-10"
+					},
+					{
+						"value": "20",
+						"label": "20px",
+						"class": "wprm-row-gap-20"
+					},
+					{
+						"value": "30",
+						"label": "30px",
+						"class": "wprm-row-gap-30"
+					},
+					{
+						"value": "40",
+						"label": "40px",
+						"class": "wprm-row-gap-40"
+					},
+					{
+						"value": "50",
+						"label": "50px",
+						"class": "wprm-row-gap-50"
+					}
+				]
+			},
+			"column-width": {
+				"name": "Column Width",
+				"type": "dropdown",
+				"storage": "class",
+				"default": "auto",
+				"prefix": "wprm-column-width-",
+				"options": [
+					{
+						"value": "auto",
+						"label": "Auto",
+						"class": ""
+					},
+					{
+						"value": "20",
+						"label": "20%",
+						"class": "wprm-column-width-20"
+					},
+					{
+						"value": "25",
+						"label": "25%",
+						"class": "wprm-column-width-25"
+					},
+					{
+						"value": "40",
+						"label": "40%",
+						"class": "wprm-column-width-40"
+					},
+					{
+						"value": "33",
+						"label": "33.33%",
+						"class": "wprm-column-width-33"
+					},
+					{
+						"value": "50",
+						"label": "50%",
+						"class": "wprm-column-width-50"
+					},
+					{
+						"value": "60",
+						"label": "60%",
+						"class": "wprm-column-width-60"
+					},
+					{
+						"value": "66",
+						"label": "66.66%",
+						"class": "wprm-column-width-66"
+					},
+					{
+						"value": "75",
+						"label": "75%",
+						"class": "wprm-column-width-75"
+					},
+					{
+						"value": "80",
+						"label": "80%",
+						"class": "wprm-column-width-80"
+					}
+				]
+			},
+			"custom": {
+				"name": "Custom Class",
+				"type": "text",
+				"storage": "custom-classes",
+				"help": "Should not start with wprm-",
+				"default": ""
+			}
+		}
+	},
+	"siteStyles": {
+		"$comment": "Site styles: values every template can follow. A template property follows a role when its comment says site=<role>, or when its id is listed here and its type matches. site=none keeps the template value. The comment /* wprm_site_styles=off */ in a template opts the whole template out. Values are swapped in at render time only; the template keeps its own value for export. Shortcode attributes follow a role when the shortcode names them in its site_<role> attribute (site_accent=\"button_color,border_color\") and their type matches the role; the attribute keeps the template value as the fallback.",
+		"optOut": "wprm_site_styles=off",
+		"attributePrefix": "site_",
+		"roles": {
+			"accent": {
+				"name": "Accent color",
+				"type": "color",
+				"propertyTypes": [
+					"color"
+				],
+				"properties": [
+					"accent_color"
+				]
+			},
+			"text": {
+				"name": "Text color",
+				"type": "color",
+				"propertyTypes": [
+					"color"
+				],
+				"properties": [
+					"ink_color",
+					"text_color",
+					"main_text"
+				]
+			},
+			"heading_font": {
+				"name": "Heading font",
+				"type": "font",
+				"propertyTypes": [
+					"font"
+				],
+				"properties": [
+					"heading_font",
+					"header_font_family",
+					"name_font_family"
+				]
+			},
+			"body_font": {
+				"name": "Body font",
+				"type": "font",
+				"propertyTypes": [
+					"font"
+				],
+				"properties": [
+					"main_font_family",
+					"font_family"
+				]
+			}
+		}
+	}
+}

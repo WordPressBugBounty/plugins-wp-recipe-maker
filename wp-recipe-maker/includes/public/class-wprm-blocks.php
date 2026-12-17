@@ -282,7 +282,7 @@ class WPRM_Blocks {
 
 			// No recipe find? ID is incorrect => show warning.
 			if ( ! $recipe ) {
-				return '<div class="wprm-recipe-block-invalid">' . __( 'This is a "WPRM Recipe" block with a non-existing recipe ID.', 'wp-recipe-maker' ) . '</div>';
+				return '<div class="wprm-recipe-block-invalid">' . __( 'Recipe not found. Use Replace in the block settings to choose another recipe.', 'wp-recipe-maker' ) . '</div>';
 			}
 
 			if ( isset( $atts['template'] ) && $atts['template'] ) {
@@ -325,7 +325,7 @@ class WPRM_Blocks {
 
 			// No list found? ID is incorrect => show warning.
 			if ( ! $list ) {
-				return '<div class="wprm-recipe-block-invalid">' . __( 'This is a "WPRM List" block with a non-existing recipe ID.', 'wp-recipe-maker' ) . '</div>';
+				return '<div class="wprm-recipe-block-invalid">' . __( 'List not found. Use Replace in the block settings to choose another list.', 'wp-recipe-maker' ) . '</div>';
 			}
 
 			if ( 'default' !== $list->template() ) {
@@ -541,9 +541,9 @@ class WPRM_Blocks {
 			}
 		}
 
-		$output .= WPRM_Shortcode_Snippets::recipe_snippet_shortcode( $atts );
-
-		return $output;
+		// A style tag alone prevents Gutenberg from showing the empty preview.
+		$snippet = WPRM_Shortcode_Snippets::recipe_snippet_shortcode( $atts );
+		return '' === $snippet ? '' : $output . $snippet;
 	}
 
 	/**

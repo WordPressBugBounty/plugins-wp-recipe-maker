@@ -61,8 +61,8 @@ window.WPRecipeMaker.grow = {
         window.growMe.addBookmark(atts).then( function(data) {
             WPRecipeMaker.grow.markAsSaved( recipeId );
         } )
-        .catch( function(data) {
-            WPRecipeMaker.grow.markAsSaved( recipeId );
+        .catch( () => {
+            // Grow also rejects when the reader cancels. Leave the save button available.
         } );
     },
     onClickSaved: ( el, e ) => {

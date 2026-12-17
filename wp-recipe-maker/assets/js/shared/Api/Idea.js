@@ -7,7 +7,8 @@ export default {
     get(id) {
         return ApiWrapper.call( `${ideaEndpoint}/${id}?t=${ Date.now() }` );
     },
-    save(idea) {
+    // requestOptions: optional ApiWrapper.call() options, like onFailure.
+    save(idea, requestOptions = {}) {
         const data = {
             idea,
         };
@@ -21,7 +22,7 @@ export default {
             method = 'PUT';
         }
 
-        return ApiWrapper.call( url, method, data );
+        return ApiWrapper.call( url, method, data, requestOptions );
     },
     updateStatus(ideaId, status) {
         const data = {

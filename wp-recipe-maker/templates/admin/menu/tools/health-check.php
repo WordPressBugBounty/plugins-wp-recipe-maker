@@ -9,17 +9,18 @@
  * @subpackage WP_Recipe_Maker/templates/admin/menu/tools
  */
 
-?>
-
-<div class="wrap wprm-tools">
-	<h2><?php esc_html_e( 'Running Health Check', 'wp-recipe-maker' ); ?></h2>
-	<?php
-	// translators: %d: number of posts left to process.
-	printf( esc_html( _n( 'Processing %d post', 'Processing %d posts', count( $posts ), 'wp-recipe-maker' ) ), count( $posts ) );
-	?>.
-	<?php
-	$progress_bar_type = 'tools';
-	include WPRM_DIR . 'templates/admin/progress-bar.php';
-	?>
-	<a href="<?php echo esc_url( admin_url( 'admin.php?page=wprecipemaker' ) ); ?>" id="wprm-tools-finished"><?php esc_html_e( 'Finished succesfully. Click here to continue.', 'wp-recipe-maker' ); ?></a>
-</div>
+$tool_title = __( 'Health Check', 'wp-recipe-maker' );
+$tool_description = __( 'Check recipes, posts and pages for problems. This can take a few minutes.', 'wp-recipe-maker' );
+$total = count( $posts );
+// translators: %d: number of items in this run.
+$scope = sprintf( _n( '%d post', '%d posts', $total, 'wp-recipe-maker' ), $total );
+if ( current_user_can( 'manage_options' ) && WPRM_Onboarding::has_full_help() ) {
+	$next_page = 'wprm_faq#wprm-help-check-title';
+	$next_label = __( 'View results in Help', 'wp-recipe-maker' );
+	$result = __( 'Your results are saved under Site check in Help.', 'wp-recipe-maker' );
+} else {
+	$next_page = 'wprm_tools';
+	$next_label = __( 'Back to Tools', 'wp-recipe-maker' );
+	$result = __( 'Check complete. An administrator with access to Help can review the results.', 'wp-recipe-maker' );
+}
+include __DIR__ . '/task.php';

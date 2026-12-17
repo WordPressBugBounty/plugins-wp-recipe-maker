@@ -1,0 +1,187 @@
+// Split an ingredient into parts (recipe/split-ingredient), in an editor dialog (dialog.scss).
+.wprm-recipe-editor-panel.wprm-recipe-editor-dialog.wprm-split-ingredient {
+    width: min(600px, 100%);
+}
+
+// The ingredient that is split, as its row reads.
+.wprm-split-ingredient-whole {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.wprm-split-ingredient-intro {
+    margin: 2px 0 var(--wprm-modal-space-3);
+    color: var(--wprm-modal-color-muted);
+}
+
+.wprm-split-ingredient-parts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--wprm-modal-color-border-light);
+}
+
+// One part reads as an ingredient line: its amount, the unit and name, then what that is in
+// the other unit system and its share of the whole.
+.wprm-split-ingredient-part {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    margin: 0;
+    padding: var(--wprm-modal-space-2) 0;
+    border-bottom: 1px solid var(--wprm-modal-color-border-light);
+}
+
+// The field of a part, and the last part's amount in the same place.
+.wprm-admin-modal .wprm-split-ingredient-amount {
+    flex: 0 0 96px;
+    width: 96px;
+    min-width: 0;
+}
+
+.wprm-split-ingredient-amount-rest {
+    box-sizing: border-box;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--wprm-modal-color-border-light);
+    border-radius: var(--wprm-modal-radius);
+    background: var(--wprm-modal-color-subtle);
+    line-height: 22px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wprm-admin-modal input.wprm-split-ingredient-field[aria-invalid="true"] {
+    border-color: #b32d2e;
+}
+
+.wprm-split-ingredient-name {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.wprm-split-ingredient-name-text {
+    overflow-wrap: anywhere;
+}
+
+// Under the name: that it is the rest, and the step that uses the part.
+.wprm-split-ingredient-note {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.wprm-split-ingredient-note-rest {
+    flex: none;
+
+    // Between the two notes.
+    &:not(:last-child)::after {
+        content: "\00b7";
+        margin-left: 6px;
+    }
+}
+
+.wprm-split-ingredient-note-step {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wprm-split-ingredient-converted,
+.wprm-split-ingredient-share {
+    flex: none;
+    color: var(--wprm-modal-color-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wprm-split-ingredient-share {
+    min-width: 44px;
+    text-align: right;
+}
+
+.wprm-split-ingredient-remove {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--wprm-modal-radius);
+    background: transparent;
+    cursor: pointer;
+
+    .wprm-admin-icon {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--wprm-modal-color-border);
+        background: var(--wprm-modal-color-subtle);
+
+        .wprm-admin-icon {
+            opacity: 1;
+        }
+    }
+}
+
+.wprm-recipe-editor .wprm-split-ingredient-add {
+    margin-top: var(--wprm-modal-space-3);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.wprm-split-ingredient-problem {
+    margin: var(--wprm-modal-space-3) 0 0;
+    color: #b32d2e;
+}
+
+// "Remove split" is not the way out: quiet until pointed at.
+.wprm-recipe-editor .wprm-split-ingredient-undo {
+    color: var(--wprm-modal-color-muted);
+
+    &:hover,
+    &:focus {
+        color: #b32d2e;
+    }
+}
+
+// Narrow: the converted amount and the share go under the name.
+@media screen and (max-width: 600px) {
+    .wprm-split-ingredient-part {
+        flex-wrap: wrap;
+    }
+
+    .wprm-admin-modal .wprm-split-ingredient-amount {
+        flex-basis: 80px;
+        width: 80px;
+    }
+
+    .wprm-split-ingredient-name {
+        flex: 1 1 0;
+    }
+}
+
+// Phones show fields at 16px, so the browser doesn't zoom in on them (layouts.scss).
+.wprm-recipe-editor-phone .wprm-split-ingredient-amount-rest {
+    font-size: 16px;
+}

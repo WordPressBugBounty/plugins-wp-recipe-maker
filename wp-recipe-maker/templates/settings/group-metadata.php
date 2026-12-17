@@ -221,7 +221,7 @@ $metadata = array(
 				array(
 					'id' => 'metadata_only_show_for_first_recipe',
 					'name' => __( 'Only show metadata for first recipe', 'wp-recipe-maker' ),
-					'description' => __( 'When enabled, only the metadata for the very first food recipe on the page well get added.', 'wp-recipe-maker' ),
+					'description' => __( 'When enabled, only the metadata for the very first food recipe on the page will get added.', 'wp-recipe-maker' ),
 					'type' => 'toggle',
 					'default' => false,
 				),

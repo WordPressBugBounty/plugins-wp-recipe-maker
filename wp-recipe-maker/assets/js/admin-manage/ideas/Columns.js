@@ -6,6 +6,8 @@ import TextFilter from '../general/TextFilter';
 import Api from 'Shared/Api';
 import Icon from 'Shared/Icon';
 import { __wprm } from 'Shared/Translations';
+import { confirmDelete } from '../dialogs';
+import actionLabel from '../general/actionLabel';
 import { getIdeaLabel, ideaSourceOptions, ideaStatusFilterOptions, ideaStatusOptions, ideaTypeOptions } from 'Shared/Ideas';
 
 const renderSelectFilter = ( options, value, onChange, showAllLabel = __wprm( 'All' ) ) => (
@@ -43,6 +45,7 @@ export default {
                         <Icon
                             type="pencil"
                             title={ __wprm( 'Edit Idea' ) }
+                            label={ actionLabel( __wprm( 'Edit Idea' ), row.original.name ) }
                             onClick={ () => {
                                 WPRM_Modal.open( 'idea', {
                                     idea: row.original,
@@ -53,8 +56,9 @@ export default {
                         <Icon
                             type="trash"
                             title={ __wprm( 'Delete Idea' ) }
-                            onClick={ () => {
-                                if ( confirm( `${ __wprm( 'Are you sure you want to delete' ) } "${ row.original.name }"?` ) ) {
+                            label={ actionLabel( __wprm( 'Delete Idea' ), row.original.name ) }
+                            onClick={ async () => {
+                                if ( await confirmDelete( { title: __wprm( 'Delete Idea' ), name: row.original.name } ) ) {
                                     Api.idea.delete( row.original.id, true ).then( () => datatable.refreshData() );
                                 }
                             } }
@@ -74,20 +78,23 @@ export default {
                 id: 'name',
                 accessor: 'name',
                 Filter: ( props ) => <TextFilter { ...props } />,
-                Cell: row => (
-                    <a
-                        href="#"
-                        onClick={ ( event ) => {
-                            event.preventDefault();
-                            WPRM_Modal.open( 'idea', {
-                                idea: row.original,
-                                saveCallback: () => datatable.refreshData(),
-                            } );
-                        } }
-                    >
-                        { row.value ? he.decode( row.value ) : '' }
-                    </a>
-                ),
+                Cell: row => {
+                    // The same look as the name on every other table.
+                    const name = row.value ? he.decode( row.value ) : '';
+                    return (
+                        <button
+                            type="button"
+                            className="wprm-manage-primary-open"
+                            title={ name }
+                            onClick={ () => {
+                                WPRM_Modal.open( 'idea', {
+                                    idea: row.original,
+                                    saveCallback: () => datatable.refreshData(),
+                                } );
+                            } }
+                        >{ name }</button>
+                    );
+                },
             },
             {
                 Header: __wprm( 'Summary' ),
@@ -123,7 +130,10 @@ export default {
                 Header: __wprm( 'Status' ),
                 id: 'status',
                 accessor: 'status',
+                exportValue: ( status ) => getIdeaLabel( 'status', status ),
                 width: 150,
+                // The status select stays readable when the table is narrow.
+                minWidth: 140,
                 Filter: ( { filter, onChange } ) => renderSelectFilter( ideaStatusFilterOptions.filter( ( option ) => 'all' !== option.value ), filter ? filter.value : 'all', onChange, __wprm( 'All' ) ),
                 Cell: row => (
                     <select
@@ -145,6 +155,7 @@ export default {
                 Header: __wprm( 'Type' ),
                 id: 'type',
                 accessor: 'type',
+                exportValue: ( type ) => getIdeaLabel( 'type', type ),
                 width: 140,
                 Filter: ( { filter, onChange } ) => renderSelectFilter( ideaTypeOptions, filter ? filter.value : 'all', onChange ),
                 Cell: row => getIdeaLabel( 'type', row.value ),
@@ -153,6 +164,7 @@ export default {
                 Header: __wprm( 'Source' ),
                 id: 'source',
                 accessor: 'source',
+                exportValue: ( source ) => getIdeaLabel( 'source', source ),
                 width: 180,
                 Filter: ( { filter, onChange } ) => renderSelectFilter( ideaSourceOptions, filter ? filter.value : 'all', onChange ),
                 Cell: row => getIdeaLabel( 'source', row.value ),
@@ -160,6 +172,7 @@ export default {
             {
                 Header: __wprm( 'Created' ),
                 id: 'date',
+                dateFormat: 'date',
                 accessor: 'date',
                 width: 150,
                 Filter: ( props ) => <TextFilter { ...props } />,
@@ -167,6 +180,7 @@ export default {
             {
                 Header: __wprm( 'Last Updated' ),
                 id: 'last_updated',
+                dateFormat: 'date',
                 accessor: 'last_updated',
                 width: 150,
                 Filter: ( props ) => <TextFilter { ...props } />,

@@ -358,17 +358,9 @@ class WPRM_Shortcode_Other {
 							return $output;
 						}
 
-						// Calculate split amount from parent amount and percentage
-						$parent_amount = isset( $found_ingredient['amount'] ) ? $found_ingredient['amount'] : '';
-						$parent_amount_parsed = WPRM_Recipe_Parser::parse_quantity( $parent_amount );
-
-							$split_amount = '';
-							if ( $parent_amount_parsed > 0 ) {
-								$split_amount_parsed = ( $parent_amount_parsed * $split_percentage ) / 100;
-
-								// Format the calculated amount.
-								$split_amount = WPRM_Recipe_Parser::format_quantity( $split_amount_parsed, $decimals, WPRM_Settings::get( 'fractions_enabled' ), true );
-							}
+						$split_amount = WPRM_Recipe_Parser::format_split_quantity(
+							$found_ingredient['amount'] ?? '', $split_percentage, $decimals, WPRM_Settings::get( 'fractions_enabled' )
+						);
 
 						// Use parent's unit
 						$unit = isset( $found_ingredient['unit'] ) ? $found_ingredient['unit'] : '';
@@ -379,7 +371,7 @@ class WPRM_Shortcode_Other {
 						}
 
 						$ingredient_name = isset( $found_ingredient['name'] ) ? $found_ingredient['name'] : '';
-						$split_amount_parsed_for_plural = WPRM_Recipe_Parser::parse_quantity( $split_amount );
+						$split_amount_parsed_for_plural = WPRM_Recipe_Parser::get_form_quantity( $split_amount ) ?: WPRM_Recipe_Parser::parse_quantity( $split_amount );
 
 						if ( $is_split && $split_amount_parsed_for_plural > 0 ) {
 							// Split-specific unit singular/plural.
@@ -427,17 +419,15 @@ class WPRM_Shortcode_Other {
 								if ( isset( $ingredient_for_output['converted'] ) && is_array( $ingredient_for_output['converted'] ) ) {
 									foreach ( $ingredient_for_output['converted'] as $system => $converted ) {
 										if ( isset( $converted['amount'] ) && '' !== $converted['amount'] ) {
-											$converted_amount = WPRM_Recipe_Parser::parse_quantity( $converted['amount'] );
-
-											if ( $converted_amount > 0 ) {
-												$converted_split = ( $converted_amount * $split_percentage ) / 100;
-												// Check system-specific fraction setting, fall back to general setting.
-												$allow_fractions = WPRM_Settings::get( 'unit_conversion_system_' . $system . '_fractions' );
-												$ingredient_for_output['converted'][ $system ]['amount'] = WPRM_Recipe_Parser::format_quantity( $converted_split, $decimals, $allow_fractions, true );
-											$ingredient_for_output['converted'][ $system ]['unit'] = $get_unit_for_amount(
+											$converted_split = WPRM_Recipe_Parser::format_split_quantity(
+												$converted['amount'], $split_percentage, $decimals, WPRM_Settings::get( 'unit_conversion_system_' . $system . '_fractions' )
+											);
+											if ( '' !== $converted_split ) {
+												$ingredient_for_output['converted'][ $system ]['amount'] = $converted_split;
+												$ingredient_for_output['converted'][ $system ]['unit'] = $get_unit_for_amount(
 													isset( $converted['unit'] ) ? $converted['unit'] : '',
 													isset( $converted['unit_id'] ) ? intval( $converted['unit_id'] ) : 0,
-													$converted_split
+													WPRM_Recipe_Parser::get_form_quantity( $converted_split )
 												);
 											} else {
 												$ingredient_for_output['converted'][ $system ]['amount'] = '';
@@ -616,8 +606,8 @@ nn	 * Set the count and total for the recipe counter shortcode.
 	 * @param	mixed $content	Content in between the shortcodes.
 	 */
 	public static function condition_shortcode( $atts, $content ) {
-		// If we're in the template editor preview, just return the content.
-		if ( isset( $GLOBALS['wp']->query_vars['rest_route'] ) && '/wp-recipe-maker/v1/template/preview' === $GLOBALS['wp']->query_vars['rest_route'] ) {
+		// On the Template Editor's canvas, show the content: every block stays visible and selectable.
+		if ( class_exists( 'WPRM_Template_Canvas' ) && WPRM_Template_Canvas::is_rendering() ) {
 			return do_shortcode( $content );
 		}
 

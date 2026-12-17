@@ -5,8 +5,13 @@ import Button from 'Shared/Button';
 import { __wprm } from 'Shared/Translations';
 
 import FieldText from './FieldText';
+import Notice from 'Modal/general/Notice';
+
+import FieldMediaTile from './FieldMediaTile';
  
 const FieldPinImage = (props) => {
+    const notice = React.useRef( null );
+
     const hasUpload = props.id > 0;
     const hasRepinId = ! hasUpload && ( -1 == props.id || props.repin );
     const hasImage = hasUpload || hasRepinId;
@@ -26,7 +31,7 @@ const FieldPinImage = (props) => {
                 }
 
                 if ( warnings.length ) {
-                    alert( `${ __wprm( 'Warning! We recommend making sure the image meets the following requirements:' ) }\n\n${ warnings.join( '\n' ) }` );
+                    notice.current.show( `${ __wprm( 'Warning! We recommend making sure the image meets the following requirements:' ) }\n\n${ warnings.join( '\n' ) }`, 'warning', '[data-wprm-image-control]' );
                 }
             }
 
@@ -36,7 +41,21 @@ const FieldPinImage = (props) => {
 
     return (
         <div className="wprm-admin-modal-field-image">
+            <Notice ref={ notice } />
             {
+                props.tile && ! hasRepinId
+                ?
+                <FieldMediaTile icon="pinterest" image={ hasUpload && props.url } onClick={ selectImage }>
+                    <button type="button" className="button-link" onClick={ selectImage }>{ hasUpload ? __wprm( 'Change Image' ) : __wprm( 'Select Image' ) }</button>
+                    {
+                        hasUpload
+                        ?
+                        <button type="button" className="button-link" onClick={ () => props.onChange( 0, '' ) }>{ __wprm( 'Remove Image' ) }</button>
+                        :
+                        <button type="button" className="button-link" onClick={ () => props.onChange( -1, '' ) }>{ __wprm( 'Use Repin ID' ) }</button>
+                    }
+                </FieldMediaTile>
+                :
                 hasImage
                 ?
                 <Fragment>
@@ -44,18 +63,28 @@ const FieldPinImage = (props) => {
                         hasUpload
                         ?
                         <div className="wprm-admin-modal-field-image-preview">
-                            <img
+                            <button
+                                type="button"
+                                className="wprm-admin-modal-field-media-preview-button"
+                                aria-label={ __wprm( 'Change Image' ) }
+                                tabIndex={ props.disableTab ? '-1' : null }
                                 onClick={ selectImage }
-                                src={ props.url }
-                            />
-                            <a
-                                href="#"
+                            >
+                                <img
+                                    data-wprm-image-control
+                                    src={ props.url }
+                                    alt=""
+                                />
+                            </button>
+                            <button
+                                type="button"
+                                className="button-link"
                                 tabIndex={ props.disableTab ? '-1' : null }
                                 onClick={ (e) => {
                                     e.preventDefault();
                                     props.onChange( 0, '' );
                                 } }
-                            >{ __wprm( 'Remove Image' ) }</a>
+                            >{ __wprm( 'Remove Image' ) }</button>
                         </div>
                         :
                         <Fragment>
@@ -66,13 +95,14 @@ const FieldPinImage = (props) => {
                                 }}
                                 placeholder="123455679"
                             />
-                            <a
-                                href="#"
+                            <button
+                                type="button"
+                                className="button-link"
                                 onClick={ (e) => {
                                     e.preventDefault();
                                     props.onChange( 0, '', '' );
                                 } }
-                            >{ __wprm( 'Remove Repin ID' ) }</a>
+                            >{ __wprm( 'Remove Repin ID' ) }</button>
                         </Fragment>
                     }
                 </Fragment>

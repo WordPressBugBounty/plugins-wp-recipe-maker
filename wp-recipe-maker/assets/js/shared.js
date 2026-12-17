@@ -3,10 +3,18 @@ import { publishAdminRuntime } from './runtime/admin';
 import ReactDOM from 'react-dom';
 import React from 'react';
 import ApiWrapper from './shared/ApiWrapper';
+import { installRequestFailureHost } from './shared/RequestFailureNotice';
+import { confirmDialog, alertDialog, promptDialog } from './shared/DialogRequest';
 
 // Global variables.
 import { createHooks } from '@wordpress/hooks';
 let hooks = publishAdminRuntime( createHooks() );
+
+// The one notice for failed requests of every Free and Premium admin bundle. Renders nothing until one fails.
+installRequestFailureHost();
+
+// The plugin's own dialogs, for scripts that aren't bundled (like the Classic editor's TinyMCE plugin).
+window.WPRM_Dialog = { confirm: confirmDialog, alert: alertDialog, prompt: promptDialog };
 
 const getModalEndpoint = () => {
 	if (
@@ -46,11 +54,13 @@ hooks.addFilter( 'api', 'wp-recipe-maker/ingredient-unit-connector-api', ( api )
 // Apply this in the shared bundle so older Premium bundles use the same metadata route.
 hooks.addFilter( 'api', 'wp-recipe-maker/ingredient-metadata-api', ( api ) => {
 	const updateTaxonomyMeta = api.manage.updateTaxonomyMeta;
-	api.manage.updateTaxonomyMeta = function( type, id, meta ) {
+	// requestOptions (like onFailure) are passed on in both cases, or the caller's own way of showing a
+	// failure is lost and the shared notice opens as well.
+	api.manage.updateTaxonomyMeta = function( type, id, meta, requestOptions = {} ) {
 		if ( 'ingredient' === type ) {
-			return ApiWrapper.call( `${ wprm_admin.endpoints.manage }/ingredient/${ id }/meta`, 'POST', { ingredient: meta } );
+			return ApiWrapper.call( `${ wprm_admin.endpoints.manage }/ingredient/${ id }/meta`, 'POST', { ingredient: meta }, requestOptions );
 		}
-		return updateTaxonomyMeta.call( this, type, id, meta );
+		return updateTaxonomyMeta.call( this, type, id, meta, requestOptions );
 	};
 	return api;
 } );

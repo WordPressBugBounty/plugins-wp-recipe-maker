@@ -1,0 +1,281 @@
+// A form in the dialog frame (general/frame.scss), drawn with general/DialogForm.js: labels above
+// their fields as in the editor's sections, hints under them, a two-column grid where fields are
+// short. Used by the Manage windows (custom taxonomy, idea, custom field, Amazon product) and
+// the input-fields window.
+.wprm-admin-modal-frame {
+    .wprm-dialog-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--wprm-modal-space-4);
+        margin: 0;
+    }
+
+    .wprm-dialog-form-intro {
+        margin: 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .wprm-dialog-form-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--wprm-modal-space-4);
+
+        @media (max-width: 480px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .wprm-dialog-form-field {
+        min-width: 0;
+    }
+
+    .wprm-dialog-form-field-wide {
+        grid-column: 1 / -1;
+    }
+
+    .wprm-dialog-form-label {
+        display: block;
+        margin: 0 0 var(--wprm-modal-space-1);
+        padding: 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .wprm-dialog-form-hint {
+        margin: var(--wprm-modal-space-1) 0 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 1.5;
+
+        code {
+            font-size: 12px;
+        }
+    }
+
+    .wprm-dialog-form-hint-error {
+        color: #b32d2e;
+    }
+
+    .wprm-dialog-form-field input[type="text"],
+    .wprm-dialog-form-field input[type="number"],
+    .wprm-dialog-form-field input[type="search"],
+    .wprm-dialog-form-field textarea {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    input[aria-invalid="true"],
+    textarea[aria-invalid="true"] {
+        border-color: #d63638;
+        box-shadow: 0 0 0 1px #d63638;
+    }
+
+    // What saving affects, like every recipe that uses a unit: a quiet note, not an alarm.
+    .wprm-dialog-form-warning {
+        display: flex;
+        gap: var(--wprm-modal-space-2);
+        align-items: flex-start;
+        margin: 0;
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        border: 1px solid #f0e2b6;
+        border-radius: var(--wprm-modal-radius);
+        background: #fcf9e8;
+        color: var(--wprm-modal-color-text);
+        font-size: 13px;
+        line-height: 1.5;
+
+        .wprm-admin-icon,
+        svg {
+            flex: 0 0 auto;
+            width: 16px;
+            height: 16px;
+            margin-top: 2px;
+        }
+    }
+
+    // A checkbox with its label after it.
+    .wprm-dialog-form-check {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--wprm-modal-space-2);
+        font-size: 14px;
+        line-height: 1.4;
+        cursor: pointer;
+
+        input[type="checkbox"] {
+            flex: 0 0 auto;
+            margin: 0;
+        }
+    }
+
+    // A fixed start of the value, like wprm_ before a taxonomy key: drawn in the field.
+    .wprm-dialog-form-prefixed {
+        display: flex;
+        align-items: stretch;
+
+        > span {
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            border: 1px solid #8c8f94;
+            border-right: 0;
+            border-radius: 4px 0 0 4px;
+            background: var(--wprm-modal-color-subtle, #f6f7f7);
+            color: var(--wprm-modal-color-muted);
+            font-family: Menlo, Consolas, monospace;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        input[type="text"] {
+            flex: 1 1 auto;
+            min-width: 0;
+            border-radius: 0 4px 4px 0;
+        }
+    }
+
+    .wprm-dialog-form-mono {
+        font-family: Menlo, Consolas, monospace;
+    }
+
+    // An on/off option with its explanation, like archive pages for a taxonomy.
+    .wprm-dialog-form-switch {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--wprm-modal-space-3);
+        cursor: pointer;
+
+        .wprm-recipe-editor-switch {
+            margin-top: 1px;
+        }
+    }
+
+    .wprm-dialog-form-switch-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 13px;
+        line-height: 1.4;
+
+        strong {
+            font-size: 14px;
+        }
+
+        span {
+            color: var(--wprm-modal-color-muted);
+        }
+    }
+
+    // What an option opens, under it and indented to its text.
+    .wprm-dialog-form-nested {
+        margin: var(--wprm-modal-space-3) 0 0 calc(34px + var(--wprm-modal-space-3));
+    }
+
+    // Choices as cards, the picked one outlined, like the nutrient window's types.
+    .wprm-dialog-form-choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--wprm-modal-space-2);
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        legend {
+            grid-column: 1 / -1;
+            float: left;
+            width: 100%;
+        }
+
+        @media (max-width: 480px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .wprm-dialog-form-choice {
+        display: flex;
+        gap: var(--wprm-modal-space-2);
+        align-items: flex-start;
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: var(--wprm-modal-radius);
+        cursor: pointer;
+
+        input {
+            flex: 0 0 auto;
+            margin: 2px 0 0;
+
+            // The card shows the focus, not a second ring around the radio inside it.
+            &:focus {
+                box-shadow: none;
+                outline: none;
+            }
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--wprm-admin-accent, #2271b1);
+            outline-offset: 2px;
+        }
+
+        &.wprm-dialog-form-choice-checked {
+            border-color: var(--wprm-admin-accent, #2271b1);
+            box-shadow: 0 0 0 1px var(--wprm-admin-accent, #2271b1);
+        }
+    }
+
+    .wprm-dialog-form-choice-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 13px;
+        line-height: 1.4;
+
+        strong {
+            font-size: 14px;
+        }
+
+        span {
+            color: var(--wprm-modal-color-muted);
+        }
+    }
+
+    // A quiet line about where something came from, like an idea the AI assistant suggested.
+    .wprm-dialog-form-note {
+        margin: 0;
+        padding: var(--wprm-modal-space-2) var(--wprm-modal-space-3);
+        border-radius: var(--wprm-modal-radius);
+        background: var(--wprm-modal-color-subtle, #f6f7f7);
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    // A save that went through while the window stays open, where a failure would be.
+    .wprm-dialog-form-status {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--wprm-modal-color-muted);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    // A failed save or a field to change first, at the start of the footer: the buttons stay at its end.
+    .wprm-dialog-form-error {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 13px;
+        line-height: 1.4;
+
+        // Only what went wrong is red; the advice after it reads as normal text.
+        strong {
+            color: #b32d2e;
+        }
+
+        .button-link {
+            margin-left: var(--wprm-modal-space-2);
+        }
+    }
+}

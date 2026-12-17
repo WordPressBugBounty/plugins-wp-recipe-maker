@@ -145,7 +145,7 @@ $integrations = array(
 			'settings' => array(
 				array(
 					'name' => '',
-					'description' => __( 'Click the button to the right to register directly with Chicory and set up revenue payment. Please note that enabling the Activate Chicory toggle below will not automatically set up payment. Note: If you work with Mediavine, you can enable Chicory directly through your Mediavine dashboard.', 'wp-recipe-maker' ),
+					'description' => __( 'Use the sign-up button to register directly with Chicory and set up revenue payment. Please note that enabling the Activate Chicory toggle will not automatically set up payment. Note: If you work with Mediavine, you can enable Chicory directly through your Mediavine dashboard.', 'wp-recipe-maker' ),
 					'type' => 'button',
 					'button' => __( 'Sign Up with Chicory', 'wp-recipe-maker' ),
 					'link' => 'https://chicoryco.typeform.com/to/y3PgIV0m?typeform-source=chicory.co',
@@ -153,7 +153,7 @@ $integrations = array(
 				array(
 					'id' => 'integration_chicory_activate',
 					'name' => __( 'Activate Chicory', 'wp-recipe-maker' ),
-					'description' => __( 'Enable to activate Chicory on your site after registering by clicking the sign-up link above.', 'wp-recipe-maker' ),
+					'description' => __( 'Enable to activate Chicory on your site after registering with the sign-up button.', 'wp-recipe-maker' ),
 					'documentation' => 'https://help.bootstrapped.ventures/article/341-chicory-integration',
 					'type' => 'toggle',
 					'default' => false,

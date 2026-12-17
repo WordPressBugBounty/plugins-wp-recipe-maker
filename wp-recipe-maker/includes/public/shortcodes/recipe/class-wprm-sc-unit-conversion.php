@@ -53,6 +53,26 @@ class WPRM_SC_Unit_Conversion extends WPRM_Template_Shortcode {
 					'value' => 'links',
 				),
 			),
+			'links_style' => array(
+				'default' => 'bold',
+				'type' => 'dropdown',
+				'options' => array(
+					'bold' => 'Active Link in Bold',
+					'underline' => 'Only Active Link Underlined',
+				),
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'links',
+				),
+			),
+			'links_gap' => array(
+				'default' => '',
+				'type' => 'size',
+				'dependency' => array(
+					'id' => 'style',
+					'value' => 'links',
+				),
+			),
 			'button_background' => array(
 				'default' => '#ffffff',
 				'type' => 'color',
