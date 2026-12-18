@@ -14,7 +14,7 @@ const EMPTY_CUSTOM_TIME = { label: '', time: 0, zero: false };
 
 /**
  * Times: prep, cook, the custom times and the total in one row, one free-text field per time
- * (docs/plans/20.0.0-recipe-modal.md, section 4.1 and section 20, items 20 and 21). The
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 4.1 and section 20, items 20 and 21). The
  * `times` group id of the modal before 20.0.0 is this section's id again.
  *
  * A recipe can have several custom times, each with a label typed over where it stands. The

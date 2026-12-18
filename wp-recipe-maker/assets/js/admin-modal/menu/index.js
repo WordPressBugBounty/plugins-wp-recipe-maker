@@ -157,7 +157,7 @@ export default class Menu extends Component {
 
     /**
      * The Recipes group for someone without a recipe to insert or copy: the two ways to start, and
-     * what comes once there is one (docs/plans/20.0.0-onboarding.md).
+     * what comes once there is one (docs/plans/archive/20.0.0-onboarding.md).
      *
      * @return {Object}
      */

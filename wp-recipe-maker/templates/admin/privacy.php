@@ -14,6 +14,18 @@
 <h2><?php esc_html_e( 'What personal data we collect and why we collect it', 'wp-recipe-maker' ); ?></h2>
 <h3><?php esc_html_e( 'Embedded recipe videos', 'wp-recipe-maker' ); ?></h3>
 <p><?php esc_html_e( 'Some recipes include videos from providers such as YouTube or Vimeo. When your browser loads a video player or preview image, the provider receives your IP address and may use cookies or record how you interact with the video. Even when the player loads only after you click, the preview image may load directly from the provider before you click.', 'wp-recipe-maker' ); ?></p>
+<p><?php esc_html_e( 'When YouTube metadata lookups are enabled, our server requests video details for recipe search results. If we select the free service, Bootstrapped Ventures receives the video ID, plugin version and server IP address and retrieves the details from YouTube. If we use our own API key, our server contacts Google directly instead.', 'wp-recipe-maker' ); ?></p>
+<h3><?php esc_html_e( 'Sharing recipes on Pinterest', 'wp-recipe-maker' ); ?></h3>
+<p><?php
+$wprm_pin_method = WPRM_Settings::get( 'pinterest_pin_method' );
+if ( 'pinitjs' === $wprm_pin_method ) {
+	esc_html_e( 'When you open a page with a Pin Recipe button, your browser may load a script from Pinterest. Pinterest receives your IP address when the script loads, even if you never click the button.', 'wp-recipe-maker' );
+} elseif ( 'pinitjs_lazy' === $wprm_pin_method ) {
+	esc_html_e( 'When you hover over, focus on or touch the Pin Recipe button, your browser may load a script from Pinterest before you click. Pinterest receives your IP address when the script loads.', 'wp-recipe-maker' );
+} else {
+	esc_html_e( 'The Pin Recipe button links to Pinterest without loading a Pinterest script on our site. If you follow the link, your browser connects to Pinterest.', 'wp-recipe-maker' );
+}
+?></p>
 <h3><?php esc_html_e( 'Local recipe analytics', 'wp-recipe-maker' ); ?></h3>
 <p><?php esc_html_e( 'When local analytics is enabled, we record how visitors use recipes, for example when they print a recipe, follow a link or submit a rating. We store the time, action, recipe and post IDs, visitor ID, and any available IP address, browser user agent and logged-in WordPress user ID in this website’s database. Depending on the action, we may also store details such as the link URL, comment ID or rating. IP addresses and user agents are not anonymised or hashed.', 'wp-recipe-maker' ); ?></p>
 <p><?php

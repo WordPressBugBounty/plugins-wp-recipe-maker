@@ -93,7 +93,7 @@ const KitchenFullPage = () => {
                     <h2>{connected ? __wprm( 'Manage connection' ) : __wprm( 'Connect this site' )}</h2>
                     <p>{connected ? __wprm( 'Test the connection or disconnect this site.' ) : __wprm( 'You will be sent to WPRM Kitchen to log in and choose a workspace.' )}</p>
                 </div>
-                <KitchenConnection settingsChanged={false} onStatusChange={setStatus} />
+                <KitchenConnection settingsChanged={false} onStatusChange={setStatus} entryPoint="kitchen_page" />
             </section>
         </div>
     );

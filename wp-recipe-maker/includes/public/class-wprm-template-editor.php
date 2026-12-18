@@ -165,33 +165,34 @@ class WPRM_Template_Editor {
 	}
 
 	/**
-	 * Texts of the editor with a count, in every plural form of the site's language, and which form
-	 * each count takes. Languages have from one to six forms; the editor picks with the table, so
-	 * no plural formula has to run in the browser.
+	 * Texts of the editor with a count, grouped by the translations WordPress returns for each
+	 * count. The editor picks with the table, so no plural formula has to run in the browser.
 	 *
 	 * @since 20.0.0
-	 * @return array { index: form for the counts 0 to 199 (larger counts: 100 + count % 100), forms: English one => forms }.
+	 * @return array { index: row for counts 0 to 199 (larger counts: 100 + count % 100), forms: English singular => texts by row }.
 	 */
 	public static function plural_translations() {
 		$nooped = include WPRM_DIR . 'includes/public/template-editor/template-editor-plurals.php';
-		$translations = get_translations_for_domain( 'wp-recipe-maker' );
 		$index = array();
-		$sample = array();
-		for ( $count = 0; $count < 200; $count++ ) {
-			$form = intval( $translations->select_plural_form( $count ) );
-			$index[] = $form;
-			if ( ! isset( $sample[ $form ] ) ) {
-				$sample[ $form ] = $count;
-			}
-		}
-		ksort( $sample );
 		$forms = array();
-		foreach ( $nooped as $noop ) {
-			$texts = array();
-			foreach ( $sample as $form => $count ) {
-				$texts[ $form ] = translate_nooped_plural( $noop, $count, 'wp-recipe-maker' );
+		$rows = array();
+		for ( $count = 0; $count < 200; $count++ ) {
+			// Compare the entire row. French uses the same form for 0 and 1, but a missing
+			// translation still falls back to two different English forms.
+			$row = array();
+			foreach ( $nooped as $noop ) {
+				$row[ $noop['singular'] ] = translate_nooped_plural( $noop, $count, 'wp-recipe-maker' );
 			}
-			$forms[ $noop['singular'] ] = $texts;
+
+			$form = array_search( $row, $rows, true );
+			if ( false === $form ) {
+				$form = count( $rows );
+				$rows[] = $row;
+				foreach ( $row as $singular => $text ) {
+					$forms[ $singular ][] = $text;
+				}
+			}
+			$index[] = $form;
 		}
 		return array(
 			'index' => $index,

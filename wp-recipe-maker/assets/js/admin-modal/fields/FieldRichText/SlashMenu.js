@@ -5,7 +5,7 @@ import { formatText } from 'Shared/placeholders';
 import Tooltip from 'Shared/Tooltip';
 
 /**
- * The "/" menu at the cursor (docs/plans/20.0.0-recipe-modal.md, section 10.4). Focus stays
+ * The "/" menu at the cursor (docs/plans/archive/20.0.0-recipe-modal.md, section 10.4). Focus stays
  * in the editor, which points at the active entry with aria-activedescendant; the mouse
  * chooses without taking focus.
  *

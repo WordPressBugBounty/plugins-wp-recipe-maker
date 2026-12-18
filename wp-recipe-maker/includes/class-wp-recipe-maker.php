@@ -31,8 +31,8 @@ class WP_Recipe_Maker {
 	 * @since    1.0.0
 	 */
 	private function define_constants() {
-		define( 'WPRM_VERSION', '20.0.0' );
-		define( 'WPRM_PREMIUM_VERSION_RECOMMENDED', '20.0.0' );
+		define( 'WPRM_VERSION', '20.0.1' );
+		define( 'WPRM_PREMIUM_VERSION_RECOMMENDED', '20.0.1' );
 		define( 'WPRM_PREMIUM_VERSION_REQUIRED', '20.0.0' );
 		define( 'WPRM_POST_TYPE', 'wprm_recipe' );
 		define( 'WPRM_IDEA_POST_TYPE', 'wprm_idea' );
@@ -169,6 +169,7 @@ class WP_Recipe_Maker {
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-saver.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-list-shortcode.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata-rank-math.php' );
+		require_once( WPRM_DIR . 'includes/public/class-wprm-youtube.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata-video.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-metadata.php' );
 		require_once( WPRM_DIR . 'includes/public/class-wprm-migrations.php' );

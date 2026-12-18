@@ -287,6 +287,12 @@ class WPRM_Api_App_Kitchen {
 	const PROTOCOL_VERSION = 1;
 	const PAIRING_TTL = 600;
 	const CONNECTION_OPTION = 'wprm_kitchen_connection';
+
+	/**
+	 * Screens that start a connection, sent along as `entry_point` (Kitchen's signup attribution).
+	 * Only these exact values are sent; anything else is left out.
+	 */
+	const ENTRY_POINTS = array( 'template_editor', 'kitchen_page', 'settings', 'onboarding', 'dashboard' );
 	const PENDING_OPTION = 'wprm_kitchen_pending';
 	const ERROR_OPTION = 'wprm_kitchen_error';
 	const SITE_ID_OPTION = 'wprm_kitchen_site_id';
@@ -376,6 +382,9 @@ class WPRM_Api_App_Kitchen {
 	/**
 	 * Begin plugin-start pairing with PKCE S256.
 	 *
+	 * With `entry_point` (one of ENTRY_POINTS) Kitchen learns which screen started it, for its
+	 * signup attribution; nothing else about the site or person is added.
+	 *
 	 * With `window` the pairing was started from the connect window (onboarding, Template Editor),
 	 * which sends the browser to Kitchen in a small window of its own: the callback then tells
 	 * the WPRM Kitchen page to finish there and close itself (a display-only flag, see
@@ -399,14 +408,21 @@ class WPRM_Api_App_Kitchen {
 			return $path;
 		}
 
-		$response = WPRM_Kitchen_Client::post( $path, array(
+		$body = array(
 			'protocol_version' => self::PROTOCOL_VERSION,
 			'site_url' => untrailingslashit( home_url() ),
 			'api_url' => self::api_url(),
 			'callback_url' => self::authorize_url(),
 			'code_challenge' => $challenge,
 			'code_challenge_method' => 'S256',
-		) );
+		);
+		// Where the connection was started, so Kitchen can tell which screen leads to new accounts.
+		$entry_point = $request instanceof WP_REST_Request ? $request->get_param( 'entry_point' ) : '';
+		if ( is_string( $entry_point ) && in_array( $entry_point, self::ENTRY_POINTS, true ) ) {
+			$body['entry_point'] = $entry_point;
+		}
+
+		$response = WPRM_Kitchen_Client::post( $path, $body );
 		if ( is_wp_error( $response ) ) {
 			self::remember_error( $response );
 			return $response;

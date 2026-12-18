@@ -1,5 +1,5 @@
 /**
- * The information architecture of the Settings page (docs/plans/20.0.0-settings-page.md,
+ * The information architecture of the Settings page (docs/plans/archive/20.0.0-settings-page.md,
  * sections 3.2 and 7): six headings with every chapter under them, built on top of the groups
  * of `wprm_settings.structure` (filter `wprm_settings_structure`). Setting ids, groups and
  * stored values do not change; this only decides where a row is shown.

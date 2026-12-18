@@ -17,6 +17,7 @@ import ActionsAnalytics from './ActionsAnalytics';
 import ActionsCollection from './ActionsCollection';
 import ActionsEquipment from './ActionsEquipment';
 import ActionsIdea from './ActionsIdea';
+import { applyShoppingGroups } from './ShoppingGroups';
 import ActionsIngredient from './ActionsIngredient';
 import ActionsIngredientUnit from './ActionsIngredientUnit';
 import ActionsRating from './ActionsRating';
@@ -230,6 +231,10 @@ export default class BulkEdit extends Component {
     async runBulkEdit() {
         const { route, type, ids, action } = this.state;
 
+        if ( 'ingredient' === type && 'suggest-groups' === action.type ) {
+            return applyShoppingGroups( action, progress => this.setState( { progress } ) );
+        }
+
         if ( BULK_EDIT_ONCE.includes( action.type ) ) {
             return Api.manage.bulkEdit( route, type, ids, action );
         }
@@ -284,7 +289,7 @@ export default class BulkEdit extends Component {
     }
 
     changesMade() {
-        if ( ! this.state.action || ! this.state.action.type ) {
+        if ( ! this.state.action || ! this.state.action.type || this.state.action.editing ) {
             return false;
         } else {
             return Array.isArray( this.state.action.options ) && this.state.action.options.length === 0 ? false : true;
@@ -306,7 +311,7 @@ export default class BulkEdit extends Component {
         const opened = !! ( this.state.action && this.state.action.type );
         const danger = opened && false !== this.state.action.warning && ( 'delete' === this.state.action.type || 0 === `${ this.state.action.type }`.indexOf( 'delete-' ) );
         // The button says what it does, like "Print 25 recipes", or else the action's name.
-        const count = this.state.ids.length;
+        const count = opened && 'suggest-groups' === this.state.action.type ? this.state.action.options.length : this.state.ids.length;
         let actionLabel = opened ? this.state.action.label : bulkEditLabel;
         if ( opened && Array.isArray( this.state.action.button ) ) {
             actionLabel = formatText( 1 === count ? this.state.action.button[0] : this.state.action.button[1], { count } );
@@ -379,6 +384,7 @@ export default class BulkEdit extends Component {
                             <fieldset className="wprm-admin-modal-bulk-edit-fields" disabled={ savingChanges }>
                                 <SelectMenuContext.Provider value={ fixedDialogSelectMenu }>
                                     <Actions
+                                        ids={ this.state.ids }
                                         action={ this.state.action }
                                         onSelectAction={ ( option ) => this.setState( { picked: option } ) }
                                         onActionChange={ ( action ) => this.setState( { action } ) }
@@ -388,6 +394,7 @@ export default class BulkEdit extends Component {
                         </BulkEditStep.Provider>
                     </div>
                 ) : (
+                    'suggest-groups' === this.state.action.type ? <div ref={ this.resultContent } tabIndex={ -1 }>{ result }</div> :
                     <div ref={ this.resultContent } tabIndex={ -1 } dangerouslySetInnerHTML={ { __html: result } } />
                 ) }
             </DialogContents>

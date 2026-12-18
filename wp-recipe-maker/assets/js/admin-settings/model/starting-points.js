@@ -1,5 +1,5 @@
 /**
- * Starting points (docs/plans/20.0.0-settings-page.md, section 11.10): one question a blogger can
+ * Starting points (docs/plans/archive/20.0.0-settings-page.md, section 11.10): one question a blogger can
  * answer that fills in several settings of a chapter at once, as unsaved changes on the page.
  *
  * By chapter slug: where the box sits (`after` a setting's row, or `before` one), the switch that

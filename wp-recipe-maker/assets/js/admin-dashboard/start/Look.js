@@ -286,6 +286,7 @@ const Look = ( { home, recipeId, postId, onDone, onLater } ) => {
         setError( '' );
         window.WPRM_Modal.open( 'kitchen-connect', {
             designName: design.name,
+            entryPoint: 'onboarding',
             onConnected: () => {
                 setData( ( was ) => ( was && was.kitchen ? { ...was, kitchen: { ...was.kitchen, kitchen: { ...( was.kitchen.kitchen || {} ), connected: true } } } : was ) );
                 useDesign( design );

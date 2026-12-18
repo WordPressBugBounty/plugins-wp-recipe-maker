@@ -150,7 +150,7 @@ export const SaveViewButton = ( { suggestedName, view, canUpdate, onSave, note, 
 };
 
 /**
- * Views of a table (docs/plans/20.0.0-manage-page.md, decision 7): a few that come with the
+ * Views of a table (docs/plans/archive/20.0.0-manage-page.md, decision 7): a few that come with the
  * plugin, the user's own and the ones shared on this site. "Save view" only shows after a change.
  *
  * @param {Object}   props

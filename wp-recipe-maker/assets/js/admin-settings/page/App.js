@@ -33,7 +33,7 @@ import SavedNotice from './SavedNotice';
 import Recovery from './Recovery';
 
 /**
- * The Settings page (docs/plans/20.0.0-settings-page.md): a top bar with search, a rail with
+ * The Settings page (docs/plans/archive/20.0.0-settings-page.md): a top bar with search, a rail with
  * every chapter, one chapter at a time, and a save bar while there are unsaved changes.
  */
 const App = () => {

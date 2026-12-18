@@ -7,7 +7,7 @@ import { useLayer } from './layers';
 
 /**
  * A sheet from the bottom of the editor, for phones and short screens
- * (docs/plans/20.0.0-recipe-modal.md, section 14), like the Sections sheet.
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 14), like the Sections sheet.
  * Focus stays inside until it closes; Escape, the close button and the backdrop close it.
  *
  * @param {Object}   props

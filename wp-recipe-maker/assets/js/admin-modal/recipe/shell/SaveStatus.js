@@ -58,7 +58,7 @@ export const SaveFailureMessage = ( props ) => {
 };
 
 /**
- * The save status (docs/plans/20.0.0-recipe-modal.md, section 8.1): saved to the site, backed
+ * The save status (docs/plans/archive/20.0.0-recipe-modal.md, section 8.1): saved to the site, backed
  * up on this device and live on a published post are different things and are shown as such.
  * It sits next to the recipe's name in the top bar, and above the bottom bar on phones.
  */
@@ -76,7 +76,7 @@ const SaveStatus = ( props ) => {
         </CopyToClipboard>
     );
 
-    // Save status (docs/plans/20.0.0-recipe-modal.md, section 8.1): saved to the site,
+    // Save status (docs/plans/archive/20.0.0-recipe-modal.md, section 8.1): saved to the site,
     // backed up on this device and live on a published post are different things.
     const backup = props.backupStatus || {};
     const parentPost = props.parentPost;

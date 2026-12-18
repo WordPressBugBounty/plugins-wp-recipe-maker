@@ -1,7 +1,7 @@
 import { __wprm } from 'Shared/Translations';
 
 /**
- * What is wrong with a value, if anything (docs/plans/20.0.0-settings-page.md, section 3.4):
+ * What is wrong with a value, if anything (docs/plans/archive/20.0.0-settings-page.md, section 3.4):
  * Save refuses while a value is invalid, and the row says what to enter.
  *
  * @param {Object} setting Row.

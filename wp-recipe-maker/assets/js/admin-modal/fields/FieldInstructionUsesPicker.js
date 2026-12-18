@@ -10,7 +10,7 @@ let lastPickerId = 0;
 
 /**
  * What "+ Ingredient" and "+ Equipment" under a step turn into while in use: a small field
- * that filters the same list "@" opens in a step's text (docs/plans/20.0.0-recipe-modal.md,
+ * that filters the same list "@" opens in a step's text (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 20, item 23). The arrow keys move, Enter adds and the list stays open for the next
  * one; Escape, Tab or leaving the field closes it.
  *

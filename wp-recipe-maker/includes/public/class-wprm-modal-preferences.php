@@ -13,7 +13,7 @@
  * Per-user preferences for the recipe modal.
  *
  * Only explicit choices are stored; everything else resolves in the modal at render
- * time. See docs/plans/20.0.0-recipe-modal.md, section 6.3, for the data contract.
+ * time. See docs/plans/archive/20.0.0-recipe-modal.md, section 6.3, for the data contract.
  *
  * @since      20.0.0
  * @package    WP_Recipe_Maker

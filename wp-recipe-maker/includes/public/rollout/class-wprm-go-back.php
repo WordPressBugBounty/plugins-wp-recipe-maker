@@ -10,7 +10,7 @@
  */
 
 /**
- * docs/plans/20.0.0-rollout.md, part 5.
+ * docs/plans/archive/20.0.0-rollout.md, part 5.
  *
  * - plan() says what would happen, without changing anything: what goes back, from where, what
  *   blocks it, and what on this site 10.9 can't keep.

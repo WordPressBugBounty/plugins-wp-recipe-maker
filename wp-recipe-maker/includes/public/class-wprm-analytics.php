@@ -932,28 +932,10 @@ class WPRM_Analytics {
 	 * @since    7.4.0
 	 */
 	public static function get_dashboard_chart_data() {
-		global $wpdb;
 		$today = current_datetime();
 		$data = self::get_chart_data( 7, 5, $today );
-		$table = WPRM_Analytics_Database::get_table_name();
-
-		// A visitor can take several actions on several days. The daily buckets
-		// cannot be added to get the unique counts shown on Home.
-		foreach ( array( 'per_recipe' => 'recipe_id', 'per_type' => 'type' ) as $group => $column ) {
-			if ( ! $data[ $group ] ) {
-				continue;
-			}
-			$counts = $wpdb->get_results( $wpdb->prepare(
-				"SELECT `$column` AS bucket, COUNT(DISTINCT NULLIF(visitor_id, '')) AS visitors
-				FROM `$table` WHERE created_at BETWEEN %s AND %s GROUP BY `$column`",
-				$today->modify( '-6 days' )->format( 'Y-m-d 00:00:00' ), $today->format( 'Y-m-d 23:59:59' )
-			), OBJECT_K );
-			foreach ( $data[ $group ] as $index => $row ) {
-				$data[ $group ][ $index ]['unique'] = isset( $counts[ $row['id'] ] ) ? (int) $counts[ $row['id'] ]->visitors : null;
-				if ( 'per_recipe' === $group ) {
-					$data[ $group ][ $index ]['editable'] = current_user_can( 'edit_post', $row['id'] );
-				}
-			}
+		foreach ( $data['per_recipe'] as $index => $row ) {
+			$data['per_recipe'][ $index ]['editable'] = current_user_can( 'edit_post', $row['id'] );
 		}
 		$data['week'] = self::weekly_comparison( $today );
 		return $data;
@@ -1032,6 +1014,7 @@ class WPRM_Analytics {
 	 * @param    DateTimeImmutable|null $today Site day for the admin dashboard.
 	 */
 	public static function get_chart_data( $days = 8, $top_recipes_limit = 5, $today = null ) {
+		global $wpdb;
 		$days = max( 1, intval( $days ) );
 
 		$total_actions = 0;
@@ -1040,11 +1023,12 @@ class WPRM_Analytics {
 		$per_recipe = array();
 
 		$date_format = 'M j';
+		$last_day = $today ?: new DateTimeImmutable();
 
 		// Initialize all days in the period so days without actions show up as 0.
 		$per_day_lookup = array();
 		for ( $i = $days - 1; $i >= 0; $i-- ) {
-			$datetime = $today ? $today->modify( "-$i days" ) : new DateTime( $i . ' days ago' );
+			$datetime = $last_day->modify( "-$i days" );
 
 			$per_day_lookup[ $datetime->format( 'Y-m-d' ) ] = count( $per_day );
 			$per_day[] = array(
@@ -1053,14 +1037,13 @@ class WPRM_Analytics {
 			);
 		}
 
-		$actions = $today
-			? WPRM_Analytics_Database::get_aggregated_actions_between( key( $per_day_lookup ), $today->format( 'Y-m-d' ) )
-			: WPRM_Analytics_Database::get_aggregated_actions_between( ( $days - 1 ) . ' days ago', 'now' );
+		$start = key( $per_day_lookup );
+		$end = $last_day->format( 'Y-m-d' );
+		$actions = WPRM_Analytics_Database::get_aggregated_actions_between( $start, $end );
 		$actions = is_array( $actions ) ? $actions : array();
 
 		foreach ( $actions as $action ) {
 			$total = intval( $action->total );
-			$unique = intval( $action->total_unique );
 
 			// Per day.
 			if ( isset( $per_day_lookup[ $action->day ] ) ) {
@@ -1068,46 +1051,19 @@ class WPRM_Analytics {
 			}
 			$total_actions += $total;
 
-			// Per action type.
 			if ( $action->type ) {
-				if ( ! isset( $per_type[ $action->type ] ) ) {
-					$per_type[ $action->type ] = array(
-						'total' => 0,
-						'unique' => 0,
-					);
-				}
-				$per_type[ $action->type ]['total'] += $total;
-				$per_type[ $action->type ]['unique'] += $unique;
+				$per_type[ $action->type ] = ( $per_type[ $action->type ] ?? 0 ) + $total;
 			}
 
-			// Per recipe.
 			$recipe_id = intval( $action->recipe_id );
 			if ( $recipe_id ) {
-				if ( ! isset( $per_recipe[ '' . $recipe_id ] ) ) {
-					$per_recipe[ '' . $recipe_id ] = array(
-						'total' => 0,
-						'unique' => 0,
-					);
-				}
-				$per_recipe[ '' . $recipe_id ]['total'] += $total;
-				$per_recipe[ '' . $recipe_id ]['unique'] += $unique;
+				$per_recipe[ $recipe_id ] = ( $per_recipe[ $recipe_id ] ?? 0 ) + $total;
 			}
 		}
 
 		// Sort by total interactions.
-		uasort( $per_type, function($a, $b) {
-			if ( $a['total'] == $b['total'] ) {
-				return 0;
-			}
-			return $a['total'] > $b['total'] ? -1 : 1;
-		} );
-
-		uasort( $per_recipe, function($a, $b) {
-			if ( $a['total'] == $b['total'] ) {
-				return 0;
-			}
-			return $a['total'] > $b['total'] ? -1 : 1;
-		} );
+		arsort( $per_type );
+		arsort( $per_recipe );
 
 		// Get names for top types.
 		$top_types = array();
@@ -1118,8 +1074,7 @@ class WPRM_Analytics {
 				$top_types[] = array(
 					'id' => $type,
 					'name' => $types[ $type ],
-					'total' => $interactions['total'],
-					'unique' => $interactions['unique'],
+					'total' => $interactions,
 				);
 			}
 		}
@@ -1136,8 +1091,7 @@ class WPRM_Analytics {
 					'recipeId' => $recipe->id(),
 					'permalink' => $recipe->permalink(),
 					'name' => $recipe->name(),
-					'total' => $interactions['total'],
-					'unique' => $interactions['unique'],
+					'total' => $interactions,
 				);
 			}
 
@@ -1147,12 +1101,30 @@ class WPRM_Analytics {
 			}
 		}
 
-		return array(
+		$data = array(
 			'total' => $total_actions,
 			'per_day' => $per_day,
 			'per_type' => $top_types,
 			'per_recipe' => $top_recipes,
 		);
+		$table = WPRM_Analytics_Database::get_table_name();
+
+		// A visitor can take several actions on several days. The daily buckets
+		// cannot be added to get period-wide unique counts.
+		foreach ( array( 'per_recipe' => 'recipe_id', 'per_type' => 'type' ) as $group => $column ) {
+			if ( ! $data[ $group ] ) {
+				continue;
+			}
+			$counts = $wpdb->get_results( $wpdb->prepare(
+				"SELECT `$column` AS bucket, COUNT(DISTINCT NULLIF(visitor_id, '')) AS visitors
+				FROM `$table` WHERE created_at BETWEEN %s AND %s GROUP BY `$column`",
+				$start . ' 00:00:00', $end . ' 23:59:59'
+			), OBJECT_K );
+			foreach ( $data[ $group ] as $index => $row ) {
+				$data[ $group ][ $index ]['unique'] = isset( $counts[ $row['id'] ] ) ? (int) $counts[ $row['id'] ]->visitors : null;
+			}
+		}
+		return $data;
 	}
 }
 WPRM_Analytics::init();

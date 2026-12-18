@@ -8,7 +8,7 @@ import { TIER_LABELS, UPGRADE_URL } from '../registry/upgrades';
 
 /**
  * What an upgrade adds to the editor, opened from the line at the end of the rail
- * (docs/plans/20.0.0-recipe-modal.md, section 20, item 32): every paid feature this site
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 32): every paid feature this site
  * doesn't own, with what it does and the plan it starts in. It covers the editor area until
  * closed; nothing in the recipe changes.
  */

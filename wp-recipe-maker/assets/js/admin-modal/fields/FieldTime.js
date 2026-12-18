@@ -30,7 +30,7 @@ export const getTimeWords = () => {
 };
 
 /**
- * One time as free text (docs/plans/20.0.0-recipe-modal.md, section 20, item 20). Anything
+ * One time as free text (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 20). Anything
  * that reads as a time is accepted ("90", "1h30", "1:30", "2 days"); the reading shows under
  * the field while typing. Leaving the field or Enter saves it, as minutes, and the field then
  * shows the time the way the recipe card will. Text that isn't a time stays in the field with

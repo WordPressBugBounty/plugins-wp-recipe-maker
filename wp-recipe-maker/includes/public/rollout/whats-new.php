@@ -1,6 +1,6 @@
 <?php
 /**
- * What changed, one entry per release that has something to tell (docs/plans/20.0.0-rollout.md,
+ * What changed, one entry per release that has something to tell (docs/plans/archive/20.0.0-rollout.md,
  * part 1). A patch release has no entry and shows nothing.
  *
  * Each entry:

@@ -29,7 +29,7 @@ class WPRM_Activator {
 	 */
 	public static function activate( $network_wide = false ) {
 		// A site without any WP Recipe Maker data is a new site: recorded before anything is
-		// written (docs/plans/20.0.0-onboarding.md, 2.1). The default terms below are no data.
+		// written (docs/plans/archive/20.0.0-onboarding.md, 2.1). The default terms below are no data.
 		if ( class_exists( 'WPRM_Onboarding' ) ) {
 			WPRM_Onboarding::activated( (bool) $network_wide );
 		}

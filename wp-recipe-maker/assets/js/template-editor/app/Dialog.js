@@ -2,7 +2,7 @@
  * The Template Editor's dialog frame: a title, a body, and actions at the bottom, on react-modal
  * like the recipe editor's dialogs, so focus is kept inside and returns where it was. It is the
  * Template Editor's own frame next to the recipe editor's (admin-modal/general/Dialog.js and
- * frame.js): see "Dialogs" in docs/plans/20.0.0-template-editor.md for why there are two.
+ * frame.js): see "Dialogs" in docs/plans/archive/20.0.0-template-editor.md for why there are two.
  */
 import React from 'react';
 import Modal from 'react-modal';

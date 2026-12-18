@@ -10,7 +10,7 @@
  */
 
 /**
- * REST routes of the Settings page (docs/plans/20.0.0-settings-page.md, section 6.1.2).
+ * REST routes of the Settings page (docs/plans/archive/20.0.0-settings-page.md, section 6.1.2).
  *
  * Every route needs manage_options, like the existing /setting route. Requests from the page
  * carry the REST nonce, so a logged-in browser without it is treated as logged out.

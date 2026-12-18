@@ -6,7 +6,7 @@ import { getModalConfig } from '../../config';
 import { focusTrigger } from '../shell/layers';
 
 /**
- * Fast paths for a new recipe (docs/plans/20.0.0-recipe-modal.md, section 4.5 as changed by
+ * Fast paths for a new recipe (docs/plans/archive/20.0.0-recipe-modal.md, section 4.5 as changed by
  * section 20, item 19): a strip across the top of the Recipe section with "Already written
  * it?" followed by every way to start this site has, each as a link. Never a choice to make
  * before typing, and no menu to open.

@@ -1,5 +1,5 @@
 /**
- * The address of the page (docs/plans/20.0.0-settings-page.md, sections 2.4 and 3.1): one
+ * The address of the page (docs/plans/archive/20.0.0-settings-page.md, sections 2.4 and 3.1): one
  * chapter at a time, with the chapter and setting in the hash, so Back/Forward and reload work.
  *
  *   #overview                      Overview (also an empty hash)

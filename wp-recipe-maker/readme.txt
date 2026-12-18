@@ -5,7 +5,7 @@ Tags: recipe, recipes, food, cooking, schema
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.2
-Stable tag: 20.0.0
+Stable tag: 20.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,6 +96,19 @@ Please report security vulnerabilities through our [Patchstack Vulnerability Dis
 10. Let readers rate a recipe and leave a comment directly from the recipe card (Premium).
 
 == Changelog ==
+
+= 20.0.1 =
+* Improvement: YouTube video details are now opt-in. Choose the free WP Recipe Maker service or your own API key. Videos still play without either option.
+* Improvement: Scroll through the full recipe on the Templates page and see previews scaled to fit each thumbnail
+* Improvement: Explain when the Pin Recipe button contacts Pinterest in the suggested privacy policy text
+* Fix: Template Editor could fail to open when WP Recipe Maker translations were loaded
+* Fix: Recipe metadata panel in the WordPress admin bar could extend beyond the edge of the screen
+* Fix: Regular posts could inflate recipe counts and cause unused terms to appear as used on the Manage page
+* Fix: WPRM Kitchen could count the same visitor more than once across multiple days
+* Fix: Elementor previews could omit the styles of the selected Roundup List template
+* Fix: Recipe details could appear alongside the image in the Basic template
+* Fix: Clicking a checkbox or radio button with the mouse could show the keyboard focus outline
+* Fix: Unnecessary leave-page warning after successfully going back to version 10.9.3
 
 = 20.0.0 =
 * Feature: AI Agents access through the Abilities API and MCP
@@ -873,8 +886,8 @@ You can create, publish and display recipes without any of these services. Some 
 * **Roundups.** When an editor loads link details, Automatic mode tries your server first. If that fails or the editor selects [Microlink](https://microlink.io/), your server sends the link and any configured API key. Choose **Self-hosted only** in Recipe Roundup settings to disable this. [Terms](https://microlink.io/terms) · [Privacy](https://microlink.io/privacy)
 * **Recipe templates.** Connecting to [WPRM Kitchen](https://kitchen.wprecipemaker.com/) shares site details, recipe count and an access token. Kitchen can then exchange templates with your site and check installed template versions. If you request personalized designs, Kitchen reads a public recipe page you choose. Our team reviews your request and uses AI to create designs from your preferences. [Privacy](https://kitchen.wprecipemaker.com/privacy)
 * **Help and email tips.** The Help page loads [Help Scout](https://www.helpscout.com/company/legal/privacy/) for support, prefilling your name and email, and [Loom](https://www.atlassian.com/legal/privacy-policy) for the tutorial video. When you use Write to support with Include my site details checked, your message includes your site URL, versions, theme, editor and active plugins. Searching Help downloads search data from [Bootstrapped Ventures](https://bootstrapped.ventures/privacy-policy/) and matches your query in your browser. Signing up for the email course sends your email, site URL and consent choice to [Drip](https://www.drip.com/privacy).
-* **Recipe videos.** To retrieve video details, your server sends the embedded video URL or ID to its host, such as [YouTube](https://www.youtube.com/t/terms), [Vimeo](https://vimeo.com/legal/privacy) or [Mediavine](https://www.mediavine.com/video-player-terms-of-service/). YouTube Data API lookups are on by default and include an API key and your site URL. [Google privacy policy](https://policies.google.com/privacy)
-* **Pinning and analytics.** Pin buttons load [Pinterest](https://policy.pinterest.com/en/privacy-policy) when displayed unless you choose **Link only**. Enabling Google Analytics tracking sends recipe interactions and identifiers through your site's existing [Google tag](https://policies.google.com/privacy).
+* **Recipe videos.** To retrieve video details, your server sends the embedded video URL or ID to its host, such as [YouTube](https://www.youtube.com/t/terms), [Vimeo](https://vimeo.com/legal/privacy) or [Mediavine](https://www.mediavine.com/video-player-terms-of-service/). YouTube Data API lookups are optional and off until an administrator enables them in the recipe editor or Video Metadata settings. If you choose the free service, [Bootstrapped Ventures](https://bootstrapped.ventures/privacy-policy/) receives the video ID, plugin version and server IP address and caches video details for up to six hours. If you select the personal API key option, your server sends the video ID, key and site URL directly to Google instead. You can turn these lookups off in the Video Metadata settings. [Google privacy policy](https://policies.google.com/privacy)
+* **Pinning and analytics.** Pin Recipe buttons can load a script from [Pinterest](https://policy.pinterest.com/en/privacy-policy) on page load or, with lazy loading, on hover, focus or touch. Loading the script shares the visitor's IP address with Pinterest. **Link only** skips the script. Enabling Google Analytics tracking sends recipe interactions and identifiers through your site's existing [Google tag](https://policies.google.com/privacy).
 * **Shopping buttons.** To create an [Instacart](https://docs.instacart.com/developer_platform_api/guide/terms_and_policies/developer_terms/) link, your site sends the recipe title, image URL, servings and ingredients through [Bootstrapped Ventures](https://bootstrapped.ventures/privacy-policy/), along with your site URL and plugin version.
 * **Shopping widgets.** Enabling [Jupiter](https://www.jupiter.shop/privacy) loads its script on public pages. [eMeals/Walmart](https://emeals.com/privacy/), [Chicory](https://chicory.co/product-privacy-policy/) and [SmartWithFood](https://www.smartwithfood.com/general-terms-and-conditions) load their widgets when displayed. Using SmartWithFood passes the recipe name, image, servings and ingredients to its shopping basket.
 * **Other integrations.** Buttons for [Grow](https://www.mediavine.com/legal-and-privacy-center/), [CookPal](https://recipetoapp.com/privacy-policy/) and [MyShopping.Help](https://www.myshopping.help/terms-of-service) use the integration already installed on your site. Author photos use your WordPress avatar provider, which may be [Gravatar](https://support.gravatar.com/privacy-and-security/).

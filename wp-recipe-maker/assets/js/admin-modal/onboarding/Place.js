@@ -46,7 +46,7 @@ export const editorSentence = ( editor ) => {
 };
 
 /**
- * "Where does this recipe go?" (mockup c2b, docs/plans/20.0.0-onboarding.md 2.4): a new draft
+ * "Where does this recipe go?" (mockup c2b, docs/plans/archive/20.0.0-onboarding.md 2.4): a new draft
  * post, a post the person already wrote, or not now. Opens by itself only in the guided start;
  * later from "Not in a post yet · Add to a post" in the editor and on Home.
  *

@@ -1,5 +1,5 @@
 /**
- * Rules behind the write flow in Instructions (docs/plans/20.0.0-recipe-modal.md, section
+ * Rules behind the write flow in Instructions (docs/plans/archive/20.0.0-recipe-modal.md, section
  * 10.3): steps keep their own editors but behave like one document.
  */
 

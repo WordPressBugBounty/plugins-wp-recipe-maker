@@ -1,5 +1,5 @@
 /**
- * Rules behind the "/" menu (docs/plans/20.0.0-recipe-modal.md, section 10.4).
+ * Rules behind the "/" menu (docs/plans/archive/20.0.0-recipe-modal.md, section 10.4).
  */
 
 /**

@@ -1,6 +1,6 @@
 /**
  * "Different from defaults", History restore, export and import selection, and conflicts
- * (docs/plans/20.0.0-settings-page.md, sections 3.8 and 3.9). Pure functions.
+ * (docs/plans/archive/20.0.0-settings-page.md, sections 3.8 and 3.9). Pure functions.
  */
 import { chapterRows } from './chapters';
 import { gateLock } from './dependencies';

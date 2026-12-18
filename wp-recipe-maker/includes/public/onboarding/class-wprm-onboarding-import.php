@@ -10,7 +10,7 @@
  */
 
 /**
- * The comparison of mockup s-import (docs/plans/20.0.0-onboarding.md, stage 2 C).
+ * The comparison of mockup s-import (docs/plans/archive/20.0.0-onboarding.md, stage 2 C).
  *
  * Everything shown comes from the importer itself, in describe mode (WPRM_Import::describe_recipe()):
  * the import array an import with the default settings would make, without creating terms,

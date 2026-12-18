@@ -17,7 +17,7 @@ import { tabAddsStep } from '../../writing/tab';
 import PasteList from '../../paste-list';
 import { focusTrigger } from '../../shell/layers';
 
-// View ids (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.4) and the edit modes the
+// View ids (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.4) and the edit modes the
 // instruction fields use. There is only the plain view, which shows step media when that
 // tool is on: what a step uses is on a line under its text and inline ingredients are typed
 // with "@" (plan section 20, item 23).
@@ -54,7 +54,7 @@ export default class RecipeInstructions extends Component {
         this.lastAddedConverted = false;
 
         // Step and tip editors by uid, and the callbacks each one gets, kept stable so the
-        // editors don't re-render for them (docs/plans/20.0.0-recipe-modal-phase-1.md, 3.10).
+        // editors don't re-render for them (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, 3.10).
         this.stepEditors = new Map();
         this.stepCallbacks = new Map();
 
@@ -141,7 +141,7 @@ export default class RecipeInstructions extends Component {
 
     /**
      * All callbacks for one instruction row, cached per uid so steps don't re-render for
-     * fresh inline closures (docs/plans/20.0.0-recipe-modal-phase-1.md, 3.10).
+     * fresh inline closures (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, 3.10).
      *
      * @param {number} uid Step uid.
      * @return {Object}

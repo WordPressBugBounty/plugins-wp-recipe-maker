@@ -214,7 +214,7 @@ function rememberAdded( answer ) {
  */
 export function KitchenConnectDialog( { designName = '', onConnected, onClose } ) {
 	return (
-		<KitchenConnectPanel designName={ designName } onConnected={ onConnected }>
+		<KitchenConnectPanel designName={ designName } entryPoint="template_editor" onConnected={ onConnected }>
 			{ ( { title, content, actions, waiting, cancel } ) => (
 				<Dialog
 					title={ title }

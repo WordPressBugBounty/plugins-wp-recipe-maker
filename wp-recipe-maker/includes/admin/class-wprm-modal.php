@@ -214,6 +214,7 @@ class WPRM_Modal {
 			'preferences' => WPRM_Modal_Preferences::get( get_current_user_id() ),
 			'site_defaults' => WPRM_Modal_Site_Defaults::get(),
 			'can_manage_site_defaults' => current_user_can( 'manage_options' ),
+			'youtube_setup' => WPRM_YouTube::editor_options(),
 			// What Checks look at on this site, chosen by administrators.
 			'site_checks' => WPRM_Modal_Checks::get(),
 			'options' => array(

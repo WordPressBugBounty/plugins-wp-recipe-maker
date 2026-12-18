@@ -31,7 +31,7 @@ const Warning = () => (
 );
 
 /**
- * "Go back to version 10.9" (mockup m2, docs/plans/20.0.0-rollout.md part 5). Asks the site what
+ * "Go back to version 10.9" (mockup m2, docs/plans/archive/20.0.0-rollout.md part 5). Asks the site what
  * going back would do (GET rollout/go-back) and only offers the button when it can be done. After
  * it is done the page goes to Manage, now on the old version.
  *
@@ -111,8 +111,10 @@ export default class GoBack extends Component {
                 return;
             }
             if ( result.done ) {
-                this.setState( { busy: false, done: true } );
-                window.location.href = result.redirect || this.state.plan.manageUrl;
+                // Let the modal's beforeunload check see that the installation has finished.
+                this.setState( { busy: false, done: true }, () => {
+                    window.location.href = result.redirect || this.state.plan.manageUrl;
+                } );
                 return;
             }
             this.setState( { busy: false, error: result.error || { message: __wprm( 'Going back did not work.' ), actions: [] } } );

@@ -1,6 +1,6 @@
 /**
  * Links into the Settings page from the rest of the plugin's admin
- * (docs/plans/20.0.0-settings-page.md, section 11.10). The address is built here only, from
+ * (docs/plans/archive/20.0.0-settings-page.md, section 11.10). The address is built here only, from
  * wprm_admin.settings_url (WPRM_Settings_Page::localize_admin()), which is empty for someone who
  * cannot open the Settings page: they get the text without a link.
  *

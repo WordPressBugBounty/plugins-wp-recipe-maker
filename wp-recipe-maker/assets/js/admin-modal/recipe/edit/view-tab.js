@@ -14,7 +14,7 @@ export const lookupCount = ( count, total, known ) => total ? (
 ) : '';
 
 /**
- * What a section's view tab shows (docs/plans/20.0.0-recipe-modal.md, section 20, items 22
+ * What a section's view tab shows (docs/plans/archive/20.0.0-recipe-modal.md, section 20, items 22
  * and 26): the view's name, how many rows have something in it ("Links 3/9"), and a dot
  * when Checks has something about it.
  *

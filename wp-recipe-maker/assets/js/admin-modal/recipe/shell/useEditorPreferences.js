@@ -37,7 +37,7 @@ export const normalizeSiteDefaults = ( defaults ) => {
 
 /**
  * Editor preferences, site defaults, session latches, resolved section/tool/field visibility,
- * section views, and stable memoized per-section metadata (docs/plans/20.0.0-recipe-modal.md).
+ * section views, and stable memoized per-section metadata (docs/plans/archive/20.0.0-recipe-modal.md).
  *
  * @param {Object}   options
  * @param {Object}   options.config          Modal config.

@@ -18,7 +18,7 @@ const formatDuration = ( minutes ) => {
 
 /**
  * How the recipe could look as a Google recipe result, from the unsaved recipe
- * (docs/plans/20.0.0-recipe-modal.md, section 9.3). An illustration, never a score. Each
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 9.3). An illustration, never a score. Each
  * missing part is a gap that takes you to the field.
  *
  * @param {Object}   props

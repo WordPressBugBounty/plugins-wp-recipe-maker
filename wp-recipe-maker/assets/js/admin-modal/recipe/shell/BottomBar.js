@@ -16,7 +16,7 @@ export const undoIcon = historyIcon( 'M18.3 11.7c-.6-.6-1.4-.9-2.3-.9H6.7l2.9-3.
 export const redoIcon = historyIcon( 'M15.6 6.5l-1.1 1 2.9 3.3H8c-.9 0-1.7.3-2.3.9-1.4 1.5-1.4 4.2-1.4 5.6v.2h1.5v-.3c0-1.1 0-3.5 1-4.5.3-.3.7-.5 1.3-.5h9.2L14.5 15l1.1 1.1 4.6-4.6-4.6-5z' );
 
 /**
- * The phone's bottom bar (docs/plans/20.0.0-recipe-modal.md, section 14): the save status,
+ * The phone's bottom bar (docs/plans/archive/20.0.0-recipe-modal.md, section 14): the save status,
  * then Sections, Undo, Redo, Save and "⋯". Undo and Redo are arrows, so translated labels
  * still fit. Wider screens have all of this in the top bar instead.
  */

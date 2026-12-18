@@ -5,7 +5,7 @@ import useMediaQuery from './useMediaQuery';
 
 /**
  * Responsive layout breakpoints, narrow-content tracking, and mobile on-screen keyboard
- * viewport CSS variables (docs/plans/20.0.0-recipe-modal.md, section 14).
+ * viewport CSS variables (docs/plans/archive/20.0.0-recipe-modal.md, section 14).
  *
  * @param {Object} contentRef Ref to the scrollable editor content element.
  * @return {Object} { docked, narrow, phone, compact, layout, railLayout, contentNarrow }.

@@ -1,5 +1,5 @@
 /**
- * Where the user left each table, for this browser session (docs/plans/20.0.0-manage-page.md,
+ * Where the user left each table, for this browser session (docs/plans/archive/20.0.0-manage-page.md,
  * feedback round, item 7): the open view, filters, search, sort, page and the columns as they
  * were, also when those are unsaved changes of the view. Opening the table again (its tab,
  * "All tables", the browser's Back button) returns to it.

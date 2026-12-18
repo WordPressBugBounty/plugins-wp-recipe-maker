@@ -10,7 +10,7 @@
  */
 
 /**
- * Renders the print page of a recipe with unsaved settings (docs/plans/20.0.0-settings-page.md,
+ * Renders the print page of a recipe with unsaved settings (docs/plans/archive/20.0.0-settings-page.md,
  * section 3.10), for the REST request of one administrator only. The page is returned as HTML
  * and shown from an iframe's srcdoc: it never gets a public address that a page cache could
  * keep, and nothing is written.

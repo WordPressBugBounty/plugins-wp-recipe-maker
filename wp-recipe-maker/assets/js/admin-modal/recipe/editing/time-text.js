@@ -1,5 +1,5 @@
 /**
- * Times as text (docs/plans/20.0.0-recipe-modal.md, section 20, items 20 and 21). A time is
+ * Times as text (docs/plans/archive/20.0.0-recipe-modal.md, section 20, items 20 and 21). A time is
  * typed freely and saved as minutes, as before; these functions read what was typed and
  * write a time back the way the field shows it.
  *

@@ -15,7 +15,7 @@ const isWholeUid = ( uid ) => {
 /**
  * Ensure every row in ingredients_flat, equipment, and instructions_flat has a unique
  * defined uid, and every ingredient line a whole number of its own: the nutrition calculation
- * stored with the recipe knows its lines by it (docs/plans/nutrition-calculation.md, stage 3).
+ * stored with the recipe knows its lines by it (docs/plans/archive/nutrition-calculation.md, stage 3).
  * Directly supplied recipes, imported JSON or restored backups may omit uids, have duplicates
  * or other values; normalizing on entry and on every change keeps React keys, drag ids, and
  * per-uid callbacks exact.

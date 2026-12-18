@@ -10,7 +10,7 @@ import SearchInput, { searchFieldProps } from './SearchInput';
 import { describeFilter, getDatePeriods, parseDateFilter } from './columns';
 
 /**
- * Filtering in the Manage shell (docs/plans/20.0.0-manage-page.md, decisions 2 and 6):
+ * Filtering in the Manage shell (docs/plans/archive/20.0.0-manage-page.md, decisions 2 and 6):
  * "+ Filter" on any field, shown or not, an editor that fits the field, and a chip per filter.
  *
  * A filter is { id, value } with the value as the table's route takes it, so views, deep links

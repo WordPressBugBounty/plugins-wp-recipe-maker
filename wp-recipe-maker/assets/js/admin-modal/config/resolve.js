@@ -1,7 +1,7 @@
 /**
  * Resolve what the editor shows for a section, tool or optional field.
  *
- * Three separate answers (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.5):
+ * Three separate answers (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.5):
  * - available:  the item exists for this recipe and site (registered, its condition holds,
  *               its plan is owned). Decided by the registry and passed in.
  * - configured: what the preferences say, ignoring the recipe. First match wins: the user's

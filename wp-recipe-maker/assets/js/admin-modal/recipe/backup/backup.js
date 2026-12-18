@@ -1,6 +1,6 @@
 /**
  * Backups of unsaved recipe changes on this device
- * (docs/plans/20.0.0-recipe-modal.md, section 8.2).
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 8.2).
  *
  * A backup is written 2s after the last change, and right away when the page is hidden or
  * the editor closes, so a crashed or closed tab can offer the changes again. One backup per

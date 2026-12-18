@@ -1,6 +1,6 @@
 /**
  * Values that were set for an ingredient or equipment row as it was then: a converted amount
- * and a product amount (docs/plans/20.0.0-recipe-modal.md, section 20, item 26). The row
+ * and a product amount (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 26). The row
  * keeps a snapshot of itself from when the value was set; a row that differs from its
  * snapshot may have a value that is out of date. Pure, so it can be tested without the
  * editor.

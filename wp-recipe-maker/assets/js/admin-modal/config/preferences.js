@@ -7,7 +7,7 @@ import { ITEM_KINDS, resetLayout, showEverything } from './resolve';
 /**
  * Per-user preferences of the recipe modal.
  *
- * Only explicit choices are stored (docs/plans/20.0.0-recipe-modal.md, section 6.3).
+ * Only explicit choices are stored (docs/plans/archive/20.0.0-recipe-modal.md, section 6.3).
  * The server copy arrives with the page in wprm_admin_modal.preferences. A copy in local
  * storage lets a change from another tab apply right away and keeps a change that
  * couldn't reach the server yet, which is sent again on the next load.

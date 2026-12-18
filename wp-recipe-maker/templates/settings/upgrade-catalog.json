@@ -2445,6 +2445,170 @@
 								"id": "recipe_collections_shopping_list",
 								"value": true
 							}
+						},
+						{
+							"id": "recipe_collections_auto_group",
+							"name": "Automatically group new ingredients",
+							"description": "Use exact matches in the ingredient language for new ingredients. Supports Dutch, English, French, German, Italian, Norwegian Bokmål, Polish, Portuguese, Spanish, Swedish and Turkish. Review existing ingredients under Manage → Ingredients → Bulk Edit → Suggest Shopping List Groups.",
+							"type": "toggle",
+							"default": false
+						},
+						{
+							"id": "recipe_collections_custom_groups",
+							"name": "Customize suggested shopping list groups",
+							"description": "Use your own group names. Enter the same name to combine aisles or clear a name to disable suggestions for that aisle. Pantry Staples appears last on new lists. Saved groups stay unchanged.",
+							"type": "toggle",
+							"default": false
+						},
+						{
+							"id": "recipe_collections_group_produce",
+							"name": "Fruit & vegetables",
+							"type": "text",
+							"default": "Fruit & vegetables",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_meat_poultry",
+							"name": "Meat & poultry",
+							"type": "text",
+							"default": "Meat & poultry",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_fish_seafood",
+							"name": "Fish & seafood",
+							"type": "text",
+							"default": "Fish & seafood",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_dairy_eggs",
+							"name": "Dairy & eggs",
+							"type": "text",
+							"default": "Dairy & eggs",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_bakery",
+							"name": "Bread & bakery",
+							"type": "text",
+							"default": "Bread & bakery",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_frozen",
+							"name": "Frozen foods",
+							"type": "text",
+							"default": "Frozen foods",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_pasta_rice_grains",
+							"name": "Pasta, rice & grains",
+							"type": "text",
+							"default": "Pasta, rice & grains",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_canned_jarred",
+							"name": "Canned & jarred foods",
+							"type": "text",
+							"default": "Canned & jarred foods",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_baking",
+							"name": "Baking",
+							"type": "text",
+							"default": "Baking",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_herbs_spices",
+							"name": "Herbs & spices",
+							"type": "text",
+							"default": "Herbs & spices",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_oils_sauces_condiments",
+							"name": "Oils, sauces & condiments",
+							"type": "text",
+							"default": "Oils, sauces & condiments",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_nuts_seeds",
+							"name": "Nuts & seeds",
+							"type": "text",
+							"default": "Nuts & seeds",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_beverages",
+							"name": "Beverages",
+							"type": "text",
+							"default": "Beverages",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_pantry_staples",
+							"name": "Pantry Staples",
+							"type": "text",
+							"default": "Pantry Staples",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
+						},
+						{
+							"id": "recipe_collections_group_other",
+							"name": "Other",
+							"type": "text",
+							"default": "Other",
+							"dependency": {
+								"id": "recipe_collections_custom_groups",
+								"value": true
+							}
 						}
 					]
 				}

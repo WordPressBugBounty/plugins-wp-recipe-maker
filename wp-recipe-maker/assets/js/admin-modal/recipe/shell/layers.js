@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 /**
  * Layers inside the recipe modal: menus, popovers and overlay panels
- * (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.8).
+ * (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.8).
  *
  * One Esc dismisses exactly one layer, the innermost first. A layer handles Escape on its
  * own element and stops it there, so outer layers and the modal itself (react-modal closes

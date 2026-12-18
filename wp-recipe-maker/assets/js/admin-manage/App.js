@@ -4,6 +4,7 @@ import { Route } from 'react-router-dom';
 import Navigation from './Navigation';
 import Notices from './Notices';
 import DataTable from './DataTable';
+import ShoppingGroups from './ShoppingGroups';
 import RecipeChecks from './recipes/RecipeChecks';
 import EmailContactsPage from './email-contacts/Page';
 import ErrorBoundary from 'Shared/ErrorBoundary';
@@ -65,6 +66,13 @@ const App = () => {
         label: { singular: __wprm( 'Recipe check' ), plural: __wprm( 'Recipe checks' ) },
         page: RecipeChecks,
     };
+    if ( wprm_admin_manage.shopping_group_suggestions && wprm_admin.addons.elite ) {
+        datatables['shopping-groups'] = {
+            group: 'fields',
+            label: { singular: __wprm( 'Shopping List Group' ), plural: __wprm( 'Shopping List Groups' ) },
+            page: ShoppingGroups,
+        };
+    }
     if ( wprm_admin_manage.email_collection && wprm_admin_manage.email_collection.can_manage ) {
         // Administrator-only table with its own private data source; see email-contacts/Page.js (keep parent and title in sync).
         datatables['email-contacts'] = { parent: __wprm( 'Features' ), title: __wprm( 'Collected Emails' ), label: { singular: __wprm( 'Collected Email' ), plural: __wprm( 'Collected Emails' ) }, page: EmailContactsPage };

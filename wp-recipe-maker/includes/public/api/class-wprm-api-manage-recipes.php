@@ -424,7 +424,7 @@ class WPRM_Api_Manage_Recipes {
 
 	/**
 	 * How many recipes each of a few sets of filters leaves, for the counts next to views and
-	 * filter options (docs/plans/20.0.0-manage-page.md, decisions 6 and 7). Each set is
+	 * filter options (docs/plans/archive/20.0.0-manage-page.md, decisions 6 and 7). Each set is
 	 * { filtered, search, filter }; the count is the number of rows the table would show.
 	 * Only counts, so no recipe is loaded. At most MAX_COUNT_SETS sets in one request.
 	 *
@@ -551,7 +551,7 @@ class WPRM_Api_Manage_Recipes {
 	 * The recipes a set of Manage parameters leaves for the current user, in the table's order,
 	 * each checked with WordPress on the real recipe. The permission SQL gives the candidates,
 	 * by status and owner: a plugin that takes something away per recipe is followed, one that
-	 * gives a user more than their role isn't (docs/plans/20.0.0-manage-page.md).
+	 * gives a user more than their role isn't (docs/plans/archive/20.0.0-manage-page.md).
 	 *
 	 * At most VERIFY_LIMIT candidates are checked. The rest is only counted, so `count` is then
 	 * an estimate (`approximate`); `ids` only ever holds checked recipes, `rest` the unchecked
@@ -1559,7 +1559,7 @@ class WPRM_Api_Manage_Recipes {
 					'other' 	=> 25,
 				);
 				if ( is_string( $value ) && 0 === strpos( $value, 'missing:' ) ) {
-					// Checks: recipes missing any of these (docs/plans/20.0.0-manage-page.md, decision 9).
+					// Checks: recipes missing any of these (docs/plans/archive/20.0.0-manage-page.md, decision 9).
 					$args['meta_query'][] = self::checks_filter( explode( ',', substr( $value, 8 ) ) );
 					$args['meta_query'][] = self::not_failed_checks_query();
 				} elseif ( 'all' !== $value && is_string( $value ) && array_key_exists( $value, $seo_types ) ) {

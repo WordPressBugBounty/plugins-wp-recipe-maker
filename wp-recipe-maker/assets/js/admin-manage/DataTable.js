@@ -34,7 +34,7 @@ import { getPlace, getTableState, setTableState } from './table/sessionState';
 import { foldIds, foldWidths, getFolds, unfoldIds, withHeaderFilters } from './table/foldColumns';
 
 /**
- * One shell for every table of the Manage page (docs/plans/20.0.0-manage-page.md).
+ * One shell for every table of the Manage page (docs/plans/archive/20.0.0-manage-page.md).
  *
  * A table is described by its options in DataTableConfig.js (or added through the
  * `datatables` filter). What the shell reads, besides what it always did (id, route, label,
@@ -195,7 +195,7 @@ const getActionList = ( items ) => {
 
 /**
  * A few actions of a row, as icon buttons with a tooltip and an accessible name (in the
- * place of the "⋯" menu, docs/plans/20.0.0-manage-page.md, feedback round).
+ * place of the "⋯" menu, docs/plans/archive/20.0.0-manage-page.md, feedback round).
  */
 const RowActions = ( { actions, rowLabel, disabled } ) => (
     <span className="wprm-manage-row-actions" role="group" aria-label={ `${ __wprm( 'Actions for' ) } ${ rowLabel }` }>
@@ -219,7 +219,7 @@ const RowActions = ( { actions, rowLabel, disabled } ) => (
 );
 
 /**
- * The "⋯" menu of a row (docs/plans/20.0.0-manage-page.md, decision 4).
+ * The "⋯" menu of a row (docs/plans/archive/20.0.0-manage-page.md, decision 4).
  */
 const RowMenu = ( { label, getItems, disabled } ) => {
     const button = useRef( null );
@@ -492,7 +492,7 @@ export default class DataTable extends Component {
     }
 
     /*
-     * Where the user left the table (docs/plans/20.0.0-manage-page.md, feedback round).
+     * Where the user left the table (docs/plans/archive/20.0.0-manage-page.md, feedback round).
      */
 
     /**

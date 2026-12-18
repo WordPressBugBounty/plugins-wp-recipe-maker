@@ -141,9 +141,9 @@ class WPRM_Elementor_List_Widget extends \Elementor\Widget_Base {
 
 		if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
 			if ( $id ) {
-				$list = WPRM_List_Manager::get_list( $atts['id'] );
+				$list = WPRM_List_Manager::get_list( $id );
 
-				// No list found? ID is incorrect => show warning.
+				// Include the selected list's template styles in the editor preview.
 				if ( $list ) {
 					if ( 'default' !== $list->template() ) {
 						$template = WPRM_Template_Manager::get_template_by_slug( $list->template() );

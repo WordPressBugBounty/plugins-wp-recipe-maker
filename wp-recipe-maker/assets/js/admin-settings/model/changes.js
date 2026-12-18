@@ -1,5 +1,5 @@
 /**
- * Unsaved changes (docs/plans/20.0.0-settings-page.md, section 3.8). The page keeps:
+ * Unsaved changes (docs/plans/archive/20.0.0-settings-page.md, section 3.8). The page keeps:
  *
  * - saved: the values as last loaded or saved,
  * - base:  per setting, the value the page last got from the server, to tell when someone else
@@ -148,7 +148,7 @@ export const missingFrom = ( expected, settings ) => Object.keys( expected || {}
 
 /**
  * What a save or import answered, in the parts the page words separately
- * (docs/plans/20.0.0-settings-page.md, section 3.8):
+ * (docs/plans/archive/20.0.0-settings-page.md, section 3.8):
  *
  * - changed:   settings it changed
  * - unchanged: settings that already had the value

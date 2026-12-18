@@ -31,7 +31,7 @@ const getEditorSwitches = () => [
 ];
 
 /**
- * Editor preferences (docs/plans/20.0.0-recipe-modal.md, section 20, item 30): the one
+ * Editor preferences (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 30): the one
  * place to switch off what a user never uses. Everything is on to start with. A switch
  * hides a section, a checkbox a field, a view or a line on the steps; anything a recipe
  * uses still shows for that recipe, which the panel notes. Parts of the editor itself, like

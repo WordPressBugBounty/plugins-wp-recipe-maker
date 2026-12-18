@@ -10,6 +10,26 @@
  */
 
 $translations = array(
+    // YouTube video details.
+    'Video details for search engines are off.' => __( 'Video details for search engines are off.', 'wp-recipe-maker' ),
+    'Set up YouTube details' => __( 'Set up YouTube details', 'wp-recipe-maker' ),
+    'Enable YouTube video details?' => __( 'Enable YouTube video details?', 'wp-recipe-maker' ),
+    'Maybe later' => __( 'Maybe later', 'wp-recipe-maker' ),
+    'Agree and enable for this site' => __( 'Agree and enable for this site', 'wp-recipe-maker' ),
+    'Recipe saved.' => __( 'Recipe saved.', 'wp-recipe-maker' ),
+    'Help search engines understand the videos in your recipes. Videos will still play if you skip this step.' => __( 'Help search engines understand the videos in your recipes. Videos will still play if you skip this step.', 'wp-recipe-maker' ),
+    'Choose a YouTube metadata service' => __( 'Choose a YouTube metadata service', 'wp-recipe-maker' ),
+    'Use my saved API key' => __( 'Use my saved API key', 'wp-recipe-maker' ),
+    'Use my own API key' => __( 'Use my own API key', 'wp-recipe-maker' ),
+    'Recommended. Your server sends the video ID, site address and key directly to Google. Your quota is independent of other sites.' => __( 'Recommended. Your server sends the video ID, site address and key directly to Google. Your quota is independent of other sites.', 'wp-recipe-maker' ),
+    'YouTube Data API key' => __( 'YouTube Data API key', 'wp-recipe-maker' ),
+    'How to create a key' => __( 'How to create a key', 'wp-recipe-maker' ),
+    'Use the free WP Recipe Maker service' => __( 'Use the free WP Recipe Maker service', 'wp-recipe-maker' ),
+    'Bootstrapped Ventures receives the video ID, plugin version and server IP address. This service uses a shared quota.' => __( 'Bootstrapped Ventures receives the video ID, plugin version and server IP address. This service uses a shared quota.', 'wp-recipe-maker' ),
+    'By enabling this feature, you agree to the following terms and privacy policy.' => __( 'By enabling this feature, you agree to the following terms and privacy policy.', 'wp-recipe-maker' ),
+    'YouTube Terms of Service' => __( 'YouTube Terms of Service', 'wp-recipe-maker' ),
+    'Video metadata privacy policy' => __( 'Video metadata privacy policy', 'wp-recipe-maker' ),
+    'Could not enable video details. Check your key or review Video Metadata in Settings.' => __( 'Could not enable video details. Check your key or review Video Metadata in Settings.', 'wp-recipe-maker' ),
     // Published recipe checks.
     'Posts with missing recipe cards' => __( 'Posts with missing recipe cards', 'wp-recipe-maker' ),
     'A linked recipe was deleted or moved to the trash. Restore it or replace its block in the post.' => __( 'A linked recipe was deleted or moved to the trash. Restore it or replace its block in the post.', 'wp-recipe-maker' ),
@@ -1584,6 +1604,8 @@ $translations = array(
     'Your saved dimensions are kept here, but won’t show on the site.' => __( 'Your saved dimensions are kept here, but won’t show on the site.', 'wp-recipe-maker' ),
     'Your saved dimensions are kept here, but pan scaling isn’t active on this site.' => __( 'Your saved dimensions are kept here, but pan scaling isn’t active on this site.', 'wp-recipe-maker' ),
     'When visitors change servings, the suggested pan keeps the same proportions. Use the pan size button in an instruction step to show its dimensions there.' => __( 'When visitors change servings, the suggested pan keeps the same proportions. Use the pan size button in an instruction step to show its dimensions there.', 'wp-recipe-maker' ),
+    'Invalid YouTube video ID.' => __( 'Invalid YouTube video ID.', 'wp-recipe-maker' ),
+    'The video service returned invalid or expired metadata.' => __( 'The video service returned invalid or expired metadata.', 'wp-recipe-maker' ),
     'YouTube API returned no readable JSON data.' => __( 'YouTube API returned no readable JSON data.', 'wp-recipe-maker' ),
     'YouTube API returned no video item. Check video availability and API access.' => __( 'YouTube API returned no video item. Check video availability and API access.', 'wp-recipe-maker' ),
     'YouTube metadata requires uploadDate; check API access and the video response.' => __( 'YouTube metadata requires uploadDate; check API access and the video response.', 'wp-recipe-maker' ),
@@ -2549,7 +2571,7 @@ $translations = array(
     'What is stored here could not be read, so this list starts empty. Saving keeps the stored version unless you add something here.' => __( 'What is stored here could not be read, so this list starts empty. Saving keeps the stored version unless you add something here.', 'wp-recipe-maker' ),
     'The items stored for this list could not be read, probably because another plugin or an import changed how they are stored. They show empty. Saving keeps them as stored unless you add items. Adding items replaces the stored version, and the site keeps a backup of it.' => __( 'The items stored for this list could not be read, probably because another plugin or an import changed how they are stored. They show empty. Saving keeps them as stored unless you add items. Adding items replaces the stored version, and the site keeps a backup of it.', 'wp-recipe-maker' ),
 
-    // Home and the guided start (docs/plans/20.0.0-onboarding.md).
+    // Home and the guided start (docs/plans/archive/20.0.0-onboarding.md).
     'Create recipe' => __( 'Create recipe', 'wp-recipe-maker' ),
     'Home' => __( 'Home', 'wp-recipe-maker' ),
     'What WP Recipe Maker can do' => __( 'What WP Recipe Maker can do', 'wp-recipe-maker' ),
@@ -2747,7 +2769,7 @@ $translations = array(
     'Your posts' => __( 'Your posts', 'wp-recipe-maker' ),
     'Your recipe is saved.' => __( 'Your recipe is saved.', 'wp-recipe-maker' ),
     'Your story on top, the recipe card under it.' => __( 'Your story on top, the recipe card under it.', 'wp-recipe-maker' ),
-    // Onboarding, stage 2 (docs/plans/20.0.0-onboarding.md).
+    // Onboarding, stage 2 (docs/plans/archive/20.0.0-onboarding.md).
     'Not available in the example' => __( 'Not available in the example', 'wp-recipe-maker' ),
     'Nothing is saved on your site while you look around the example. Start your own recipe to use this for real.' => __( 'Nothing is saved on your site while you look around the example. Start your own recipe to use this for real.', 'wp-recipe-maker' ),
     'Not sure' => __( 'Not sure', 'wp-recipe-maker' ),
@@ -3068,7 +3090,7 @@ $translations = array(
     'Whether the look was applied could not be confirmed.' => __( 'Whether the look was applied could not be confirmed.', 'wp-recipe-maker' ),
     'Look again' => __( 'Look again', 'wp-recipe-maker' ),
     'Show all news' => __( 'Show all news', 'wp-recipe-maker' ),
-    // What's new and going back to 10.9 (docs/plans/20.0.0-rollout.md).
+    // What's new and going back to 10.9 (docs/plans/archive/20.0.0-rollout.md).
     'The site did not answer. Reload this page to see which version the plugins are on now.' => __( 'The site did not answer. Reload this page to see which version the plugins are on now.', 'wp-recipe-maker' ),
     'Going back did not work.' => __( 'Going back did not work.', 'wp-recipe-maker' ),
     // translators: %version%: version
@@ -4856,4 +4878,70 @@ $translations = array(
     '%count% items were kept: their recipe or post is no longer in the trash.' => __( '%count% items were kept: their recipe or post is no longer in the trash.', 'wp-recipe-maker' ),
     'In the trash: restore it from there to keep it in this list.' => __( 'In the trash: restore it from there to keep it in this list.', 'wp-recipe-maker' ),
     'Not found, might have been deleted.' => __( 'Not found, might have been deleted.', 'wp-recipe-maker' ),
+
+    // Shopping list group review.
+    'Suggest Shopping List Groups' => __( 'Suggest Shopping List Groups', 'wp-recipe-maker' ),
+    // translators: %count%: values in the ingredient group review.
+    'Apply to %count% ingredient' => __( 'Apply to %count% ingredient', 'wp-recipe-maker' ),
+    // translators: %count%: values in the ingredient group review.
+    'Apply to %count% ingredients' => __( 'Apply to %count% ingredients', 'wp-recipe-maker' ),
+    // translators: %count%: values in the ingredient group review.
+    'Confirmed %count% changes before the request failed. Check your ingredients before trying again.' => __( 'Confirmed %count% changes before the request failed. Check your ingredients before trying again.', 'wp-recipe-maker' ),
+    // translators: %saved%, %total%: values in the ingredient group review.
+    'Shopping list groups saved for %saved% of %total% ingredients.' => __( 'Shopping list groups saved for %saved% of %total% ingredients.', 'wp-recipe-maker' ),
+    'Check any unsaved ingredients. They may have changed during review.' => __( 'Check any unsaved ingredients. They may have changed during review.', 'wp-recipe-maker' ),
+    'Exact match' => __( 'Exact match', 'wp-recipe-maker' ),
+    'Check ingredient language' => __( 'Check ingredient language', 'wp-recipe-maker' ),
+    'Alternative name' => __( 'Alternative name', 'wp-recipe-maker' ),
+    'Name variant' => __( 'Name variant', 'wp-recipe-maker' ),
+    'Simplified name' => __( 'Simplified name', 'wp-recipe-maker' ),
+    'Same aisle for all ingredients' => __( 'Same aisle for all ingredients', 'wp-recipe-maker' ),
+    'Pattern match' => __( 'Pattern match', 'wp-recipe-maker' ),
+    'Group disabled' => __( 'Group disabled', 'wp-recipe-maker' ),
+    'No match' => __( 'No match', 'wp-recipe-maker' ),
+    // translators: %done%, %total%: values in the ingredient group review.
+    'Checking ingredients… %done% of %total%' => __( 'Checking ingredients… %done% of %total%', 'wp-recipe-maker' ),
+    'Could not load suggestions. Go back and try again.' => __( 'Could not load suggestions. Go back and try again.', 'wp-recipe-maker' ),
+    'No ungrouped ingredients in this selection.' => __( 'No ungrouped ingredients in this selection.', 'wp-recipe-maker' ),
+    // translators: %selected%, %total%: values in the ingredient group review.
+    '%selected% selected · %total% ungrouped' => __( '%selected% selected · %total% ungrouped', 'wp-recipe-maker' ),
+    'Clear selection' => __( 'Clear selection', 'wp-recipe-maker' ),
+    'Select all suggestions' => __( 'Select all suggestions', 'wp-recipe-maker' ),
+    'Choose or type a group' => __( 'Choose or type a group', 'wp-recipe-maker' ),
+    // translators: %name%: values in the ingredient group review.
+    'Shopping list group for %name%' => __( 'Shopping list group for %name%', 'wp-recipe-maker' ),
+    'Only exact matches are preselected. Rename a group for this batch or move individual ingredients. Ingredients with a saved group are skipped.' => __( 'Only exact matches are preselected. Rename a group for this batch or move individual ingredients. Ingredients with a saved group are skipped.', 'wp-recipe-maker' ),
+    'Future suggestions updated.' => __( 'Future suggestions updated.', 'wp-recipe-maker' ),
+    'Future suggestions were not updated. Check your shopping list settings.' => __( 'Future suggestions were not updated. Check your shopping list settings.', 'wp-recipe-maker' ),
+    'New group name' => __( 'New group name', 'wp-recipe-maker' ),
+    'No suggestion' => __( 'No suggestion', 'wp-recipe-maker' ),
+    // translators: %group%: shopping list group names or ingredient counts.
+    'Rename %group%' => __( 'Rename %group%', 'wp-recipe-maker' ),
+    'Rename or merge' => __( 'Rename or merge', 'wp-recipe-maker' ),
+    // translators: %to%, %from%: shopping list group names or ingredient counts.
+    'Use “%to%” instead of “%from%” for future suggestions on this site' => __( 'Use “%to%” instead of “%from%” for future suggestions on this site', 'wp-recipe-maker' ),
+    // translators: %name%: shopping list group names or ingredient counts.
+    'Move %name%' => __( 'Move %name%', 'wp-recipe-maker' ),
+    'Choose group' => __( 'Choose group', 'wp-recipe-maker' ),
+    'Shopping List Groups' => __( 'Shopping List Groups', 'wp-recipe-maker' ),
+    'Collected Email' => __( 'Collected Email', 'wp-recipe-maker' ),
+    // translators: %done%, %total%: shopping list group names or ingredient counts.
+    'Updated %done% of %total% ingredients.' => __( 'Updated %done% of %total% ingredients.', 'wp-recipe-maker' ),
+    // translators: %done%, %total%: shopping list group names or ingredient counts.
+    'Confirmed %done% of %total% changes. Review the refreshed groups before trying again.' => __( 'Confirmed %done% of %total% changes. Review the refreshed groups before trying again.', 'wp-recipe-maker' ),
+    'Changes apply to all ingredients in a group. Previously generated shopping lists stay unchanged.' => __( 'Changes apply to all ingredients in a group. Previously generated shopping lists stay unchanged.', 'wp-recipe-maker' ),
+    'Manage ingredients' => __( 'Manage ingredients', 'wp-recipe-maker' ),
+    'Assign a new group name to an ingredient to create a group.' => __( 'Assign a new group name to an ingredient to create a group.', 'wp-recipe-maker' ),
+    'Search groups' => __( 'Search groups', 'wp-recipe-maker' ),
+    'No matching groups.' => __( 'No matching groups.', 'wp-recipe-maker' ),
+    'No ingredients have a shopping list group yet.' => __( 'No ingredients have a shopping list group yet.', 'wp-recipe-maker' ),
+    'Group' => __( 'Group', 'wp-recipe-maker' ),
+    'That group already exists. Use Merge to combine the groups.' => __( 'That group already exists. Use Merge to combine the groups.', 'wp-recipe-maker' ),
+    'Merge into' => __( 'Merge into', 'wp-recipe-maker' ),
+    // translators: %group%, %count%: shopping list group names or ingredient counts.
+    'This will change the group for every ingredient in “%group%” (%count%).' => __( 'This will change the group for every ingredient in “%group%” (%count%).', 'wp-recipe-maker' ),
+    'Also disable future suggestions for this group' => __( 'Also disable future suggestions for this group', 'wp-recipe-maker' ),
+    'Also use the new name for future suggestions on this site' => __( 'Also use the new name for future suggestions on this site', 'wp-recipe-maker' ),
+    // translators: %group%, %count%: shopping list group names or ingredient counts.
+    'Delete “%group%”? All ingredients in this group (%count%) will be kept and left ungrouped.' => __( 'Delete “%group%”? All ingredients in this group (%count%) will be kept and left ungrouped.', 'wp-recipe-maker' ),
 );

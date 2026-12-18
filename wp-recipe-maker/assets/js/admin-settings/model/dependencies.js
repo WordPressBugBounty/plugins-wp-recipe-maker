@@ -1,6 +1,6 @@
 /**
  * Whether a row or section does something right now, and if not, what it waits for
- * (docs/plans/20.0.0-settings-page.md, section 3.5, option A of 2026-12-08). Settings that wait
+ * (docs/plans/archive/20.0.0-settings-page.md, section 3.5, option A of 2026-12-08). Settings that wait
  * for a switch on the same chapter page are not drawn: a quiet hint under that switch says how
  * many there are, and they appear as soon as the switch changes, before saving. Settings that wait
  * for something elsewhere, or for a higher edition, are one closed line that opens them. Only rows

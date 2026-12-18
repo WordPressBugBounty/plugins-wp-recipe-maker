@@ -35,6 +35,11 @@ class WPRM_Api_Modal {
 	 */
 	public static function api_register_data() {
 		if ( function_exists( 'register_rest_field' ) ) { // Prevent issue with Jetpack.
+			register_rest_route( 'wp-recipe-maker/v1', '/modal/youtube', array(
+				'callback' => array( 'WPRM_YouTube', 'setup' ),
+				'methods' => 'POST',
+				'permission_callback' => array( __CLASS__, 'api_site_defaults_permissions' ),
+			) );
 			register_rest_route( 'wp-recipe-maker/v1', '/modal/suggest', array(
 				'callback' => array( __CLASS__, 'api_modal_suggest' ),
 				'methods' => 'POST',

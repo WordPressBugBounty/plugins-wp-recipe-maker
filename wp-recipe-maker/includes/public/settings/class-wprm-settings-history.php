@@ -10,7 +10,7 @@
  */
 
 /**
- * History of settings saves (docs/plans/20.0.0-settings-page.md, section 3.9): when, who and
+ * History of settings saves (docs/plans/archive/20.0.0-settings-page.md, section 3.9): when, who and
  * what changed, with the old values so the Settings page can put them back as unsaved changes.
  *
  * Every write of the wprm_settings option is recorded, not only the Settings page's own saves:

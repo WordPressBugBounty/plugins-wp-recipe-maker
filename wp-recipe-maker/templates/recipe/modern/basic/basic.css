@@ -5,3 +5,6 @@
 	border-radius: 0px; /* wprm_border_radius type=size */
 	padding: 10px;
 }
+.wprm-recipe-template-basic .wprm-recipe-details-container-columns {
+	clear: both;
+}

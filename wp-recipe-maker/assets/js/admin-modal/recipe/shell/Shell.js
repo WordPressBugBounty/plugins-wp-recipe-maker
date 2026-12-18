@@ -24,6 +24,7 @@ import { withImportedCustomTimes } from '../editing/time-text';
 import ChecksPanel from '../checks/ChecksPanel';
 import useRecipeChecksState from '../checks/useRecipeChecksState';
 import { getSiteCheckGroups } from '../checks/site-check-rows';
+import { YouTubeContext, YouTubeSetup } from '../YouTubeSetup';
 import SiteChecksDialog from '../checks/SiteChecksDialog';
 
 import { focusTrigger, hasOpenLayer } from './layers';
@@ -54,8 +55,8 @@ import { getSlashCommands } from '../registry/commands';
 import { SnippetManagerHost, SnippetsProvider, useSnippets } from '../snippets';
 
 /**
- * The recipe editor (docs/plans/20.0.0-recipe-modal.md, sections 4 to 6 as changed by
- * section 20, items 17 and 18, and docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.7).
+ * The recipe editor (docs/plans/archive/20.0.0-recipe-modal.md, sections 4 to 6 as changed by
+ * section 20, items 17 and 18, and docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.7).
  *
  * One sheet: every section the preferences don't hide sits in its place, at its own height.
  *
@@ -501,7 +502,7 @@ const Shell = ( props ) => {
     ].filter( Boolean );
 
     // A recipe started in this editor outside a post (Home, Manage, the admin bar) and saved, but
-    // in no post yet: one quiet line offers "Where does this recipe go?" (docs/plans/20.0.0-onboarding.md,
+    // in no post yet: one quiet line offers "Where does this recipe go?" (docs/plans/archive/20.0.0-onboarding.md,
     // 2.4). Never in a post's editor, where the recipe goes into that post, nor in the guided
     // start or the example, which ask themselves.
     const notInPost = startedNew.current
@@ -516,7 +517,7 @@ const Shell = ( props ) => {
     const saveStatus = {
         recipe,
         parentPost: props.parentPost,
-        // The onboarding's example: nothing is saved on the site (docs/plans/20.0.0-onboarding.md, 2.5).
+        // The onboarding's example: nothing is saved on the site (docs/plans/archive/20.0.0-onboarding.md, 2.5).
         example: !! ( props.args && props.args.example ),
         // "Not in a post yet · Add to a post" for a new recipe saved outside a post.
         onAddToPost: notInPost ? addToPost : null,
@@ -848,6 +849,9 @@ const Shell = ( props ) => {
                 />
             }
             {
+                props.youtubeDialog && <YouTubeSetup { ...props.youtubeDialog } />
+            }
+            {
                 checks.siteChecksOpen && checks.canChooseChecks
                 &&
                 <SiteChecksDialog
@@ -928,4 +932,10 @@ const Shell = ( props ) => {
         <SlashCommandsContext.Provider value={ slashCommands }>{ editor }</SlashCommandsContext.Provider>
     );
 };
-export default ( props ) => <SnippetsProvider><Shell { ...props } /></SnippetsProvider>;
+export default ( props ) => (
+    <SnippetsProvider>
+        <YouTubeContext.Provider value={ props.onYouTubeSetup }>
+            <Shell { ...props } />
+        </YouTubeContext.Provider>
+    </SnippetsProvider>
+);

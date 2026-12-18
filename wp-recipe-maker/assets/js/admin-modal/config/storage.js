@@ -69,7 +69,7 @@ export const createModalStorage = ( userId ) => {
 
 /**
  * Storage that lives in memory only, with the same calls: for the example recipe of the
- * onboarding, which must leave nothing behind (docs/plans/20.0.0-onboarding.md, 2.5).
+ * onboarding, which must leave nothing behind (docs/plans/archive/20.0.0-onboarding.md, 2.5).
  *
  * @return {Object} Storage helper.
  */
@@ -97,7 +97,7 @@ export const createMemoryStorage = () => {
 };
 
 /*
- * The example session (docs/plans/20.0.0-onboarding.md, 2.5): while the onboarding's example
+ * The example session (docs/plans/archive/20.0.0-onboarding.md, 2.5): while the onboarding's example
  * recipe is open in the editor, everything the editor would keep on this device (preferences,
  * the right panel, backups) goes to one store in memory, thrown away when the example editor
  * closes. Started and ended by that editor instance (recipe/index.js); nested starts are counted.

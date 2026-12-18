@@ -22,7 +22,7 @@ import Example from './start/Example';
 import Look from './start/Look';
 
 /**
- * Home (docs/plans/20.0.0-onboarding.md, 1): "Dashboard" before 20.0.0, at the same address.
+ * Home (docs/plans/archive/20.0.0-onboarding.md, 1): "Dashboard" before 20.0.0, at the same address.
  *
  * Its views by address, so the browser's Back button and a reload keep the place:
  * - (none): the start (c1c) on a new site, else the overview (c5c);

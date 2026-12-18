@@ -228,26 +228,28 @@ function request( what, callback ) {
 /**
  * A small picture of a template. It is drawn once it scrolls into view.
  *
- * @param {object} props { template: { slug, revision, name }, place, recipeId, className, fallback:
+ * @param {object} props { template: { slug, revision, name }, place, recipeId, className,
+ *                       fullCard: draw the full recipe for a scrollable gallery tile, fallback:
  *                       a picture's address shown until the drawing is in, and if it fails;
  *                       failedNote: false keeps the plain placeholder when drawing fails }.
  * @return {JSX.Element} Picture.
  */
-export default function Thumbnail( { template, place, recipeId, className = '', fallback = '', failedNote = true } ) {
+export default function Thumbnail( { template, place, recipeId, className = '', fullCard = false, fallback = '', failedNote = true } ) {
 	const box = useRef( null );
 	const what = { slug: template.slug, place, recipeId, revision: template.revision };
 	const key = keyOf( what );
 	const [ picture, setPicture ] = useState( () => pictures.get( key ) || null );
 	const [ visible, setVisible ] = useState( false );
-	const [ width, setWidth ] = useState( 0 );
+	const [ size, setSize ] = useState( { width: 0, height: 0 } );
 
 	useEffect( () => {
 		const element = box.current;
 		if ( ! element ) {
 			return undefined;
 		}
-		setWidth( element.clientWidth );
-		const resize = 'undefined' !== typeof ResizeObserver ? new ResizeObserver( () => setWidth( element.clientWidth ) ) : null;
+		const measure = () => setSize( { width: element.clientWidth, height: element.clientHeight } );
+		measure();
+		const resize = 'undefined' !== typeof ResizeObserver ? new ResizeObserver( measure ) : null;
 		if ( resize ) {
 			resize.observe( element );
 		}
@@ -278,21 +280,50 @@ export default function Thumbnail( { template, place, recipeId, className = '', 
 		return request( what, setPicture );
 	}, [ key, visible ] );
 
-	const scale = width ? width / DRAWN_WIDTH : 0;
+	const ready = picture && 'ready' === picture.status && size.width > 0;
 	return (
 		<span ref={ box } className={ `wprm-te-thumb${ picture && 'ready' === picture.status ? ' is-ready' : '' }${ picture && 'failed' === picture.status ? ' is-failed' : '' } ${ className }` } aria-hidden="true">
-			{ picture && 'ready' === picture.status && scale > 0 && (
-				<iframe
-					className="wprm-te-thumb-frame"
-					sandbox="allow-same-origin"
-					srcDoc={ picture.srcdoc }
-					tabIndex={ -1 }
-					title={ t( 'Picture of %name%', { name: template.name } ) }
-					style={ { width: DRAWN_WIDTH, height: Math.ceil( ( box.current ? box.current.clientHeight : 0 ) / scale ) + 2, transform: `scale(${ scale })` } }
-				/>
-			) }
-			{ fallback && ! ( picture && 'ready' === picture.status && scale > 0 ) && <img className="wprm-te-thumb-fallback" src={ fallback } alt="" loading="lazy" /> }
+			{ ready && <ThumbnailFrame key={ key } srcDoc={ picture.srcdoc } name={ template.name } size={ size } fullCard={ fullCard } /> }
+			{ fallback && ! ready && <img className="wprm-te-thumb-fallback" src={ fallback } alt="" loading="lazy" /> }
 			{ ! fallback && failedNote && picture && 'failed' === picture.status && <span className="wprm-te-thumb-note">{ t( 'No picture' ) }</span> }
 		</span>
 	);
+}
+
+// Measure the canvas content independently of the frame height so the picture can also
+// shrink when the theme's fonts and images finish loading.
+function ThumbnailFrame( { srcDoc, name, size, fullCard } ) {
+	const [ content, setContent ] = useState( null );
+	const [ cardHeight, setCardHeight ] = useState( 0 );
+	useEffect( () => {
+		if ( ! content ) {
+			return undefined;
+		}
+		const measure = () => setCardHeight( Math.min( 30000, Math.ceil( content.getBoundingClientRect().bottom ) ) );
+		measure();
+		if ( 'undefined' === typeof ResizeObserver ) {
+			return undefined;
+		}
+		const observer = new ResizeObserver( measure );
+		observer.observe( content );
+		return () => observer.disconnect();
+	}, [ content ] );
+
+	const scale = size.width / DRAWN_WIDTH;
+	const height = fullCard ? cardHeight || DRAWN_WIDTH : Math.ceil( size.height / scale ) + 2;
+	const frame = (
+		<iframe
+			className="wprm-te-thumb-frame"
+			sandbox="allow-same-origin"
+			srcDoc={ srcDoc }
+			tabIndex={ -1 }
+			title={ t( 'Picture of %name%', { name } ) }
+			onLoad={ fullCard ? ( event ) => setContent( event.target.contentDocument.getElementById( 'wprm-template-canvas-content' ) ) : undefined }
+			style={ { width: DRAWN_WIDTH, height, transform: `scale(${ scale })` } }
+		/>
+	);
+
+	// A transform leaves the original frame in the scrollable area. Clip it to its
+	// scaled height so scrolling ends exactly at the bottom of the recipe.
+	return fullCard ? <span className="wprm-te-thumb-sheet" style={ { height: Math.ceil( height * scale ) } }>{ frame }</span> : frame;
 }

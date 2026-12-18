@@ -1,0 +1,27 @@
+.wprm-youtube-hint {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--wprm-modal-color-muted);
+}
+.wprm-youtube-setup,
+.wprm-admin-modal-youtube-setup {
+    .wprm-youtube-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px;
+        border: 1px solid var(--wprm-modal-color-border);
+        border-radius: 6px;
+        margin-top: 8px;
+        cursor: pointer;
+        &:has(:checked) { border-color: var(--wprm-modal-color-accent); }
+        input { flex: none; margin: 2px 0 0; }
+        small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--wprm-modal-color-muted); }
+    }
+    .wprm-youtube-key {
+        margin: 10px 0 16px;
+        input { display: block; width: 100%; margin: 5px 0; }
+    }
+    [role=alert] { color: #b32d2e; }
+}

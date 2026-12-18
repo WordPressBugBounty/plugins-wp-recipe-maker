@@ -8,7 +8,7 @@ import { restoreLabel } from './history';
 import { ATTENTION, CHECKS, HIDDEN, INITIAL_HISTORY, INITIAL_SETTINGS, LICENSE, SERVICES } from './data';
 
 /**
- * The settings on the page (docs/plans/20.0.0-settings-page.md, sections 3.8 and 6.5):
+ * The settings on the page (docs/plans/archive/20.0.0-settings-page.md, sections 3.8 and 6.5):
  *
  * - saved:     what is stored, as the page last read it
  * - base:      per setting, the stored value an edit is based on (for conflict detection)

@@ -1,6 +1,6 @@
 /**
  * Recipe notes as stored HTML, and the blocks the Notes editor works with
- * (docs/plans/20.0.0-recipe-modal.md, section 20, item 27). Pure: no DOM, no editor.
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 27). Pure: no DOM, no editor.
  *
  * The editor knows paragraphs, headings, flat lists, links and a few marks. Anything else
  * at the top level of a note is cut out of the stored HTML as it is and kept as an HTML

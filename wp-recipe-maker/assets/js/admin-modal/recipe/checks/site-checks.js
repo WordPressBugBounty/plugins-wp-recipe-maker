@@ -1,7 +1,7 @@
 import { hasContent, isCustomFieldFilled, isFilled } from '../registry/has-content';
 
 /**
- * Checks a site chooses itself (docs/plans/20.0.0-recipe-modal.md, section 9.2).
+ * Checks a site chooses itself (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2).
  *
  * A row is one field the editor has, with a stable id: "name", "image", "summary",
  * "servings", "cost", "pin_image", "video", "times", "ingredients", "instructions",

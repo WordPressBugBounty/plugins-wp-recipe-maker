@@ -8,7 +8,7 @@ import { settingsUrl } from 'Shared/SettingsLink';
 const { hooks } = WPRecipeMakerAdmin['wp-recipe-maker/dist/shared'];
 
 import { getCalculatedNutrients, getShownServingsUnit, openNutritionCalculation } from '../edit/RecipeNutrition';
-import useRecipeChecks from './useRecipeChecks';
+import useRecipeChecks, { sameRecipeData } from './useRecipeChecks';
 import { getClientIssues, mergeIssues } from './client-checks';
 import { getNutritionChanges, getNutritionState } from './nutrition-changes';
 import { getChangedValueCards } from './changed-cards';
@@ -27,7 +27,7 @@ import { SETTINGS_TARGETS } from './settings-targets';
 const EMPTY_ARRAY = [];
 
 /**
- * What the nutrition card shows with a stored calculation (docs/plans/nutrition-calculation.md,
+ * What the nutrition card shows with a stored calculation (docs/plans/archive/nutrition-calculation.md,
  * stage 3, checks.png): "working" while the new numbers are worked out, then old and new for the
  * main facts and the values that are kept, or why there are no numbers yet.
  *
@@ -121,7 +121,7 @@ const getStoredCardFields = ( { storedCheck, resolved, updating, recipe, definit
 /**
  * Recipe checks state: site checks, Google checks (client + server), nutrition freshness
  * card, changed value cards, rail markers, and the pre-save nutrition guard
- * (docs/plans/20.0.0-recipe-modal.md, section 9.2 and section 20, item 26).
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2 and section 20, item 26).
  *
  * All derived arrays/counts are memoized so scroll or unrelated shell UI updates don't
  * recompute filters, cards, or markers.
@@ -184,7 +184,7 @@ const useRecipeChecksState = ( {
     }, [ recipe, siteChecks.google ] );
 
     // Pro hands over a controller for a recipe with a stored nutrition calculation
-    // (docs/plans/nutrition-calculation.md, stage 3): the card then compares with that calculation, so
+    // (docs/plans/archive/nutrition-calculation.md, stage 3): the card then compares with that calculation, so
     // the warning survives saving and undo, and brings the new numbers. Without one, or with a Premium
     // before 20.0.0, the card compares with the recipe as it was opened, saved or calculated.
     const nutritionCheck = useMemo( () => {
@@ -289,12 +289,12 @@ const useRecipeChecksState = ( {
     }, [] );
     useEffect( () => {
         const run = updateRun.current;
-        if ( run && ( ! checksOpen || run.recipe !== recipe ) ) {
+        if ( run && ! run.canWrite() ) {
             run.controller.abort();
         }
         // "The facts couldn't be updated" is about the recipe as it was.
         if ( ! run ) {
-            setUpdating( null );
+            setUpdating( ( previous ) => previous && previous.error && checksOpen && sameRecipeData( previous.recipe, recipe ) ? previous : null );
         }
         if ( ! checksOpen ) {
             setNutritionNotice( null );
@@ -374,13 +374,13 @@ const useRecipeChecksState = ( {
                     }
 
                     const controller = new AbortController();
-                    const run = { controller, recipe };
-                    updateRun.current = run;
+                    // Use the same guard here and right before writing, even if the effect hasn't run yet.
+                    const canWrite = () => ! controller.signal.aborted && mounted.current && checksOpenRef.current && sameRecipeData( recipe, recipeRef.current );
+                    updateRun.current = { controller, canWrite };
                     setUpdating( { key, busy: true } );
                     setNutritionNotice( null );
 
                     let writing = false;
-                    const canWrite = () => ! controller.signal.aborted && mounted.current && checksOpenRef.current && recipeRef.current === run.recipe;
                     // From here until the facts are in the recipe the editor waits, as for a save.
                     const onWrite = () => {
                         writing = true;
@@ -424,7 +424,7 @@ const useRecipeChecksState = ( {
                                 return;
                             }
 
-                            setUpdating( { key, error: true } );
+                            setUpdating( { key, error: true, recipe } );
                         } );
                 },
             } ), onDismiss: () => {

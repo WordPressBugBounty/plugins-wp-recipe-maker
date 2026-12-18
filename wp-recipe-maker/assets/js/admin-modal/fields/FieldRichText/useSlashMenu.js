@@ -11,7 +11,7 @@ import { closesOnQuery, filterByQuery, isSlashTrigger } from '../../recipe/writi
 let lastMenuId = 0;
 
 /**
- * The "/" menu of one rich text field (docs/plans/20.0.0-recipe-modal.md, section 10.4), and
+ * The "/" menu of one rich text field (docs/plans/archive/20.0.0-recipe-modal.md, section 10.4), and
  * the "@" list of ingredients in a step (section 20, item 23).
  *
  * A typed "/" at the start of a line or after a space opens it. What's typed after the "/"

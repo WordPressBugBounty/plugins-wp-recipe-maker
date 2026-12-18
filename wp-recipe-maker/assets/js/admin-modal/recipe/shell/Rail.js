@@ -6,7 +6,7 @@ import Tooltip from 'Shared/Tooltip';
 import { focusTrigger } from './layers';
 
 /**
- * The rail: the editor's table of contents (docs/plans/20.0.0-recipe-modal.md, section 4.3
+ * The rail: the editor's table of contents (docs/plans/archive/20.0.0-recipe-modal.md, section 4.3
  * as changed by section 20, items 18 and 32).
  *
  * One list with every section the editor shows, in order. Lists show their count, and a

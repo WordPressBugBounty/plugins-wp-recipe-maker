@@ -2,7 +2,7 @@ import { __wprm } from 'Shared/Translations';
 
 /**
  * Paid features for the rail's upgrade line and the panel it opens
- * (docs/plans/20.0.0-recipe-modal.md, section 4.3 and section 20, item 32).
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 4.3 and section 20, item 32).
  *
  * Paid features never show up as locked controls inside the sections. A site that doesn't
  * own a feature sees it listed in the panel instead, with a short explanation. Owned

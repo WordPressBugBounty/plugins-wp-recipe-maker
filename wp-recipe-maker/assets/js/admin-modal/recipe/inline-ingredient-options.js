@@ -36,7 +36,7 @@ export const getSplit = ( ingredient, split ) => {
 };
 
 /**
- * What a step can add as an inline ingredient (docs/plans/20.0.0-recipe-modal.md, section
+ * What a step can add as an inline ingredient (docs/plans/archive/20.0.0-recipe-modal.md, section
  * 20, item 23): every named ingredient, followed by its splits.
  *
  * @param {Object} recipe Recipe as edited.

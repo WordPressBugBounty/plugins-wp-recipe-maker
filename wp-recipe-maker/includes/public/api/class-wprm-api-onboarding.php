@@ -10,7 +10,7 @@
  */
 
 /**
- * Routes under wp-recipe-maker/v1/onboarding/ (docs/plans/20.0.0-onboarding.md, 2.3). Each checks
+ * Routes under wp-recipe-maker/v1/onboarding/ (docs/plans/archive/20.0.0-onboarding.md, 2.3). Each checks
  * what the person may do for that action; a failed action writes nothing.
  *
  * @since      20.0.0

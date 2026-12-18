@@ -17,7 +17,7 @@ const chevronDown = (
 );
 
 /**
- * The editor's quiet top bar (docs/plans/20.0.0-recipe-modal.md, section 5 as changed by
+ * The editor's quiet top bar (docs/plans/archive/20.0.0-recipe-modal.md, section 5 as changed by
  * section 20, item 25): the recipe's name and save status, then Undo, the History list and
  * Redo, Checks, Preview, the secondary save action, Save, a "⋯" menu and close. Save is the only primary
  * button. There is no footer; phones have a bottom bar instead (BottomBar). Checks and Preview,

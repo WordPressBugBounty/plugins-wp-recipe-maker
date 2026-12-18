@@ -11,7 +11,7 @@ import RowMenu from '../general/RowMenu';
 const immediate = { historyMode: 'immediate', historyBoundary: true };
 
 /**
- * The photo or video of a step, as one tile next to its text (docs/plans/20.0.0-recipe-modal.md,
+ * The photo or video of a step, as one tile next to its text (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 20, item 23).
  *
  * A press on the tile adds or changes the photo, the most used action by far. Everything

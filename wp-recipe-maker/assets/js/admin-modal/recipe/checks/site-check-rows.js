@@ -5,7 +5,7 @@ import { CHECK_ID_PATTERN } from './site-checks';
 
 /**
  * The rows of "What to check": one per field the editor has on this site
- * (docs/plans/20.0.0-recipe-modal.md, section 9.2). The editor's registry decides what
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2). The editor's registry decides what
  * exists, so a row whose section, field or feature this site doesn't have is left out, like
  * the pin image without Premium or unit conversion without Pro. Rows are in the order of the
  * editor's sections, which is also the order of the Checks panel.

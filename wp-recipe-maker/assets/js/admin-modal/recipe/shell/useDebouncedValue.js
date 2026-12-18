@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * A value that follows another one after a pause, for work that must not run per
  * keystroke: rail counts, group membership, has-content rules
- * (docs/plans/20.0.0-recipe-modal.md, risk 1).
+ * (docs/plans/archive/20.0.0-recipe-modal.md, risk 1).
  *
  * @param {*}     value     Live value.
  * @param {int}   delay     Pause in milliseconds.

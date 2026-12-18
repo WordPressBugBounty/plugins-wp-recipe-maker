@@ -1,5 +1,5 @@
 /**
- * What changed since the nutrition facts were set (docs/plans/20.0.0-recipe-modal.md,
+ * What changed since the nutrition facts were set (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 20, item 26). Pure, so it can be tested without the editor.
  */
 

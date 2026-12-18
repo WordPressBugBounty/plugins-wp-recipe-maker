@@ -2,7 +2,7 @@ import { isEmptyRow } from '../editing/operations';
 import { hasStepExtras, isTextRow } from './steps';
 
 /**
- * Tab in a list's last row adds a row (docs/plans/20.0.0-recipe-modal.md, section 10.3),
+ * Tab in a list's last row adds a row (docs/plans/archive/20.0.0-recipe-modal.md, section 10.3),
  * unless that row is still empty: then Tab moves on to the entry line and the links below
  * the list, so the keyboard can leave it. Text that is typed but not yet published to the
  * recipe counts, so it's read from the fields themselves.

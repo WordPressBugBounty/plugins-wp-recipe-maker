@@ -10,7 +10,7 @@
  */
 
 /**
- * Saving from the Settings page (docs/plans/20.0.0-settings-page.md, section 3.8).
+ * Saving from the Settings page (docs/plans/archive/20.0.0-settings-page.md, section 3.8).
  *
  * The page sends only the settings it changed, with the value it based each change on. The
  * stored settings are read again right before writing: a setting someone else saved in the

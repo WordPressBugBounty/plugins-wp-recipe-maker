@@ -164,7 +164,7 @@ export const GrowingField = ( props ) => {
 
 /**
  * Paste a list of ingredients, instructions or equipment and add it at the end of the
- * recipe's list (docs/plans/20.0.0-recipe-modal.md, section 10.1). The textarea is where the
+ * recipe's list (docs/plans/archive/20.0.0-recipe-modal.md, section 10.1). The textarea is where the
  * lines are fixed, the list under it where their meaning is: each line becomes a row with the
  * entry line's rules (list markers and a first line like "Ingredients:" go, a line ending in a
  * colon or a heading of a pasted page is a group), ingredients are split into their fields by

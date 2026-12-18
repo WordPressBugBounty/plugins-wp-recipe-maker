@@ -17,7 +17,7 @@ const pickedIcon = (
 );
 
 /**
- * Pick one recipe or list (docs/plans/20.0.0-recipe-modal.md, section 4.5): a search field
+ * Pick one recipe or list (docs/plans/archive/20.0.0-recipe-modal.md, section 4.5): a search field
  * over a list, the latest items until something is typed, then the search results, each row
  * with its details. One row is picked with a click or the arrow keys from the search field (a
  * combobox with a listbox); a double click, or Enter when the picker owns it, confirms it.

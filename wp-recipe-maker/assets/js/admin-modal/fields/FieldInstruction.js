@@ -19,6 +19,7 @@ import FieldInstructionUses from './FieldInstructionUses';
 
 import FieldRichText from './FieldRichText';
 import FieldText from './FieldText';
+import { YouTubeHint } from '../recipe/YouTubeSetup';
 import FieldTextarea from './FieldTextarea';
 import FieldVideoTime from './FieldVideoTime';
 import Media from '../general/Media';
@@ -462,6 +463,7 @@ const instruction = (props, provided) => {
                                 onChange={ ( embed ) => props.onChangeVideo( { ...video, embed } ) }
                                 onBlur={ ( embed ) => props.onChangeVideo( { ...video, embed }, { historyBoundary: true } ) }
                             />
+                            <YouTubeHint embed={ video.embed } />
                         </div>
                     }
                     {

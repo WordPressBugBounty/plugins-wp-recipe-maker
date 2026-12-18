@@ -67,7 +67,7 @@ const getEquipmentItems = ( allEquipment, inStep ) => {
 };
 
 /**
- * What a step uses, on a line under its text (docs/plans/20.0.0-recipe-modal.md, section 20,
+ * What a step uses, on a line under its text (docs/plans/archive/20.0.0-recipe-modal.md, section 20,
  * item 23): its name for Google, and the ingredients and equipment associated with it. They
  * are light chips, so a recipe with hundreds of steps stays fast; the picker, the list "@"
  * opens with a field to filter it, is only there while "+ Ingredient" or "+ Equipment" next

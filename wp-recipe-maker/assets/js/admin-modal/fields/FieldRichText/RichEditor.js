@@ -229,7 +229,7 @@ const RichEditor = React.memo((props) => {
         };
     }, []);
 
-    // The editor's interface for its field (docs/plans/20.0.0-recipe-modal-phase-1.md, 3.10):
+    // The editor's interface for its field (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, 3.10):
     // what moving between steps, "/" commands and snippets need.
     useImperativeHandle( props.editorRef, () => ( {
         // Publish a pending change now.

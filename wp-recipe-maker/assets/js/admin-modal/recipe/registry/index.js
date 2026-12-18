@@ -9,7 +9,7 @@ import { mergeModeTools } from './tools';
 
 /**
  * The recipe editor's registry: sections with their tools and optional fields, and the
- * paid features to list in the upgrade group (docs/plans/20.0.0-recipe-modal.md, section 16).
+ * paid features to list in the upgrade group (docs/plans/archive/20.0.0-recipe-modal.md, section 16).
  *
  * Add-ons change the sections with the modalRecipeSections filter
  * ( sections, recipe, context ). Add-on sections without a placement are Always; their

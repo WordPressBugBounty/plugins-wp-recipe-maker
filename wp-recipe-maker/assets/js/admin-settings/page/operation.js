@@ -1,7 +1,7 @@
 import { __wprm } from 'Shared/Translations';
 
 /**
- * Words for what a write did (docs/plans/20.0.0-settings-page.md, section 3.8): the confirmation
+ * Words for what a write did (docs/plans/archive/20.0.0-settings-page.md, section 3.8): the confirmation
  * after it, and the states of one that is not settled (checking, not applied, not known, failed,
  * refused). Each says only what the server answered or the saved settings show.
  */

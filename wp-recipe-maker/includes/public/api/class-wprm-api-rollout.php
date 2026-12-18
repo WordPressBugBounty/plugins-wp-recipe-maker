@@ -10,7 +10,7 @@
  */
 
 /**
- * Routes under wp-recipe-maker/v1/rollout/ (docs/plans/20.0.0-rollout.md). WordPress checks the
+ * Routes under wp-recipe-maker/v1/rollout/ (docs/plans/archive/20.0.0-rollout.md). WordPress checks the
  * REST nonce of a logged-in request; each route checks its capability.
  *
  * @since      20.0.0

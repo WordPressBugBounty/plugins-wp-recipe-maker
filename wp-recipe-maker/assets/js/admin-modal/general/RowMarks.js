@@ -9,7 +9,7 @@ const ICONS = {
 };
 
 /**
- * Marks on a row of the plain view (docs/plans/20.0.0-recipe-modal.md, section 20, item
+ * Marks on a row of the plain view (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item
  * 22): what the row has in the section's other views, like a link or a product. A row only
  * shows a mark for what it has; adding one is in its "⋯" menu. A press opens that view at
  * the row. A split ingredient has a mark for its split as well, which opens the split.

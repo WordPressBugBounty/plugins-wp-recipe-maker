@@ -81,7 +81,7 @@ export const getShownServingsUnit = servingsUnit;
  * Open the nutrition calculation (Pro) for a recipe and put its result in the recipe.
  *
  * A Premium of 20.0.0 calls onUse( patch ) with the nutrition, and the Nutrition Servings when they
- * changed (docs/plans/nutrition-calculation.md, "Free"). An older Premium only knows servings and
+ * changed (docs/plans/archive/nutrition-calculation.md, "Free"). An older Premium only knows servings and
  * onNutritionChange( calculated ), which stay as they were.
  *
  * @param {Object}   options
@@ -158,7 +158,7 @@ export const openNutritionCalculation = ( { recipe, onRecipeChange, openSecondar
 };
 
 /**
- * What the Nutrition section offers in its header (docs/plans/20.0.0-recipe-modal.md,
+ * What the Nutrition section offers in its header (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 20, item 29): the nutrition calculation, on a site that has it (Pro). Paid
  * features aren't offered as locked controls; the rail's upgrade line lists them.
  *
@@ -217,7 +217,7 @@ const getNutrientColumnWidth = ( container ) => {
     return width;
 };
 
-// The calculation stored with the recipe (docs/plans/nutrition-calculation.md, stage 2), or false. Its
+// The calculation stored with the recipe (docs/plans/archive/nutrition-calculation.md, stage 2), or false. Its
 // shape is Premium's (nutrition-calculation/stored.js), of which this only knows version 1: rows, whether
 // a row was counted, and the date in seconds. Another version is one the calculation window can't open either.
 const getStoredCalculation = ( recipe ) => {

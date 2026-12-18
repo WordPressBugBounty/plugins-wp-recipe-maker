@@ -10,7 +10,7 @@
  */
 
 /**
- * docs/plans/20.0.0-rollout.md, part 6 (cases A and B; case C is shown by the paid plugin).
+ * docs/plans/archive/20.0.0-rollout.md, part 6 (cases A and B; case C is shown by the paid plugin).
  *
  * Everything that depends on the versions or the licence reads them through versions(), one
  * function with a filter, so checks and a test site can pass any combination.

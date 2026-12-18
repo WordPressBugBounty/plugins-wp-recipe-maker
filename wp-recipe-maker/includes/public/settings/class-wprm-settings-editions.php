@@ -10,7 +10,7 @@
  */
 
 /**
- * Which settings the site's edition includes (docs/plans/20.0.0-settings-page.md, section 3.6
+ * Which settings the site's edition includes (docs/plans/archive/20.0.0-settings-page.md, section 3.6
  * and 6.5). One rule for every write the Settings page makes (save, import, reset, restore
  * and Undo): a setting of a higher edition is not changed and the answer says it was skipped. Its
  * stored value is kept, so a downgrade never loses it.

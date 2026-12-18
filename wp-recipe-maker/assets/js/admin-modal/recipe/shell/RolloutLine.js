@@ -6,7 +6,7 @@ import PanelCloseButton from './PanelCloseButton';
 import '../../../../css/admin/modal/recipe/rollout-line.scss';
 
 /**
- * One line on top of the editor's content (docs/plans/20.0.0-rollout.md, parts 3 and 6):
+ * One line on top of the editor's content (docs/plans/archive/20.0.0-rollout.md, parts 3 and 6):
  *
  * - "The recipe editor has a new layout" (mockup m4), once per person who did not see the splash,
  *   for example someone who opens a recipe from a post. Closing it or following its link records

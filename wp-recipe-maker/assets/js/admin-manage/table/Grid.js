@@ -336,7 +336,7 @@ const HeaderCell = ( { column, width, minWidth, grid, sticky, left } ) => {
 /**
  * The table of the Manage shell: checkboxes, a first column that stays in place when the
  * table scrolls sideways, resizable columns with a menu each, and "+" to add a column
- * (docs/plans/20.0.0-manage-page.md, decisions 4 and 5).
+ * (docs/plans/archive/20.0.0-manage-page.md, decisions 4 and 5).
  *
  * Columns never grow past their own width to use spare room: the room after the last column
  * stays empty (the row lines and the "+" run on into it). When the window is narrower than the

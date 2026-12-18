@@ -18,8 +18,11 @@ const areRecipesEqual = ( a, b ) => {
     return JSON.stringify( a ) === JSON.stringify( b );
 };
 
+// A background lookup can replace the editor's recipe without changing any saved fields.
+export const sameRecipeData = ( a, b ) => a === b || areRecipesEqual( withoutDisplayCaches( a ), withoutDisplayCaches( b ) );
+
 /**
- * The server's Recipe checks for the recipe in the editor (docs/plans/20.0.0-recipe-modal.md,
+ * The server's Recipe checks for the recipe in the editor (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 9.2): 1.5s after the last change, while enabled and not saving. A newer change
  * cancels the request in flight, and a late answer never replaces a newer one.
  *

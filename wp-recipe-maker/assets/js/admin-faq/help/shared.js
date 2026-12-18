@@ -1,7 +1,7 @@
 import { __wprm } from 'Shared/Translations';
 
 /**
- * Small helpers of the Help page (docs/plans/20.0.0-onboarding.md, stage 2 D).
+ * Small helpers of the Help page (docs/plans/archive/20.0.0-onboarding.md, stage 2 D).
  */
 
 // "%site%" in a translated text, filled in.

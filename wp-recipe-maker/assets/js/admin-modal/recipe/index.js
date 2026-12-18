@@ -7,6 +7,7 @@ import Api from 'Shared/Api';
 import { __wprm } from 'Shared/Translations';
 
 import EditRecipe from './edit';
+import { hasYouTube } from './YouTubeSetup';
 import { flushPreferences, forgetPreferences, loadPreferences } from '../config/preferences';
 import { getDeviceModalStorage, getModalStorage, startExampleSession } from '../config/storage';
 import { guardExample } from 'Shared/exampleGuard';
@@ -306,7 +307,7 @@ export default class Recipe extends Component {
             recovery: loadingRecipe || startsWithChanges ? null : this.findRecovery( recipe, loadedVersion ),
             originalRecipe: startsWithChanges ? {} : JSON.parse( JSON.stringify( withoutDisplayCaches( recipe ) ) ),
             savingChanges: false,
-            // "Update the facts" in Checks is writing (docs/plans/nutrition-calculation.md, stage 3): the
+            // "Update the facts" in Checks is writing (docs/plans/archive/nutrition-calculation.md, stage 3): the
             // site remembers the foods, then the facts go into the recipe as one step. The editor waits for
             // it as it waits for a save, and takes no change meanwhile (isWaiting()).
             nutritionWriting: false,
@@ -352,6 +353,19 @@ export default class Recipe extends Component {
         this.onRecipeChange = this.onRecipeChange.bind(this);
         this.onImportJSON = this.onImportJSON.bind(this);
         this.saveRecipe = this.saveRecipe.bind(this);
+        this.openYouTube = ( afterSave = null ) => {
+            const setup = wprm_admin_modal.youtube_setup;
+            this.setState( { youtubeDialog: {
+                setup,
+                recipeId: this.state.recipe.id || 0,
+                afterSave: !! afterSave,
+                onClose: enabled => {
+                    // Neither the key nor the site choice belongs in recipe history or backups.
+                    wprm_admin_modal.youtube_setup = enabled ? false : { ...setup, prompt: false };
+                    this.setState( { youtubeDialog: null }, afterSave );
+                },
+            } } );
+        };
         this.setUids = this.setUids.bind(this);
         this.allowCloseModal = this.allowCloseModal.bind(this);
         this.changesMade = this.changesMade.bind(this);
@@ -1612,15 +1626,21 @@ export default class Recipe extends Component {
                                         this.moveBackupToSavedId( sentBackupName );
                                     }
 
-                                    if ( 'function' === typeof this.props.args.saveCallback ) {
-                                        this.props.args.saveCallback( saved.recipe );
+                                    const complete = () => {
+                                        if ( 'function' === typeof this.props.args.saveCallback ) {
+                                            this.props.args.saveCallback( saved.recipe );
+                                        }
+                                        if ( closeAfter && savedCurrentRecipe && ! saveWarnings.length ) {
+                                            this.props.maybeCloseModal();
+                                        }
+                                        resolve( { saved: true, savedCurrent: savedCurrentRecipe && ! saveWarnings.length } );
+                                    };
+                                    const setup = wprm_admin_modal.youtube_setup;
+                                    if ( ! this.props.args.example && setup && setup.prompt && savedCurrentRecipe && ! saveWarnings.length && hasYouTube( saved.recipe ) ) {
+                                        this.openYouTube( complete );
+                                    } else {
+                                        complete();
                                     }
-                                    // Only close when this save covers everything typed.
-                                    if ( closeAfter && savedCurrentRecipe && ! saveWarnings.length ) {
-                                        this.props.maybeCloseModal();
-                                    }
-
-                                    resolve( { saved: true, savedCurrent: savedCurrentRecipe && ! saveWarnings.length } );
                                 });
                             } else {
                                 this.setState({
@@ -1832,6 +1852,8 @@ export default class Recipe extends Component {
         return (
             <EditSessionContext.Provider value={ this.editSession }>
                 <EditRecipe
+                    onYouTubeSetup={ ! this.props.args.example && wprm_admin_modal.youtube_setup ? this.openYouTube : null }
+                    youtubeDialog={ this.state.youtubeDialog }
                     onCloseModal={ this.props.maybeCloseModal }
                     changesMade={ this.changesMade() || this.state.hasPendingEdits }
                     hasPendingEdits={ this.state.hasPendingEdits }

@@ -12,10 +12,13 @@
 .wprm-recipe-template-boxes-name-stars-container {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
 	min-width: 150px;
 }
-.wprm-recipe-template-boxes-name-stars-container .wprm-recipe-name {
-	margin-right: 5px;
+/* The rating gradients have no width and shouldn't consume a second gap. */
+.wprm-recipe-template-boxes-name-stars-container > svg[width="0"] {
+	position: absolute;
 }
 .wprm-recipe-template-boxes-header {
 	margin: 0 -10px 10px -10px;
@@ -80,10 +83,6 @@
 .rtl .wprm-recipe-template-boxes .wprm-recipe-image { 
 	float: right;
 	margin-left: 10px;
-	margin-right: 0;
-}
-.rtl .wprm-recipe-template-boxes-name-stars-container .wprm-recipe-name {
-	margin-left: 5px;
 	margin-right: 0;
 }
 

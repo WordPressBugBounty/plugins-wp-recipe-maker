@@ -37,7 +37,7 @@ const TableCount = ( { tableKey, options } ) => {
 };
 
 /**
- * Navigation A (docs/plans/20.0.0-manage-page.md, decision 1): "Recipes", the tables this
+ * Navigation A (docs/plans/archive/20.0.0-manage-page.md, decision 1): "Recipes", the tables this
  * user pinned, the open table when it isn't pinned, then "All tables" with every table in four
  * groups, a search box and a pin on each. Tables this site doesn't have are named in one muted
  * line at the bottom of that list (decision 3).

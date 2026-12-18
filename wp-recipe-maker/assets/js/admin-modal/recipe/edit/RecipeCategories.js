@@ -14,7 +14,7 @@ const SPARK = <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor
 
 /**
  * What the Categories section offers in its header
- * (docs/plans/20.0.0-recipe-modal-categories.md): with the AI assistant, suggested tags. They show in the rows themselves; the
+ * (docs/plans/archive/20.0.0-recipe-modal-categories.md): with the AI assistant, suggested tags. They show in the rows themselves; the
  * header counts them and adds or drops them all.
  *
  * @param {Object}   props

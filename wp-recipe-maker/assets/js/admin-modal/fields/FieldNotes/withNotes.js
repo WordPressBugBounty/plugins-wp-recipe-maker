@@ -1,5 +1,5 @@
 /**
- * How the Notes editor behaves (docs/plans/20.0.0-recipe-modal.md, section 20, item 27):
+ * How the Notes editor behaves (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 27):
  * flat lists, HTML blocks that can't be typed in, line breaks, and paste.
  */
 import { Editor, Element as SlateElement, Node, Path, Point, Range, Transforms } from 'slate';

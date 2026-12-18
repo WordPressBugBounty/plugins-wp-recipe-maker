@@ -1,0 +1,24 @@
+// WordPress gives native choices an outer ring even on mouse clicks. Keep it
+// for keyboard focus, and leave controls outside WPRM alone on shared screens.
+// The recipe modal and Manage popovers can render outside the page container.
+body .wprm-admin-modal,
+:where(
+    #wprm-admin-dashboard, #wprm-admin-faq, #wprm-admin-manage, .wprm-manage-popover,
+    #wprm-settings, #wprm-kitchen, #wprm-email-collection-editor, #wprm-template,
+    .wprm-import, .wprm-tools, .wprm-ai-assistant-page, .wprm-reports,
+    #wprmp-nutrition-label-layout, #wprmprs-layout, #wprm-recipe-collections-manage-app
+) {
+    input:is([type="radio"]:not(:checked), [type="checkbox"]):focus:not(:focus-visible) {
+        box-shadow: none;
+        outline: none;
+    }
+
+    // Apple WebKit doesn't focus radios on click, but moves focus to the
+    // checked radio with arrow keys without matching :focus-visible.
+    @supports not (font: -apple-system-body) {
+        input[type="radio"]:checked:focus:not(:focus-visible) {
+            box-shadow: none;
+            outline: none;
+        }
+    }
+}

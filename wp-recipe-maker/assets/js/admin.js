@@ -14,6 +14,7 @@ import './admin/whats-new';
 
 // The accent colour of every admin screen (follows WordPress's admin colour).
 import '../css/admin/shared/accent.scss';
+import '../css/admin/shared/focus.scss';
 import '../css/admin/shared/icon-link.scss';
 import '../css/admin/addons.scss';
 import '../css/admin/shared/page-cards.scss';

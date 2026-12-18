@@ -82,7 +82,7 @@ class WPRM_Dashboard {
 				return;
 			}
 
-			// Home (docs/plans/20.0.0-onboarding.md): the start or the overview, the feature list, the
+			// Home (docs/plans/archive/20.0.0-onboarding.md): the start or the overview, the feature list, the
 			// news and the analytics card. The Health Check moved to Help.
 			$localize_data = apply_filters( 'wprm_admin_dashboard_localize', array(
 				'settings' => array(

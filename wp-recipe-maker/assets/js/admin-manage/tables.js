@@ -2,7 +2,7 @@ import { __wprm } from 'Shared/Translations';
 import { formatText } from 'Shared/placeholders';
 
 /**
- * The four groups of "All tables" (docs/plans/20.0.0-manage-page.md, decision 1).
+ * The four groups of "All tables" (docs/plans/archive/20.0.0-manage-page.md, decision 1).
  * A table says its group with `group`; tables from before 20.0.0, like ones added by
  * Premium or another plugin through the `datatables` filter, are placed by key or by
  * their old menu parent.

@@ -78,7 +78,7 @@ const getTipShortcode = (tipStyle) => {
 }
 
 // Whether Notes use the WordPress editor (a setting, for at least one release) instead of
-// the editor's own (docs/plans/20.0.0-recipe-modal.md, section 20, item 27).
+// the editor's own (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 27).
 export const usesWordPressEditor = () => 'undefined' !== typeof wprm_admin
     && wprm_admin.settings
     && 'wordpress' === wprm_admin.settings.recipe_modal_notes_editor

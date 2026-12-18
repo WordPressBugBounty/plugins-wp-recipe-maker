@@ -8,7 +8,7 @@ import { promptDialog } from 'Modal/general/Dialog';
 
 /**
  * What the rich text toolbar inserts, for the toolbar and the "/" menu alike
- * (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.10).
+ * (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.10).
  */
 
 /**

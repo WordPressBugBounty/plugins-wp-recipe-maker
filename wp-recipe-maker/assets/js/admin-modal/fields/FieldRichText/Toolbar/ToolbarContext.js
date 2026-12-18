@@ -35,7 +35,7 @@ const visibleArea = ( scroller ) => {
  * the name suggestions of an ingredient, unit or equipment field.
  *
  * Under the recipe editor's top bar the toolbar is far from the text, so this opens at the
- * text instead (docs/plans/20.0.0-recipe-modal.md, section 20, item 24): under the line
+ * text instead (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 24): under the line
  * with the cursor, or under the field for name suggestions. The same from the compact toolbar
  * at the field (FieldToolbar.js), which would otherwise grow over what is above it; there it
  * stays within the visible part of the window's scroll area. Elsewhere it stays a row of the

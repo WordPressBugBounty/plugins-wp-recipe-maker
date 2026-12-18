@@ -7,7 +7,7 @@ import { formatAgo } from './time';
 
 /**
  * Offers unsaved changes from earlier, kept on this device
- * (docs/plans/20.0.0-recipe-modal.md, section 8.3). Never applied automatically.
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 8.3). Never applied automatically.
  *
  * @param {Object}   props
  * @param {Object}   props.recovery      { backup, others, changedSince }.

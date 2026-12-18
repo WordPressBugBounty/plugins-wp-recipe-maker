@@ -233,7 +233,7 @@ const getAiFields = ( imported, part ) => {
 const getAiParts = ( recipe ) => ( recipe ? AI_PARTS.filter( ( part ) => 0 < Object.keys( getAiFields( recipe, part ) ).length ) : [] );
 
 /**
- * "Paste your recipe" and "Import with AI" in one window (docs/plans/20.0.0-recipe-modal.md,
+ * "Paste your recipe" and "Import with AI" in one window (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 4.5): the pasted text on one side, what goes into the recipe on the other. Section
  * headings in the text are recognized as it changes (recognize.js); text can also be chosen by
  * hand: selecting it shows the fields it can go to next to the selection (selection.js), and

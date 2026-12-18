@@ -58,18 +58,21 @@
 	white-space: normal;
 }
 
-#wp-admin-bar-wp-recipe-maker #wp-admin-bar-wprm-debug .wprm-admin-bar-debug-panel-node {
-	.ab-sub-wrapper {
-		position: fixed;
-		top: 32px;
-		left: 260px;
-		right: auto;
-		width: min(620px, calc(100vw - 276px));
-		max-width: calc(100vw - 32px);
-		max-height: calc(100vh - 48px);
-		overflow: auto;
-	}
+// WordPress puts the submenu on the entry, around the panel node. Its hover
+// margins position ordinary flyouts relative to the parent, not the viewport.
+#wp-admin-bar-wp-recipe-maker #wp-admin-bar-wprm-debug .wprm-admin-bar-debug-entry-node > .ab-sub-wrapper {
+	position: fixed;
+	margin: 0;
+	top: 32px;
+	left: 260px;
+	right: auto;
+	width: min(620px, calc(100vw - 276px));
+	max-width: calc(100vw - 32px);
+	max-height: calc(100vh - 48px);
+	overflow: auto;
+}
 
+#wp-admin-bar-wp-recipe-maker #wp-admin-bar-wprm-debug .wprm-admin-bar-debug-panel-node {
 	.ab-item {
 		padding: 0;
 		height: auto;
@@ -161,7 +164,7 @@
 		display: none;
 	}
 
-	#wp-admin-bar-wp-recipe-maker #wp-admin-bar-wprm-debug .wprm-admin-bar-debug-panel-node .ab-sub-wrapper {
+	#wp-admin-bar-wp-recipe-maker #wp-admin-bar-wprm-debug .wprm-admin-bar-debug-entry-node > .ab-sub-wrapper {
 		top: 46px;
 		left: 16px;
 		right: 16px;

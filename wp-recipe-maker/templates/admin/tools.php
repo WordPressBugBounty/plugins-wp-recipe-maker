@@ -36,6 +36,7 @@ $tool = static function ( $page, $title, $description, $action ) {
 		</label>
 	</div>
 	<hr class="wp-header-end" />
+	<div id="wprm-tools-notices"></div>
 	<div role="status" id="wprm-tools-matches" data-count="<?php esc_attr_e( 'Matching tools: %count%', 'wp-recipe-maker' ); ?>" data-empty="<?php esc_attr_e( 'No tools found. Try a different search.', 'wp-recipe-maker' ); ?>"></div>
 	<div class="wprm-tools-columns">
 		<div>

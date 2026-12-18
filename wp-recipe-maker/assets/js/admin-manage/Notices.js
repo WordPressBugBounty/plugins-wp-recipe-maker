@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import '../../css/admin/manage/notices.scss';
 
@@ -6,6 +6,8 @@ import Api from 'Shared/Api';
 import { __wprm } from 'Shared/Translations';
 import ManageIcon from './table/icons';
 import Tip from './table/Tip';
+
+const youtubeNotice = 'youtube_metadata_setup';
 
 /**
  * Links a notice can show as buttons: { label, url, primary }. Only http(s) and relative URLs.
@@ -51,26 +53,36 @@ const Notices = ( { location } ) => {
     const shown = notices.filter( ( notice ) => notice && ! notice.dismissed && ! dismissed.includes( notice ) )
         .filter( ( notice ) => ! location || ( Array.isArray( notice.location ) && notice.location.includes( location ) ) );
 
-    if ( ! shown.length ) {
-        return null;
-    }
-
-    const dismiss = async ( notice, button ) => {
-        // Leave the notice available to retry if the request fails.
-        if ( notice.id && ! await Api.general.dismissNotice( notice.id ) ) {
-            return;
-        }
-
-        if ( button === document.activeElement ) {
-            const row = button.closest( '.wprm-admin-notice' );
+    const remove = ( notice ) => {
+        const row = document.activeElement?.closest( '.wprm-admin-notice' );
+        if ( row && row.dataset.notice === notice.id ) {
             const adjacent = row.nextElementSibling || row.previousElementSibling;
-            const next = adjacent || row.closest( '#wprm-admin-manage, .wprm-home' )?.querySelector(
-                '#wprm-admin-manage-content button:not(:disabled), .wprm-home-tabs [aria-current], .wprm-home-start button'
+            const next = adjacent || row.closest( '#wprm-admin-manage, .wprm-home, .wprm-tools-page' )?.querySelector(
+                '#wprm-admin-manage-content button:not(:disabled), .wprm-home-tabs [aria-current], .wprm-home-start button, .wprm-tools-search input'
             );
             next?.focus();
         }
         notice.dismissed = true;
         setDismissed( ( current ) => [ ...current, notice ] );
+    };
+
+    // Setup can also finish inside a recipe opened over this page.
+    const youtube = shown.find( notice => youtubeNotice === notice.id );
+    useEffect( () => {
+        if ( ! youtube ) { return; }
+        const enabled = () => remove( youtube );
+        document.addEventListener( 'wprm:youtube-enabled', enabled );
+        return () => document.removeEventListener( 'wprm:youtube-enabled', enabled );
+    }, [ youtube ] );
+
+    if ( ! shown.length ) {
+        return null;
+    }
+
+    const dismiss = async ( notice ) => {
+        if ( ! notice.id || await Api.general.dismissNotice( notice.id ) ) {
+            remove( notice );
+        }
     };
 
     return (
@@ -102,7 +114,14 @@ const Notices = ( { location } ) => {
                                     &&
                                     <div className="wprm-admin-notice-actions">
                                         {
-                                            actions.map( ( action, actionIndex ) => (
+                                            notice === youtube && wprm_admin_modal.youtube_setup && 'wprm_settings' !== location
+                                            ? <button
+                                                type="button"
+                                                className="button button-secondary button-compact"
+                                                aria-haspopup="dialog"
+                                                onClick={ () => window.WPRM_Modal.open( 'youtube-setup' ) }
+                                            >{ __wprm( 'Set up YouTube details' ) }</button>
+                                            : actions.map( ( action, actionIndex ) => (
                                                 <a
                                                     key={ actionIndex }
                                                     className={ `button ${ action.primary ? 'button-primary' : 'button-secondary' } button-compact` }
@@ -116,7 +135,7 @@ const Notices = ( { location } ) => {
                                             <button
                                                 type="button"
                                                 className="button button-secondary button-compact"
-                                                onClick={ ( event ) => dismiss( notice, event.currentTarget ) }
+                                                onClick={ () => dismiss( notice ) }
                                             >{ notice.dismiss_label }</button>
                                         }
                                     </div>
@@ -131,7 +150,7 @@ const Notices = ( { location } ) => {
                                             type="button"
                                             className="wprm-manage-icon-button"
                                             aria-label={ title ? `${ __wprm( 'Dismiss' ) }: ${ title }` : __wprm( 'Dismiss this notice' ) }
-                                            onClick={ ( event ) => dismiss( notice, event.currentTarget ) }
+                                            onClick={ () => dismiss( notice ) }
                                         >
                                             <ManageIcon type="close" />
                                         </button>

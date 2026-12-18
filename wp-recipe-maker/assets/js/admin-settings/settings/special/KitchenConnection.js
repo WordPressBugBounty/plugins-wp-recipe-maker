@@ -82,7 +82,7 @@ const KitchenConnection = (props) => {
 
         setBusy(true);
         setMessage(__wprm( 'Creating a secure WPRM Kitchen pairing...' ));
-        callKitchen('/connect', 'POST').then((data) => {
+        callKitchen('/connect', 'POST', { entry_point: props.entryPoint || 'settings' }).then((data) => {
             updateStatus(data);
             if ( data.authorize_url ) {
                 window.location.assign(data.authorize_url);
@@ -282,6 +282,9 @@ const KitchenConnection = (props) => {
 KitchenConnection.propTypes = {
     settingsChanged: PropTypes.bool.isRequired,
     onStatusChange: PropTypes.func,
+    // Which screen this is, for Kitchen's signup attribution: 'kitchen_page' on the WPRM Kitchen
+    // page, 'settings' (the default) in the settings.
+    entryPoint: PropTypes.string,
 };
 
 export default KitchenConnection;

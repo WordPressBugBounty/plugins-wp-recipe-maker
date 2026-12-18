@@ -1,7 +1,7 @@
 import { __wprm } from './Translations';
 
 /**
- * While the example is open nothing may be written on the site (docs/plans/20.0.0-onboarding.md,
+ * While the example is open nothing may be written on the site (docs/plans/archive/20.0.0-onboarding.md,
  * 2.5). The example editor keeps everything in memory (admin-modal/config/storage.js,
  * startExampleSession()) and its Save goes to the example (recipe/index.js, saveExample()). This
  * guard is the second line: it answers every other request to this site that could write with a

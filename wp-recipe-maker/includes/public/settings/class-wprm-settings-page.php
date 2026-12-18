@@ -10,7 +10,7 @@
  */
 
 /**
- * Data the Settings page needs besides the settings themselves (docs/plans/20.0.0-settings-page.md,
+ * Data the Settings page needs besides the settings themselves (docs/plans/archive/20.0.0-settings-page.md,
  * section 6.1). Localized as wprm_settings_page next to the existing wprm_settings.
  *
  * @since      20.0.0

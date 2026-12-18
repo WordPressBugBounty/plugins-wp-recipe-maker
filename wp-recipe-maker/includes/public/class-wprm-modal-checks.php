@@ -3,7 +3,7 @@
  * What the recipe editor's Checks look at on this site.
  *
  * Administrators choose which fields every recipe should have, and whether Google's recipe
- * results are checked at all (docs/plans/20.0.0-recipe-modal.md, section 9.2). The editor
+ * results are checked at all (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2). The editor
  * works the checks out itself; this class only keeps the choices.
  *
  * Stored is only what differs from the default of a row, plus the Google switch:

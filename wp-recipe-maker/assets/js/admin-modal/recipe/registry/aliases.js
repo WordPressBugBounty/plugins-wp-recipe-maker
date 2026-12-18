@@ -2,7 +2,7 @@
  * Targets the editor can scroll to and focus.
  *
  * Group ids from before 20.0.0 stay the public contract: scrollToGroup(), the SEO checker's
- * issue targets and admin URLs use them (docs/plans/20.0.0-recipe-modal.md, section 4.1).
+ * issue targets and admin URLs use them (docs/plans/archive/20.0.0-recipe-modal.md, section 4.1).
  * The Media group became part of Recipe details and Import became the paste flow, so their
  * ids resolve through this table. Times is a section again, under its own id.
  */

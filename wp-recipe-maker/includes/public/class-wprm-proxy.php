@@ -19,6 +19,34 @@
  */
 class WPRM_Proxy {
 
+	const PROXY_SECRET = 'Sit4aliQUa1eiUsMod2eXERc';
+	const YOUTUBE_URL = 'https://proxy.bootstrapped.ventures/api/youtube-video';
+
+	/**
+	 * Send only a video ID. WordPress normally puts the site URL in its User-Agent.
+	 * Return the HTTP response so the worker can distinguish missing videos from outages.
+	 *
+	 * @since 20.0.0
+	 */
+	public static function youtube_video( $video_id ) {
+		if ( ! is_string( $video_id ) || ! preg_match( '/^[a-zA-Z0-9_-]{11}$/D', $video_id ) ) {
+			return new WP_Error( 'invalid_video_id' );
+		}
+
+		return wp_remote_post( self::YOUTUBE_URL, array(
+			'timeout'             => 8,
+			'redirection'         => 0,
+			'sslverify'           => true,
+			'limit_response_size' => 65536,
+			'user-agent'          => 'WP Recipe Maker/' . WPRM_VERSION,
+			'headers'             => array(
+				'Content-Type'   => 'application/json',
+				'X-Proxy-Secret' => self::PROXY_SECRET,
+			),
+			'body'                => wp_json_encode( array( 'videoId' => $video_id ) ),
+		) );
+	}
+
 	/**
 	 * Call the proxy server.
 	 *
@@ -45,7 +73,7 @@ class WPRM_Proxy {
 			'content-type' => 'application/json',
 			'X-Plugin-Version'  => WPRM_VERSION,
 			'X-Site-URL'        => home_url(),
-			'X-Proxy-Secret'    => 'Sit4aliQUa1eiUsMod2eXERc',
+			'X-Proxy-Secret'    => self::PROXY_SECRET,
 		), $headers );
 
 		// Call proxy server.

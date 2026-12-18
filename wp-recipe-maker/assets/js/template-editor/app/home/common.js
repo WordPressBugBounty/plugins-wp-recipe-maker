@@ -2,7 +2,7 @@
  * Pieces the first screen, the gallery and the Library share: template groups, plan badges, the
  * page frame, and a read-only preview of a template with "Shown with".
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import Api from '../../api';
 import { parseTemplate } from '../../source';
@@ -113,61 +113,6 @@ export function Page( { title, subtitle, back, actions, children, className = ''
 }
 
 /**
- * Give an element the room from where it starts down to the bottom of the window, above what
- * WordPress keeps under the page (the page's padding and the footer): as --wprm-te-fill on the
- * element, kept up to date when the window, the admin menu or anything above it changes.
- *
- * @param {object} ref Ref of the element.
- * @param {number} minimum Fewest pixels: below that the page scrolls instead.
- */
-export function useFillHeight( ref, minimum = 360 ) {
-	useLayoutEffect( () => {
-		const element = ref.current;
-		if ( ! element ) {
-			return undefined;
-		}
-		const holder = document.getElementById( 'wpbody-content' );
-		const measure = () => {
-			const rect = element.getBoundingClientRect();
-			// What is under the element does not depend on its height: padding and the footer's room.
-			const below = holder ? Math.max( 0, holder.getBoundingClientRect().bottom - rect.bottom ) : 0;
-			const height = Math.max( minimum, Math.floor( window.innerHeight - ( rect.top + window.scrollY ) - below ) );
-			if ( element.style.getPropertyValue( '--wprm-te-fill' ) !== `${ height }px` ) {
-				element.style.setProperty( '--wprm-te-fill', `${ height }px` );
-			}
-		};
-		measure();
-		window.addEventListener( 'resize', measure );
-		let observer = null;
-		let frame = null;
-		if ( 'undefined' !== typeof ResizeObserver ) {
-			// A new fill height can resize both observed parents. Write outside the delivery cycle.
-			observer = new ResizeObserver( () => {
-				if ( null === frame ) {
-					frame = window.requestAnimationFrame( () => {
-						frame = null;
-						measure();
-					} );
-				}
-			} );
-			observer.observe( element.parentElement || element );
-			if ( holder ) {
-				observer.observe( holder );
-			}
-		}
-		return () => {
-			window.removeEventListener( 'resize', measure );
-			if ( observer ) {
-				observer.disconnect();
-			}
-			if ( null !== frame ) {
-				window.cancelAnimationFrame( frame );
-			}
-		};
-	}, [] );
-}
-
-/**
  * The template whose canvas address a preview loads: any template of the same kind of place will
  * do (the page is loaded empty and filled by rendering). A WPRM Kitchen design ("kitchen:<id>")
  * has no address of its own, so a template of the site of that kind lends its.
@@ -240,11 +185,11 @@ export function useDesktopWidth( room ) {
  * "Your draft" is looked up each time it is chosen (and again after changes elsewhere): a draft
  * discarded in another tab is never shown, and a lookup that fails says so.
  *
- * @param {object} props { slug, place, recipeId, source: published|draft, width, title, onScale:
+ * @param {object} props { slug, place, recipeId, source: published|draft, width, title, fullHeight, onScale:
  *                       told { scale, width } while drawn smaller than its real width, else null }.
  * @return {JSX.Element} Preview.
  */
-export function TemplatePreview( { slug, place, recipeId, source = 'published', width = null, title, onScale = null } ) {
+export function TemplatePreview( { slug, place, recipeId, source = 'published', width = null, title, fullHeight = false, onScale = null } ) {
 	const [ address, setAddress ] = useState( null );
 	// The draft shown: { slug, status: loading|ready|missing|failed, draft, failure }.
 	const [ draftState, setDraftState ] = useState( null );
@@ -407,6 +352,7 @@ export function TemplatePreview( { slug, place, recipeId, source = 'published', 
 							width={ drawnWidth }
 							fitTo={ room || null }
 							editable={ false }
+							fullHeight={ fullHeight }
 							frameLabel={ title || t( 'Template preview' ) }
 							onCardRoom={ width ? null : onCardRoom }
 							freshness={ drawFreshness.current }

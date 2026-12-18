@@ -10,7 +10,7 @@
  */
 
 /**
- * API for what a user keeps of the Manage page (docs/plans/20.0.0-manage-page.md, decisions 1, 7 and 11).
+ * API for what a user keeps of the Manage page (docs/plans/archive/20.0.0-manage-page.md, decisions 1, 7 and 11).
  *
  * Per user, in user meta: the pinned tables, the rows per page, and per table the column layout
  * (order and widths) and the views that user saved. Per site, in an option: the views saved

@@ -551,6 +551,12 @@ class WPRM_Metadata {
 			),
 		);
 
+		// Expired video details must also disappear from a previously cached JSON-LD response.
+		$fetched = $recipe_id ? get_post_meta( $recipe_id, 'wprm_video_metadata_youtube_fetched_at', true ) : '';
+		$fetched = $fetched ?: $hash_data['video_metadata_updated'];
+		if ( ! $fetched || WPRM_MetadataVideo::youtube_expired( $fetched ) ) {
+			$hash_data['video_expired'] = true;
+		}
 		$hash_data = apply_filters( 'wprm_recipe_metadata_cache_hash_data', $hash_data, $recipe );
 
 		return md5( wp_json_encode( $hash_data ) );
@@ -572,6 +578,7 @@ class WPRM_Metadata {
 				'metadata_review_include',
 				'metadata_review_append_featured',
 				'metadata_youtube_api_key',
+				'metadata_youtube_service',
 				'metadata_video_creator_type',
 				'metadata_video_creator_fallback',
 				'recipe_author_same_link',

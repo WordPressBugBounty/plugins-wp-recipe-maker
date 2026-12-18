@@ -5,7 +5,7 @@ import HelpIcon from 'Shared/HelpIcon';
 
 /**
  * Recipe type and author, as two quiet selects in the Recipe section's header
- * (docs/plans/20.0.0-recipe-modal.md, section 20, item 19). They are set once for most
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 19). They are set once for most
  * recipes, so they stay out of the way but are never behind a click.
  *
  * @param {Object}   props

@@ -2,7 +2,7 @@
  * Whether a recipe has content for a section, tool or optional field.
  *
  * "Has content" means the recipe differs from what a new recipe gets, not merely that a
- * value is set (docs/plans/20.0.0-recipe-modal.md, section 4.2). The editor uses these
+ * value is set (docs/plans/archive/20.0.0-recipe-modal.md, section 4.2). The editor uses these
  * rules to show everything a recipe uses, whatever the preferences say. The 20.0.0
  * migration runs the same rules in PHP (WPRM_Modal_Usage); the fixtures in
  * tests/fixtures/modal-usage/ keep both in agreement.

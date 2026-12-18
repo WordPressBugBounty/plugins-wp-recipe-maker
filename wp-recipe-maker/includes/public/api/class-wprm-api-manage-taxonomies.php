@@ -487,7 +487,7 @@ class WPRM_Api_Manage_Taxonomies {
 
 		self::prime_taxonomy_manage_caches( $rows, $type );
 
-		// Get total counts (all post statuses) for returned terms
+		// Count non-trashed recipes only. Imported terms can also be linked to ordinary posts.
 		if ( ! empty( $rows ) ) {
 			global $wpdb;
 			$term_ids = wp_list_pluck( $rows, 'term_taxonomy_id' );
@@ -499,9 +499,10 @@ class WPRM_Api_Manage_Taxonomies {
 				LEFT JOIN {$wpdb->term_relationships} tr ON tt.term_taxonomy_id = tr.term_taxonomy_id
 				LEFT JOIN {$wpdb->posts} p ON tr.object_id = p.ID
 				WHERE tt.term_taxonomy_id IN ({$term_ids_placeholder})
+				AND p.post_type = %s
 				AND p.post_status != 'trash'
 				GROUP BY tt.term_taxonomy_id
-			", $term_ids ), OBJECT_K);
+			", array_merge( $term_ids, array( WPRM_POST_TYPE ) ) ), OBJECT_K);
 			
 			// Update counts in returned terms
 			foreach ( $rows as $row ) {
@@ -737,10 +738,12 @@ class WPRM_Api_Manage_Taxonomies {
 						INNER JOIN {$wpdb->term_taxonomy} count_tt ON count_tt.term_taxonomy_id = tr.term_taxonomy_id
 						INNER JOIN {$wpdb->posts} p ON p.ID = tr.object_id
 						WHERE count_tt.taxonomy = %s
+						AND p.post_type = %s
 						AND p.post_status != 'trash'
 						GROUP BY tr.term_taxonomy_id
 					) wprm_total_counts ON wprm_total_counts.term_taxonomy_id = tt.term_taxonomy_id",
-					$taxonomy
+					$taxonomy,
+					WPRM_POST_TYPE
 				);
 
 				$order = isset( $pieces['order'] ) && 'DESC' === strtoupper( $pieces['order'] ) ? 'DESC' : 'ASC';
@@ -777,12 +780,13 @@ class WPRM_Api_Manage_Taxonomies {
 		// Terms no recipe uses, or the ones a recipe does use. A recipe in the trash doesn't count.
 		$used = isset( $args['wprm_filter_used'] ) ? $args['wprm_filter_used'] : false;
 		if ( 'unused' === $used || 'used' === $used ) {
-			$pieces['where'] .= ' AND ' . ( 'unused' === $used ? 'NOT ' : '' ) . "EXISTS (
+			$pieces['where'] .= ' AND ' . ( 'unused' === $used ? 'NOT ' : '' ) . $wpdb->prepare( "EXISTS (
 				SELECT 1 FROM {$wpdb->term_relationships} used_tr
 				INNER JOIN {$wpdb->posts} used_p ON used_p.ID = used_tr.object_id
 				WHERE used_tr.term_taxonomy_id = tt.term_taxonomy_id
+				AND used_p.post_type = %s
 				AND used_p.post_status != 'trash'
-			)";
+			)", WPRM_POST_TYPE );
 		}
 
 		// Terms with nothing filled in for a field, like no link or no plural. Not a meta query:

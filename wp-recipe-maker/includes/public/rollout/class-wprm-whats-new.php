@@ -11,7 +11,7 @@
  */
 
 /**
- * docs/plans/20.0.0-rollout.md, parts 1 to 4.
+ * docs/plans/archive/20.0.0-rollout.md, parts 1 to 4.
  *
  * - The releases come from one data file, whats-new.php.
  * - Who saw what is stored per person in the onboarding state (WPRM_Onboarding, key "seen"):

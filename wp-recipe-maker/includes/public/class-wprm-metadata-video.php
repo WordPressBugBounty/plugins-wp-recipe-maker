@@ -55,18 +55,12 @@ class WPRM_MetadataVideo {
 		self::$background_process = new WPRM_Video_Metadata_Background_Process();
 
 		add_action( self::REFRESH_RETRY_HOOK, array( __CLASS__, 'retry_refresh' ), 10, 2 );
+		add_action( 'wprm_hourly_cron', array( __CLASS__, 'expire_youtube_cache' ) );
+		add_action( 'wprm_youtube_expiry_batch', array( __CLASS__, 'expire_youtube_cache' ) );
 	}
 
-	/**
-	 * Apis for looking up video metadata.
-	 *
-	 * @since    3.1.0
-	 * @access   private
-	 * @var      array	$apis	Apis for looking up video metadata.
-	 */
-	private static $apis = array(
-		'youtube' => 'AIzaSyCb5vbLd6f6397ygyBd-yIU0omZagxTfDY',
-	);
+	/** Oldest provider timestamp in the worker's current batch of videos. */
+	private static $youtube_fetched_at = null;
 
 	/**
 	 * Output metadata in the HTML head.
@@ -81,6 +75,12 @@ class WPRM_MetadataVideo {
 			'instructions' => array(),
 		);
 
+		$paused = ! WPRM_YouTube::service() && WPRM_YouTube::has_youtube( $recipe );
+		$keep = $paused ? self::retained_youtube( $recipe->id() ) : array();
+		if ( $keep ) {
+			self::$youtube_fetched_at = (int) ( get_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_fetched_at', true ) ?: get_post_meta( $recipe->id(), 'wprm_video_metadata_updated', true ) );
+		}
+
 		// Get main video metadata.
 		if ( $recipe->video_id() ) {
 			$attachment = get_post( $recipe->video_id() );
@@ -88,6 +88,8 @@ class WPRM_MetadataVideo {
 			if ( $attachment ) {
 				$metadata['main'] = self::get_video_metadata_for_upload( $recipe->video_id() );
 			}
+		} elseif ( $paused && WPRM_YouTube::is_embed( $recipe->video_embed() ) ) {
+			$metadata['main'] = $keep['main'] ?? false;
 		} elseif ( $recipe->video_embed() ) {
 			$metadata['main'] = self::get_video_metadata_for_embed( $recipe->video_embed(), $recipe, $update_recipe );
 		}
@@ -109,7 +111,9 @@ class WPRM_MetadataVideo {
 					if ( 'upload' === $instruction['video']['type'] && $instruction['video']['id'] ) {
 						$video_metadata = self::get_video_metadata_for_upload( $instruction['video']['id'] );
 					} elseif ( 'embed' === $instruction['video']['type'] && $instruction['video']['embed'] ) {
-						$video_metadata = self::get_video_metadata_for_embed( $instruction['video']['embed'] );
+						$video_metadata = $paused && WPRM_YouTube::is_embed( $instruction['video']['embed'] )
+							? ( $keep['instructions'][ $group_index ][ $index ] ?? false )
+							: self::get_video_metadata_for_embed( $instruction['video']['embed'] );
 					}
 				}
 
@@ -154,6 +158,11 @@ class WPRM_MetadataVideo {
 		}
 		if ( isset( self::$locally_refreshed_recipes[ $recipe_id ] ) ) {
 			return array( 'outcome' => 'skipped', 'reason' => 'no_video' );
+		}
+
+		// No network work or retries for a site awaiting a YouTube decision.
+		if ( ! WPRM_YouTube::service() && WPRM_YouTube::has_youtube( $recipe ) && ! self::has_video_sources( $recipe, true ) ) {
+			return array( 'outcome' => 'skipped', 'reason' => 'youtube_disabled' );
 		}
 
 		$lock = self::acquire_recipe_lock( $recipe_id, 30 );
@@ -347,6 +356,7 @@ class WPRM_MetadataVideo {
 		self::release_recipe_lock( $recipe_id, $lock );
 
 		self::$lookup_diagnostics = array();
+		self::$youtube_fetched_at = null;
 		add_action( 'http_api_debug', array( __CLASS__, 'capture_provider_http' ), 10, 5 );
 		add_filter( 'pre_http_request', array( __CLASS__, 'capture_preempted_provider_http' ), PHP_INT_MAX, 3 );
 		try {
@@ -356,6 +366,8 @@ class WPRM_MetadataVideo {
 			self::add_lookup_diagnostic( self::exception_diagnostic( 'provider', $error ) );
 			return self::record_refresh_failure( $recipe_id, $signature, self::$lookup_diagnostics );
 		} finally {
+			$youtube_fetched_at = self::$youtube_fetched_at;
+			self::$youtube_fetched_at = null;
 			$diagnostics = self::$lookup_diagnostics;
 			self::$lookup_diagnostics = null;
 			remove_action( 'http_api_debug', array( __CLASS__, 'capture_provider_http' ), 10 );
@@ -409,7 +421,7 @@ class WPRM_MetadataVideo {
 			return 'stale';
 		}
 
-		$stored = self::store_metadata( $current_recipe, $metadata );
+		$stored = self::store_metadata( $current_recipe, $metadata, $youtube_fetched_at );
 		if ( true !== $stored ) {
 			self::release_recipe_lock( $recipe_id, $lock );
 			return self::record_refresh_failure( $recipe_id, $signature, array( $stored ) );
@@ -513,7 +525,7 @@ class WPRM_MetadataVideo {
 			'instruction_videos' => $instruction_videos,
 			'attachments' => $attachments,
 			'youtube_api_key' => WPRM_Settings::get( 'metadata_youtube_api_key' ),
-			'youtube_agree_terms' => WPRM_Settings::get( 'metadata_youtube_agree_terms' ),
+			'youtube_service' => WPRM_YouTube::service(),
 		);
 
 		$data = apply_filters( 'wprm_video_metadata_refresh_signature_data', $data, $recipe );
@@ -532,6 +544,139 @@ class WPRM_MetadataVideo {
 		return max( 60, intval( apply_filters( 'wprm_video_metadata_refresh_interval', WEEK_IN_SECONDS, $recipe ) ) );
 	}
 
+	/** Leave a day for delayed WP-Cron runs before the 30-day retention limit. */
+	public static function youtube_expired( $updated ) {
+		return intval( $updated ) <= time() - 29 * DAY_IN_SECONDS;
+	}
+
+	/** Identify both legacy and current provider entries without touching recipe input. */
+	private static function is_youtube_entry( $entry ) {
+		foreach ( array( 'contentUrl', 'embedUrl', 'thumbnailUrl' ) as $key ) {
+			if ( isset( $entry[ $key ] ) && is_string( $entry[ $key ] ) ) {
+				$host = wp_parse_url( $entry[ $key ], PHP_URL_HOST );
+				if ( $host && preg_match( '/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|ytimg\.com)$/iD', $host ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Preserve the positions of unrelated videos, including instruction videos. */
+	public static function without_youtube( $metadata ) {
+		if ( isset( $metadata['main'] ) && self::is_youtube_entry( $metadata['main'] ) ) {
+			$metadata['main'] = false;
+		}
+		if ( isset( $metadata['instructions'] ) && is_array( $metadata['instructions'] ) ) {
+			foreach ( $metadata['instructions'] as $group => $entries ) {
+				foreach ( (array) $entries as $index => $entry ) {
+					if ( self::is_youtube_entry( $entry ) ) {
+						$metadata['instructions'][ $group ][ $index ] = false;
+					}
+				}
+			}
+		}
+		return $metadata;
+	}
+
+	/**
+	 * While setup is pending, carry forward only still-valid YouTube entries
+	 * whose exact source is unchanged. Never reuse an entry for a replacement.
+	 * Pass the unslashed save fields to compare old and new videos.
+	 */
+	public static function retained_youtube( $id, $changes = array() ) {
+		$fetched = get_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', true ) ?: get_post_meta( $id, 'wprm_video_metadata_updated', true );
+		if ( self::youtube_expired( $fetched ) ) {
+			return array();
+		}
+		$old = WPRM_Meta_Storage::read_post_meta_array( $id, 'wprm_video_metadata', 'video_metadata', $issue, array( 'decode' => false ) );
+		if ( ! $old || self::without_youtube( $old ) === $old ) {
+			return array();
+		}
+
+		$keep = array( 'main' => false, 'instructions' => array() );
+		$embed = get_post_meta( $id, 'wprm_video_embed', true );
+		$upload = $changes['wprm_video_id'] ?? get_post_meta( $id, 'wprm_video_id', true );
+		if ( 0 >= (int) $upload && WPRM_YouTube::is_embed( $embed ) && $embed === ( $changes['wprm_video_embed'] ?? $embed ) && self::is_youtube_entry( $old['main'] ?? false ) ) {
+			$keep['main'] = $old['main'];
+		}
+		$steps = WPRM_Meta_Storage::read_post_meta_array( $id, 'wprm_instructions', 'instructions', $issue );
+		$by_embed = array();
+		foreach ( $steps as $g => $group ) {
+			foreach ( $group['instructions'] ?? array() as $i => $step ) {
+				$url = $step['video']['embed'] ?? '';
+				$entry = $old['instructions'][ $g ][ $i ] ?? false;
+				if ( WPRM_YouTube::is_embed( $url ) && self::is_youtube_entry( $entry ) ) {
+					$by_embed[ $url ] = $entry;
+				}
+			}
+		}
+		foreach ( $changes['wprm_instructions'] ?? $steps as $g => $group ) {
+			foreach ( $group['instructions'] ?? array() as $i => $step ) {
+				$url = $step['video']['embed'] ?? '';
+				if ( 'tip' !== ( $step['type'] ?? '' ) && 'embed' === ( $step['video']['type'] ?? '' ) && is_string( $url ) && isset( $by_embed[ $url ] ) ) {
+					$keep['instructions'][ $g ][ $i ] = $by_embed[ $url ];
+				}
+			}
+		}
+		return $keep['main'] || $keep['instructions'] ? $keep : array();
+	}
+
+	/** Purge idle recipes in bounded batches, including caches created before the proxy. */
+	public static function expire_youtube_cache() {
+		global $wpdb;
+		$cursor = intval( get_option( 'wprm_youtube_expiry_cursor', 0 ) );
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT DISTINCT v.meta_id, v.post_id FROM {$wpdb->postmeta} v
+			LEFT JOIN {$wpdb->postmeta} stamp ON stamp.post_id = v.post_id AND stamp.meta_key = 'wprm_video_metadata_updated'
+			LEFT JOIN {$wpdb->postmeta} yt ON yt.post_id = v.post_id AND yt.meta_key = 'wprm_video_metadata_youtube_fetched_at'
+			WHERE v.meta_key = 'wprm_video_metadata' AND v.meta_id > %d
+			AND CAST(COALESCE(NULLIF(yt.meta_value, ''), NULLIF(stamp.meta_value, ''), 0) AS UNSIGNED) <= %d
+			AND (v.meta_value LIKE '%%youtu%%' OR v.meta_value LIKE '%%ytimg.com%%')
+			ORDER BY v.meta_id LIMIT 100",
+			$cursor, time() - 29 * DAY_IN_SECONDS
+		) );
+		if ( ! is_array( $rows ) ) {
+			return;
+		}
+		foreach ( $rows as $row ) {
+			$id = intval( $row->post_id );
+			$cursor = intval( $row->meta_id );
+			$lock = self::acquire_recipe_lock( $id, 30, 0 );
+			if ( ! $lock ) {
+				continue;
+			}
+			try {
+				$fetched = get_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', true );
+				if ( ! self::youtube_expired( $fetched ?: get_post_meta( $id, 'wprm_video_metadata_updated', true ) ) ) {
+					continue;
+				}
+				$metadata = WPRM_Meta_Storage::read_post_meta_array( $id, 'wprm_video_metadata', 'video_metadata', $issue, array( 'decode' => false ) );
+				if ( $issue && 'unrecoverable' === $issue['status'] ) {
+					continue;
+				}
+				$clean = self::without_youtube( $metadata );
+				if ( $clean !== $metadata && self::write_metadata( $id, $clean ) ) {
+					delete_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at' );
+					// Queue a lookup on the next visit, even with a custom long refresh interval.
+					delete_post_meta( $id, 'wprm_video_metadata_updated' );
+					WPRM_Metadata::invalidate_metadata_for_recipe( $id );
+					WPRM_Recipe_Manager::invalidate_recipe( $id );
+					if ( class_exists( 'WPRM_Seo_Checker' ) ) {
+						WPRM_Seo_Checker::update_seo_for( $id );
+					}
+				}
+			} finally {
+				self::release_recipe_lock( $id, $lock );
+			}
+		}
+		$full_batch = 100 === count( $rows );
+		update_option( 'wprm_youtube_expiry_cursor', $full_batch ? $cursor : 0, false );
+		if ( $full_batch && ! wp_next_scheduled( 'wprm_youtube_expiry_batch' ) ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'wprm_youtube_expiry_batch' );
+		}
+	}
+
 	/**
 	 * Check whether a recipe has any usable local or embedded video source.
 	 *
@@ -539,12 +684,12 @@ class WPRM_MetadataVideo {
 	 * @param object $recipe Recipe object.
 	 * @return bool Whether metadata lookup has work to do.
 	 */
-	public static function has_video_sources( $recipe ) {
+	public static function has_video_sources( $recipe, $exclude_youtube = false ) {
 		if ( $recipe->video_id() ) {
 			if ( get_post( $recipe->video_id() ) ) {
 				return true;
 			}
-		} elseif ( $recipe->video_embed() ) {
+		} elseif ( $recipe->video_embed() && ( ! $exclude_youtube || ! WPRM_YouTube::is_embed( $recipe->video_embed() ) ) ) {
 			return true;
 		}
 
@@ -557,7 +702,7 @@ class WPRM_MetadataVideo {
 
 				$video = isset( $instruction['video'] ) && is_array( $instruction['video'] ) ? $instruction['video'] : false;
 				if ( $video && isset( $video['type'] ) ) {
-					if ( 'embed' === $video['type'] && ! empty( $video['embed'] ) ) {
+					if ( 'embed' === $video['type'] && ! empty( $video['embed'] ) && ( ! $exclude_youtube || ! WPRM_YouTube::is_embed( $video['embed'] ) ) ) {
 						return true;
 					}
 					if ( 'upload' === $video['type'] && ! empty( $video['id'] ) && get_post( $video['id'] ) ) {
@@ -581,9 +726,10 @@ class WPRM_MetadataVideo {
 	 * @since 10.9.0
 	 * @param object $recipe   Recipe object.
 	 * @param array  $metadata Video metadata.
+	 * @param int|null $youtube_fetched_at Earliest YouTube retrieval time in this batch.
 	 * @return true|array True when verified in storage, failure diagnostic otherwise.
 	 */
-	private static function store_metadata( $recipe, $metadata ) {
+	private static function store_metadata( $recipe, $metadata, $youtube_fetched_at = null ) {
 		global $wp_embed;
 		$parent_post = $recipe->parent_post_id();
 
@@ -601,6 +747,17 @@ class WPRM_MetadataVideo {
 			}
 		}
 
+		// The tools can clear the refresh timestamp. Keep provider age independent of it.
+		if ( $youtube_fetched_at ) {
+			update_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_fetched_at', $youtube_fetched_at );
+		} elseif ( get_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_fetched_at', true ) ) {
+			delete_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_fetched_at' );
+		}
+		if ( ! WPRM_YouTube::service() && WPRM_YouTube::has_youtube( $recipe ) ) {
+			update_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_paused', 1 );
+		} else {
+			delete_post_meta( $recipe->id(), 'wprm_video_metadata_youtube_paused' );
+		}
 		$updated_at = time();
 		update_post_meta( $recipe->id(), 'wprm_video_metadata_updated', $updated_at );
 
@@ -735,8 +892,9 @@ class WPRM_MetadataVideo {
 			return true;
 		}
 
+		$paused = ! WPRM_YouTube::service();
 		$main_upload_exists = $recipe->video_id() && get_post( $recipe->video_id() );
-		if ( ( $recipe->video_embed() || $main_upload_exists ) && ! $metadata['main'] ) {
+		if ( ( $main_upload_exists || ( $recipe->video_embed() && ! ( $paused && WPRM_YouTube::is_embed( $recipe->video_embed() ) ) ) ) && ! $metadata['main'] ) {
 			return true;
 		}
 
@@ -751,7 +909,7 @@ class WPRM_MetadataVideo {
 				$has_source = $video && isset( $video['type'] ) && ( ( 'upload' === $video['type'] && ! empty( $video['id'] ) && get_post( $video['id'] ) ) || ( 'embed' === $video['type'] && ! empty( $video['embed'] ) ) );
 				$video_metadata = isset( $metadata['instructions'][ $group_index ][ $index ] ) ? $metadata['instructions'][ $group_index ][ $index ] : false;
 
-				if ( $has_source && ! $video_metadata ) {
+				if ( $has_source && ! $video_metadata && ! ( $paused && 'embed' === $video['type'] && WPRM_YouTube::is_embed( $video['embed'] ) ) ) {
 					return true;
 				}
 			}
@@ -789,6 +947,13 @@ class WPRM_MetadataVideo {
 		$delays = is_array( $delays ) && $delays ? array_values( array_map( 'intval', $delays ) ) : array( HOUR_IN_SECONDS );
 		$delay_index = min( $attempts - 1, count( $delays ) - 1 );
 		$delay = max( MINUTE_IN_SECONDS, $delays[ $delay_index ] );
+		foreach ( $diagnostics as $diagnostic ) {
+			if ( 'youtube_proxy' === $diagnostic['stage'] && isset( $diagnostic['http_status'] ) && 429 === $diagnostic['http_status'] ) {
+				// Spread out retries after a bulk refresh exceeds the shared limit.
+				$delay += wp_rand( 0, 5 * MINUTE_IN_SECONDS );
+				break;
+			}
+		}
 		$next_attempt = time() + $delay;
 
 		$state['status'] = 'failed';
@@ -990,7 +1155,13 @@ class WPRM_MetadataVideo {
 		}
 		$diagnostic = self::diagnostic( $stage, 'http_error', 'HTTP request did not return a successful response.' );
 		$diagnostic['http_status'] = max( 0, min( 599, $status ) );
-		if ( 'youtube' === $stage ) {
+		if ( 'youtube_proxy' === $stage ) {
+			$body = json_decode( wp_remote_retrieve_body( $response ), true );
+			$codes = array( 'video_unavailable', 'quota_exceeded', 'rate_limited', 'unavailable', 'invalid_request', 'forbidden' );
+			if ( isset( $body['error'] ) && in_array( $body['error'], $codes, true ) ) {
+				$diagnostic['provider_code'] = $body['error'];
+			}
+		} elseif ( 'youtube' === $stage ) {
 			$body = json_decode( wp_remote_retrieve_body( $response ), true );
 			$reason = isset( $body['error']['errors'][0]['reason'] ) ? $body['error']['errors'][0]['reason'] : '';
 			$reasons = array( 'quotaExceeded', 'dailyLimitExceeded', 'keyInvalid', 'accessNotConfigured', 'ipRefererBlocked', 'forbidden', 'videoNotFound', 'youtubeSignupRequired' );
@@ -1020,6 +1191,9 @@ class WPRM_MetadataVideo {
 		}
 		$host = wp_parse_url( $url, PHP_URL_HOST );
 		$stage = 'youtube.googleapis.com' === $host || 'www.googleapis.com' === $host ? 'youtube' : 'oembed';
+		if ( WPRM_Proxy::YOUTUBE_URL === $url ) {
+			$stage = 'youtube_proxy';
+		}
 		self::add_lookup_diagnostic( self::http_diagnostic( $stage, $response ) );
 	}
 
@@ -1221,8 +1395,16 @@ class WPRM_MetadataVideo {
 		$embed_code = trim( $embed_code );
 
 		// Only check if there actually is some embed code.
+		if ( WPRM_YouTube::is_embed( $embed_code ) && ! WPRM_YouTube::service() ) {
+			return false;
+		}
 		if ( $embed_code ) {
-			$metadata = $metadata ? $metadata : self::check_for_youtube_embed( $embed_code );
+			// Normalize short URLs once so a failed lookup never repeats on the original URL.
+			$youtube_url = self::get_short_youtube_url( $embed_code );
+			if ( $youtube_url ) {
+				$metadata = self::check_for_oembed( $youtube_url );
+				return $metadata ?: self::check_for_meta_html( $embed_code );
+			}
 			$metadata = $metadata ? $metadata : self::check_for_vimeo_embed( $embed_code );
 			$metadata = $metadata ? $metadata : self::check_for_mediavine_embed( $embed_code, $recipe, $update_recipe );
 			$metadata = $metadata ? $metadata : self::check_for_adthrive_embed( $embed_code );
@@ -1393,36 +1575,12 @@ class WPRM_MetadataVideo {
 		return $metadata;
 	}
 
-	/**
-	 * Check the embed code for a YouTube video.
-	 *
-	 * @since   8.1.0
-	 * @param	string $embed_code Embed code to check.
-	 */
-	private static function check_for_youtube_embed( $embed_code ) {
-		$metadata = false;
-
-		// oEmbed detects https://www.youtube.com/watch?v=123456789 videos by default, both not YouTube shorts or https://youtu.be URLs.
-		$found_youtube_id = false;
-
-		// Check for YT Shorts URL.
-		preg_match( '/youtube\.com\/shorts\/(.*?)(?:\?|$)/i', $embed_code, $matches );
-		if ( $matches && isset( $matches[1] ) ) {
-			$found_youtube_id = $matches[1];
+	/** Normalize Shorts and youtu.be links for WordPress oEmbed. */
+	private static function get_short_youtube_url( $embed_code ) {
+		if ( preg_match( '~(?:youtube\.com/shorts/|youtu\.be/)([a-zA-Z0-9_-]{11})(?=[/?#&"\x27\s]|$)~i', $embed_code, $matches ) ) {
+			return 'https://www.youtube.com/watch?v=' . $matches[1];
 		}
-
-		// Check for shortened URL.
-		preg_match( '/youtu\.be\/(.*?)(?:\?|$)/i', $embed_code, $matches );
-		if ( $matches && isset( $matches[1] ) ) {
-			$found_youtube_id = $matches[1];
-		}
-
-		// Try regular YT URL to get the metadata.
-		if ( $found_youtube_id ) {
-			$metadata = self::check_for_oembed( 'https://www.youtube.com/watch?v=' . $found_youtube_id );
-		}
-
-		return $metadata;
+		return false;
 	}
 
 	/**
@@ -1689,14 +1847,23 @@ class WPRM_MetadataVideo {
 		return false;
 	}
 
-	/**
-	 * Get the Youtube API key.
-	 *
-	 * @since   6.0.0
-	 */
-	private static function get_youtube_api_key() {
-		$personal_key = trim( WPRM_Settings::get( 'metadata_youtube_api_key' ) );
-		return $personal_key ? $personal_key : self::$apis['youtube'];
+	/** Look up one video without exposing a shared Google key to WordPress. */
+	private static function get_proxied_youtube_metadata( $video_id ) {
+		$response = WPRM_Proxy::youtube_video( $video_id );
+		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			// capture_provider_http records the status and allowlisted error code.
+			return array();
+		}
+		$body = json_decode( wp_remote_retrieve_body( $response ) );
+		if ( ! isset( $body->item->id, $body->item->snippet->publishedAt, $body->fetchedAt )
+			|| $video_id !== $body->item->id || ! is_int( $body->fetchedAt )
+			|| $body->fetchedAt <= time() - 29 * DAY_IN_SECONDS || $body->fetchedAt > time() + 300
+			|| ! is_string( $body->item->snippet->publishedAt ) || ! strtotime( $body->item->snippet->publishedAt ) ) {
+			self::add_lookup_diagnostic( self::diagnostic( 'youtube_proxy', 'invalid_response', 'The video service returned invalid or expired metadata.' ) );
+			return array();
+		}
+		self::$youtube_fetched_at = min( self::$youtube_fetched_at ?: time(), $body->fetchedAt );
+		return self::parse_youtube_api_item( $body->item );
 	}
 
 	/**
@@ -1712,17 +1879,25 @@ class WPRM_MetadataVideo {
 		// Get video ID.
 		preg_match( "/^(?:http(?:s)?:\/\/)?(?:www\.)?(?:m\.)?(?:youtu\.be\/|youtube\.com\/(?:(?:watch)?\?(?:.*&)?v(?:i)?=|(?:embed|v|vi|user)\/))([^\?&\"'>]+)/", $url, $video_parts );
 		if( isset( $video_parts[1] ) ) {
-			$video_id = $video_parts[1];
+			$video_id = rtrim( explode( '#', $video_parts[1], 2 )[0], '/' );
 		}
 
-		if ( ! WPRM_Settings::get( 'metadata_youtube_agree_terms' ) ) {
+		$service = WPRM_YouTube::service();
+		if ( ! $service ) {
 			self::add_lookup_diagnostic( self::diagnostic( 'youtube', 'terms_not_accepted', 'Accept the YouTube API terms in the video metadata settings to enable API lookup.' ) );
 		}
 		if ( ! $video_id ) {
 			self::add_lookup_diagnostic( self::diagnostic( 'youtube', 'video_id_missing', 'Could not identify a YouTube video ID.' ) );
 		}
-		if ( $video_id && WPRM_Settings::get( 'metadata_youtube_agree_terms' ) ) {
-			$api_key = self::get_youtube_api_key();
+		if ( $video_id && $service ) {
+			$api_key = trim( (string) WPRM_Settings::get( 'metadata_youtube_api_key' ) );
+			if ( 'proxy' === $service ) {
+				if ( ! preg_match( '/^[a-zA-Z0-9_-]{11}$/D', $video_id ) ) {
+					self::add_lookup_diagnostic( self::diagnostic( 'youtube', 'invalid_video_id', 'Invalid YouTube video ID.' ) );
+					return array();
+				}
+				return self::get_proxied_youtube_metadata( $video_id );
+			}
 			$api_url = 'https://youtube.googleapis.com/youtube/v3/videos?part=snippet&part=contentDetails&part=statistics&id=' . urlencode( $video_id ) . '&key=' . urlencode( $api_key );
 			$request_args = apply_filters( 'wprm_youtube_metadata_request_args', array(
 				'headers' => array(
@@ -1737,6 +1912,7 @@ class WPRM_MetadataVideo {
 				$item = isset( $body->items[0] ) ? $body->items[0] : false;
 
 				if ( $item ) {
+					self::$youtube_fetched_at = self::$youtube_fetched_at ?: time();
 					$metadata = self::parse_youtube_api_item( $item );
 				} else {
 					self::add_lookup_diagnostic( self::diagnostic( 'youtube', 'video_not_returned', 'YouTube API returned no video item. Check video availability and API access.' ) );

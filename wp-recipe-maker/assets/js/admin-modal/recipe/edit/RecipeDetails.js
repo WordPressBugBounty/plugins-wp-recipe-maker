@@ -17,7 +17,7 @@ import StartFrom from './StartFrom';
 
 /**
  * The Recipe section: what every recipe needs, plus optional fields that stay quiet until
- * used (docs/plans/20.0.0-recipe-modal.md, section 4.1 and section 20, item 19). The photo
+ * used (docs/plans/archive/20.0.0-recipe-modal.md, section 4.1 and section 20, item 19). The photo
  * sits beside the name and summary, like on the recipe card, with the pin image and video
  * as small tiles under it; the servings and estimated cost follow the summary. Recipe type
  * and author are in the section's header (RecipeHeaderFields). Replaces the General, Media

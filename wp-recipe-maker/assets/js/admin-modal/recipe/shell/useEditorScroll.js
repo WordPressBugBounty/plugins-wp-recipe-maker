@@ -7,7 +7,7 @@ const prefersReducedMotion = () => window.matchMedia && window.matchMedia( '(pre
 
 /**
  * Scroll-spy, target jumping, ResizeObserver target pinning, and field reveal for the
- * single-sheet recipe editor (docs/plans/20.0.0-recipe-modal.md, sections 4 and 14).
+ * single-sheet recipe editor (docs/plans/archive/20.0.0-recipe-modal.md, sections 4 and 14).
  *
  * @param {Object}   options
  * @param {Object}   options.registryRef            Ref to the current recipe registry.

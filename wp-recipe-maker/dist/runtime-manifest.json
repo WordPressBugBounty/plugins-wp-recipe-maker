@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "package": "wp-recipe-maker",
-  "version": "20.0.0",
+  "version": "20.0.1",
   "runtime": 1,
   "families": {
     "free-public": {
@@ -97,7 +97,7 @@
           "assets": [
             {
               "name": "public-admin-bar.css",
-              "size": 3544
+              "size": 3553
             },
             {
               "name": "public-admin-bar.js",
@@ -105,7 +105,7 @@
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 4166,
+          "assetsSize": 4175,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -189,7 +189,7 @@
           "assets": [
             {
               "name": "admin.css",
-              "size": 71644
+              "size": 72661
             },
             {
               "name": "admin.js",
@@ -197,7 +197,7 @@
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 143796,
+          "assetsSize": 144813,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -210,11 +210,11 @@
             },
             {
               "name": "admin-dashboard.js",
-              "size": 353318
+              "size": 353816
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 401612,
+          "assetsSize": 402110,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -223,15 +223,15 @@
           "assets": [
             {
               "name": "admin-manage.css",
-              "size": 95746
+              "size": 97094
             },
             {
               "name": "admin-manage.js",
-              "size": 590700
+              "size": 596610
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 686446,
+          "assetsSize": 693704,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -240,15 +240,15 @@
           "assets": [
             {
               "name": "admin-modal.css",
-              "size": 347773
+              "size": 357076
             },
             {
               "name": "admin-modal.js",
-              "size": 1226521
+              "size": 1247432
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1574294,
+          "assetsSize": 1604508,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -278,11 +278,11 @@
             },
             {
               "name": "admin-settings.js",
-              "size": 1061861
+              "size": 1062002
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1181563,
+          "assetsSize": 1181704,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         },
@@ -291,15 +291,15 @@
           "assets": [
             {
               "name": "admin-template.css",
-              "size": 104040
+              "size": 106473
             },
             {
               "name": "admin-template.js",
-              "size": 1166695
+              "size": 1169221
             }
           ],
           "filteredAssets": 0,
-          "assetsSize": 1270735,
+          "assetsSize": 1275694,
           "filteredAuxiliaryAssets": 0,
           "auxiliaryAssetsSize": 0
         }
@@ -396,8 +396,8 @@
       "sha256": "1bb50fac80ac053b89d7513da93704fb9c7ab099065d4c7477c2da277a44e402"
     },
     "admin-dashboard.js": {
-      "bytes": 353318,
-      "sha256": "aad5e0db1342d6471a404529de949b9bf07ca1bfa7b3d353953454078d9cc00e"
+      "bytes": 353816,
+      "sha256": "ffd6bfdd9854ef84632fe22409552c451f01648d4dea39813ebb3a2a8fc5706b"
     },
     "admin-faq.css": {
       "bytes": 14635,
@@ -408,40 +408,40 @@
       "sha256": "5ea61461e67f5293e0f41420e34f8b37a028fe819be62134df69036f990cc6bb"
     },
     "admin-manage.css": {
-      "bytes": 95746,
-      "sha256": "4528f37e9ddfde5a413053704803df8b5a3f3f3124b71556e9c102b62fc2b6de"
+      "bytes": 97094,
+      "sha256": "be78520220061fdae55e7a2d9d86ce9abfea5d7e87e64a3753a30733cef68062"
     },
     "admin-manage.js": {
-      "bytes": 590700,
-      "sha256": "c401d6398911eb13b830d272ffd95a7d6c72e027b171d970d0a7b0d66c9b8418"
+      "bytes": 596610,
+      "sha256": "1f4b9e3aad2f1b7c3607abf51d2f2282e7ad5564e3d5c78756c6bc3765aa8139"
     },
     "admin-modal.css": {
-      "bytes": 347773,
-      "sha256": "ea9fa62f43c4e9359496eedcfa7a3f49954e337723b45d6953f6499a11c1f8d4"
+      "bytes": 357076,
+      "sha256": "6c727ddf6ef3ab8251d28e62186f340097908e2e6a0e0f503b389f84d1189f3e"
     },
     "admin-modal.js": {
-      "bytes": 1226521,
-      "sha256": "de2dbb4f46c93fa058a46f384f689329bfa85fce44074b939858edaeea028bb1"
+      "bytes": 1247432,
+      "sha256": "924061a8d063a192e96d0bdd328eed45ecdac10fe737febe11093b627fc4a7db"
     },
     "admin-settings.css": {
       "bytes": 119702,
       "sha256": "601502482123385e2c66947e1d6727cde01777105bb5887796bc552da9994b53"
     },
     "admin-settings.js": {
-      "bytes": 1061861,
-      "sha256": "6972581c4152d69e3d4b76b57fcbe7a5a135e4c859b94f8b0ac2a51c52e31f8d"
+      "bytes": 1062002,
+      "sha256": "44a1f5ff7577fb1c42ab8bedf6bcb384f18c3ca3f40434b1331449abda37a9ba"
     },
     "admin-template.css": {
-      "bytes": 104040,
-      "sha256": "27fcd624ff9d784d1bd14b2d81a14fb0dfcea62d3d47651535b15c76c786ee3c"
+      "bytes": 106473,
+      "sha256": "a0be168e730251850b3f8ff5a3330b3031b5a0ac4151438ca3477e3e1528fbe5"
     },
     "admin-template.js": {
-      "bytes": 1166695,
-      "sha256": "aadb89429cbf2c5e4400f1d6cd2adff8143ffb69d12d9da387cb8d8aa6b77a23"
+      "bytes": 1169221,
+      "sha256": "a11bb57df9c7f6371a82ba089f6d8bd1c4ec5b0e4b9496cac85dd7ac7fa67bd7"
     },
     "admin.css": {
-      "bytes": 71644,
-      "sha256": "edfae67b4ac7c1b629b6cafe0e6ef1f64da4aa2f7d4e79d127599a70cbfb2c20"
+      "bytes": 72661,
+      "sha256": "ff881a627861227173c56d627b56c9414ca5019ea6bfb8e19b84c6f9b7dd455f"
     },
     "admin.js": {
       "bytes": 72152,
@@ -500,8 +500,8 @@
       "sha256": "25fe51611412cf9f67af4f58949e917495da9bc76791e779ad32aaaa1792d7f1"
     },
     "public-admin-bar.css": {
-      "bytes": 3544,
-      "sha256": "8782d4922cd99d174978966ad92a93066ebdcc4ce44c0bd5707f39b06caa037a"
+      "bytes": 3553,
+      "sha256": "cf7affa04c4018f2f27c6194a827094dcaa0140a5cb551365bb5114f19b02ef6"
     },
     "public-admin-bar.js": {
       "bytes": 622,

@@ -9,7 +9,7 @@ import { recipeSource } from '../../select/sources';
 import EditorDialog from './EditorDialog';
 
 /**
- * "Duplicate a recipe" (docs/plans/20.0.0-recipe-modal.md, section 4.5): the picker
+ * "Duplicate a recipe" (docs/plans/archive/20.0.0-recipe-modal.md, section 4.5): the picker
  * (select/Picker.js) over the recipes. Enter or Duplicate opens the editor on a new recipe
  * copied from the picked one, which is the existing `cloneRecipe` flow. A dialog over the
  * editor (EditorDialog.js), which places the focus and submits on Enter.

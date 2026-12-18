@@ -1,6 +1,6 @@
 /**
  * What the Categories rows work out from their terms, without React or the browser
- * (docs/plans/20.0.0-recipe-modal-categories.md). A term is { term_id, name, count }:
+ * (docs/plans/archive/20.0.0-recipe-modal-categories.md). A term is { term_id, name, count }:
  * a number as term_id for a term that exists, its own name for one typed in this editor.
  */
 

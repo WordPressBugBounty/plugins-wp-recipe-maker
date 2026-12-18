@@ -32,7 +32,7 @@ const SPARK = <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor
 const recipes = ( count ) => 1 === count ? __wprm( '1 recipe' ) : formatText( __wprm( '%count% recipes' ), { count } );
 
 /**
- * The terms of one taxonomy on a recipe (docs/plans/20.0.0-recipe-modal-categories.md):
+ * The terms of one taxonomy on a recipe (docs/plans/archive/20.0.0-recipe-modal-categories.md):
  * every term is a button that turns it on or off, and a text field finds and adds the rest.
  * A term can be renamed where it stands; that is saved at once, for the whole site.
  *

@@ -6,7 +6,7 @@ import { isNewTerm, sameName, termForName, termKey, termName } from '../../field
 
 /**
  * Tags the AI suggests for the recipe being edited
- * (docs/plans/20.0.0-recipe-modal-categories.md). The header of Categories asks for them and its rows show them, so they are
+ * (docs/plans/archive/20.0.0-recipe-modal-categories.md). The header of Categories asks for them and its rows show them, so they are
  * kept here, outside both.
  */
 

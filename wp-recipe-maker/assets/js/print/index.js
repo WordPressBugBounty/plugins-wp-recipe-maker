@@ -2,7 +2,7 @@
 // options closed instead of showing them for a moment. Without this script they stay open.
 document.documentElement.classList.add( 'wprm-print-js' );
 
-// Below this width the options are behind the Options button (docs/plans/20.0.0-print-page-controls.md).
+// Below this width the options are behind the Options button (docs/plans/archive/20.0.0-print-page-controls.md).
 const PHONE_QUERY = '(max-width: 699.98px)';
 
 // A visitor's own include choices and text size, in their browser only (plan 3.7). Per site: two

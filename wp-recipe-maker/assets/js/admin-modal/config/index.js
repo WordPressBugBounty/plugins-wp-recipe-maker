@@ -6,7 +6,7 @@ import React, { createContext, useContext } from 'react';
  * New modal code reads configuration through getModalConfig() or useModalConfig()
  * instead of the wprm_admin and wprm_admin_modal globals, so the editor can be hosted
  * outside wp-admin later without touching that code again.
- * See docs/plans/20.0.0-recipe-modal.md, section 15.
+ * See docs/plans/archive/20.0.0-recipe-modal.md, section 15.
  *
  * Built on every call because tests and integrations change the globals at runtime.
  *

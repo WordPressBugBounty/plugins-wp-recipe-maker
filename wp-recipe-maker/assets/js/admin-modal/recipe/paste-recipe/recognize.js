@@ -1,5 +1,5 @@
 /**
- * The rules behind "Paste your recipe" (PasteRecipeDialog.js, docs/plans/20.0.0-recipe-modal.md,
+ * The rules behind "Paste your recipe" (PasteRecipeDialog.js, docs/plans/archive/20.0.0-recipe-modal.md,
  * section 4.5): which parts of a pasted recipe go into which field, without AI.
  *
  * Pure functions: the translated names and the time parser are passed in. Turning the lines of

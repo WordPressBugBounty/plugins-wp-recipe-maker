@@ -141,7 +141,7 @@ class WPRM_Admin_Menu_Faq {
 			) );
 
 			// What you want to do, answered for this site; the site check with the Health Check
-			// for manage_options (docs/plans/20.0.0-onboarding.md, stage 2 D).
+			// for manage_options (docs/plans/archive/20.0.0-onboarding.md, stage 2 D).
 			$help = WPRM_Onboarding_Help::get_data();
 			if ( $authors ) {
 				$help['view'] = 'authors';

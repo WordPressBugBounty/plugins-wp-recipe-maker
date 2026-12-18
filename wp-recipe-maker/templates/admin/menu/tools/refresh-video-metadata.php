@@ -15,16 +15,16 @@ $total = count( $posts );
 // translators: %d: number of items in this run.
 $scope = sprintf( _n( '%d recipe', '%d recipes', $total, 'wp-recipe-maker' ), $total );
 $start_label = __( 'Schedule refresh', 'wp-recipe-maker' );
-$accepted = WPRM_Settings::get( 'metadata_youtube_agree_terms' );
+$accepted = WPRM_YouTube::service();
 $personal_key = (bool) trim( (string) WPRM_Settings::get( 'metadata_youtube_api_key' ) );
 $tool_settings = array(
-	'metadata_youtube_agree_terms' => array(
+	'metadata_youtube_service' => array(
 		__( 'YouTube Terms of Service', 'wp-recipe-maker' ),
 		$accepted ? __( 'Accepted', 'wp-recipe-maker' ) : __( 'Not accepted', 'wp-recipe-maker' ),
 	),
 	'metadata_youtube_api_key' => array(
 		__( 'YouTube Data API key', 'wp-recipe-maker' ),
-		$personal_key ? __( 'Personal key configured', 'wp-recipe-maker' ) : __( 'Shared key', 'wp-recipe-maker' ),
+		'proxy' === $accepted ? __( 'Bootstrapped Ventures video service', 'wp-recipe-maker' ) : ( $personal_key ? __( 'Personal key configured', 'wp-recipe-maker' ) : __( 'No personal key configured', 'wp-recipe-maker' ) ),
 	),
 );
 $settings_effect = $accepted

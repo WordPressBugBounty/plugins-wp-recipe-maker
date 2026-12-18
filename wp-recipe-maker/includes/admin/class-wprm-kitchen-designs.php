@@ -16,7 +16,7 @@
  * catalog (GET {origin}/api/catalog/designs) adds what it publishes since: the designs with their template package,
  * fetched by the server when the Template Editor asks for them (never while a page loads, never from cron), kept in
  * one option and drawn with the site's own recipe without installing anything. See the plan doc,
- * docs/plans/20.0.0-template-editor.md, "Kitchen designs drawn live".
+ * docs/plans/archive/20.0.0-template-editor.md, "Kitchen designs drawn live".
  *
  * @since      20.0.0
  * @package    WP_Recipe_Maker

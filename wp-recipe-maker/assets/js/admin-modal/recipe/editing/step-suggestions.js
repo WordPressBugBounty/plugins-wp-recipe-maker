@@ -1,5 +1,5 @@
 /**
- * Which ingredients a step's text mentions (docs/plans/20.0.0-recipe-modal.md, section 20,
+ * Which ingredients a step's text mentions (docs/plans/archive/20.0.0-recipe-modal.md, section 20,
  * item 33). Pure, so it can be tested without the editor.
  */
 

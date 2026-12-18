@@ -505,7 +505,7 @@ class WPRM_Recipe_Saver {
 			wp_set_object_terms( $id, $unit_ids, 'wprm_ingredient_unit', false );
 		}
 
-		// Video fields (always clear metadata).
+		// Rebuild video details after a save, retaining valid YouTube data while lookups are paused.
 		$meta['wprm_video_metadata'] = '';
 		if ( isset( $recipe['video_id'] ) )	{
 			$meta['wprm_video_id'] = $recipe['video_id'];
@@ -560,6 +560,15 @@ class WPRM_Recipe_Saver {
 		 * @param array $recipe Recipe fields that are being saved.
 		 */
 		$meta = apply_filters( 'wprm_recipe_save_meta', $meta, $id, $recipe );
+		if ( '' === ( $meta['wprm_video_metadata'] ?? null ) && ! WPRM_YouTube::service() ) {
+			$keep = WPRM_MetadataVideo::retained_youtube( $id, $meta );
+			if ( $keep ) {
+				$meta['wprm_video_metadata'] = $keep;
+				$meta['wprm_video_metadata_youtube_fetched_at'] = get_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', true ) ?: get_post_meta( $id, 'wprm_video_metadata_updated', true );
+				$meta['wprm_video_metadata_updated'] = 0;
+			}
+		}
+
 
 		// Store version number.
 		$meta['wprm_version'] = WPRM_Version::convert_to_number();

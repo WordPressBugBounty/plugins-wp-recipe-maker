@@ -7,7 +7,7 @@ import { __wprm } from 'Shared/Translations';
 import { focusTrigger, keepFocusOnPress, useLayer } from '../recipe/shell/layers';
 
 /**
- * The "⋯" menu of an ingredient, equipment or instruction row (docs/plans/20.0.0-recipe-modal.md,
+ * The "⋯" menu of an ingredient, equipment or instruction row (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 14): every row can be moved, inserted around, converted and deleted without
  * dragging (WCAG 2.5.7), at every screen size.
  *

@@ -8,7 +8,7 @@ import EditorDialog from '../shell/EditorDialog';
 import { getGoogleLevel, getRowDefault } from './site-checks';
 
 /**
- * "What to check" (docs/plans/20.0.0-recipe-modal.md, section 9.2): the site's list of what
+ * "What to check" (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2): the site's list of what
  * every recipe should have, for administrators. Two parts, like the Checks panel: what Google's
  * recipe results ask for, under their switch, and what this site adds to that. Where a row is
  * says what it starts as: one Google asks for is ticked, one the site adds is not. With Google

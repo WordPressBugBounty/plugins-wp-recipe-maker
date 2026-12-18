@@ -1,0 +1,23 @@
+.wprm-manage-shopping-groups {
+    max-width: 880px;
+    margin: 22px auto 50px;
+    overflow-wrap: anywhere;
+
+    h1 { font-size: 23px; font-weight: 500; margin: 12px 0; }
+    input[type="search"] { width: 100%; max-width: 360px; margin: 10px 0; }
+    table { margin-top: 10px; }
+    th, td { vertical-align: middle; padding: 12px; }
+    tbody th { font-weight: 600; }
+    tbody tr + tr > * { border-top: 1px solid var(--wprm-manage-border, #ddd); }
+    form { background: var(--wprm-manage-surface, white); padding: 4px; }
+    form label, .wprm-groups-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    form .wprm-groups-actions { margin-top: 14px; }
+    form input, form select { max-width: 100%; }
+    [role="status"]:not(:empty) { padding: 12px; background: var(--wprm-manage-surface); border-left: 4px solid var(--wprm-manage-accent); }
+    [role="alert"] { color: var(--wprm-manage-danger); }
+
+    @media (max-width: 600px) {
+        th, td { padding: 8px 5px; }
+        .wprm-groups-actions { gap: 8px; }
+    }
+}

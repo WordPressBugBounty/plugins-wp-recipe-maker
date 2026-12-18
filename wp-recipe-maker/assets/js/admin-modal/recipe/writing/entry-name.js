@@ -1,6 +1,6 @@
 /**
  * Where the name and the unit are in a line of quick entry, so the entry line can offer the
- * suggestions the separate fields have (docs/plans/20.0.0-recipe-modal.md, section 10.1).
+ * suggestions the separate fields have (docs/plans/archive/20.0.0-recipe-modal.md, section 10.1).
  *
  * These follow the parsers that turn the line into a row, WPRM_Recipe_Parser::parse_ingredient()
  * for ingredients and parseEquipment() for equipment, without their fallbacks: a line that has

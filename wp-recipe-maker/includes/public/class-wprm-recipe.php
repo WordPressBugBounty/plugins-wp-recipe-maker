@@ -1483,6 +1483,14 @@ class WPRM_Recipe {
 			$refresh_interval = WPRM_MetadataVideo::get_refresh_interval( $this );
 			$metadata_updated = intval( $this->meta( 'wprm_video_metadata_updated', '' ) );
 			$refresh_needed = time() - $metadata_updated > $refresh_interval;
+			if ( $this->meta( 'wprm_video_metadata_youtube_paused', false ) && WPRM_YouTube::service() ) {
+				$refresh_needed = true;
+			}
+			if ( WPRM_MetadataVideo::youtube_expired( $this->meta( 'wprm_video_metadata_youtube_fetched_at', $metadata_updated ) ) ) {
+				$clean = WPRM_MetadataVideo::without_youtube( $metadata );
+				$refresh_needed = $refresh_needed || $clean !== $metadata;
+				$metadata = $clean;
+			}
 		}
 
 		if ( ! $metadata || $refresh_needed ) {

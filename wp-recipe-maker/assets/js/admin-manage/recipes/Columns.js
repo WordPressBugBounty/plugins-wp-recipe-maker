@@ -166,7 +166,7 @@ const RatingCell = ( { recipe } ) => {
     );
 };
 
-// Where each column shows in the Columns panel and "+ Filter" (docs/plans/20.0.0-manage-page.md).
+// Where each column shows in the Columns panel and "+ Filter" (docs/plans/archive/20.0.0-manage-page.md).
 const GROUPS = {
     bulk_edit: 'Recipe',
     name: 'Recipe', seo: 'Recipe', type: 'Recipe', status: 'Recipe', password_protected: 'Recipe', date: 'Recipe', id: 'Recipe', slug: 'Recipe', shortcode: 'Recipe', summary: 'Recipe', servings: 'Recipe', cost: 'Recipe', servings_advanced: 'Recipe',

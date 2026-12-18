@@ -10,7 +10,7 @@
  */
 
 /**
- * One settings save at a time (docs/plans/20.0.0-settings-page.md, section 6.5).
+ * One settings save at a time (docs/plans/archive/20.0.0-settings-page.md, section 6.5).
  *
  * A save reads the stored settings, compares, merges and writes them, and History reads and
  * writes its own list. Two requests doing that at the same time can each read the same value and
@@ -173,7 +173,7 @@ class WPRM_Settings_Lock {
 	 * write after that could drop the other request's save. So a writer that lost the row refuses
 	 * to write and reports the lock as busy. There is no renewal: a write that takes longer than a
 	 * minute on a database without named locks fails instead of overlapping
-	 * (docs/plans/20.0.0-settings-page.md, section 6.5).
+	 * (docs/plans/archive/20.0.0-settings-page.md, section 6.5).
 	 *
 	 * @since    20.0.0
 	 * @return   true|WP_Error True while the lock is this request's, wprm_settings_busy when it was lost.

@@ -24,6 +24,7 @@ import InputFields from './input-fields';
 import List from './list';
 import Menu from './menu';
 import Recipe from './recipe';
+import { YouTubeSetup } from './recipe/YouTubeSetup';
 import Roundup from './roundup';
 import Select from './select';
 import Taxonomy from './taxonomy';
@@ -39,6 +40,7 @@ const contentBlocks = {
     list: List,
     menu: Menu,
     recipe: Recipe,
+    'youtube-setup': YouTubeSetup,
     roundup: Roundup,
     select: Select,
     taxonomy: Taxonomy,

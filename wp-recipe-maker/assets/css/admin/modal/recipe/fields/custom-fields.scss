@@ -1,5 +1,5 @@
 // Custom fields: a field of one line or an image shares its row, three to a row where there
-// is room (docs/plans/20.0.0-recipe-modal.md, section 20, item 29) and fewer where there
+// is room (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 29) and fewer where there
 // isn't: beside a docked preview, on a tablet, on a phone. Longer text takes the full width.
 .wprm-admin-modal .wprm-recipe-custom-fields {
     --wprm-custom-fields-gap: var(--wprm-modal-space-5, 24px);

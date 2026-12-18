@@ -29,7 +29,7 @@ const getPlainText = ( text ) => he.decode( `${ text || '' }`.replace( /<[^>]*>/
 const getSuggestionText = ( suggestion ) => getPlainText( suggestion.name );
 
 /**
- * Quick entry at the end of Ingredients and Equipment (docs/plans/20.0.0-recipe-modal.md,
+ * Quick entry at the end of Ingredients and Equipment (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 10.1): type a line, press Enter, and it's a row. Focus stays, so a list is typed
  * line by line; pasting several lines adds them all.
  *

@@ -8,6 +8,7 @@ import '../../../css/admin/dashboard/returning.scss';
 export const Kitchen = ( { kitchen, premium, refresh } ) => {
     const [ connected, setConnected ] = useState( kitchen.connected );
     const connect = () => window.WPRM_Modal.open( 'kitchen-connect', {
+        entryPoint: 'dashboard',
         onConnected: () => {
             setConnected( true );
             refresh();

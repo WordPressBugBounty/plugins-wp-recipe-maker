@@ -2,6 +2,7 @@ import React, { Fragment } from 'react';
 
 import Media from '../general/Media';
 import FieldMediaTile from './FieldMediaTile';
+import { YouTubeHint } from '../recipe/YouTubeSetup';
 import FieldTextarea from './FieldTextarea';
 
 import { __wprm } from 'Shared/Translations';
@@ -71,6 +72,7 @@ const FieldVideo = (props) => {
                                 }}
                                 placeholder={ __wprm( 'Use URL to the video (e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ) or the full embed code.' ) }
                             />
+                            <YouTubeHint embed={ props.embed } />
                             <button
                                 type="button"
                                 className="button-link"

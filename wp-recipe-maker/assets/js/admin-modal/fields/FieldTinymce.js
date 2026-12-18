@@ -303,7 +303,7 @@ export default class FieldTinymce extends Component {
 
     /**
      * The selected content as HTML, '' without a selection. For "Save as snippet" in Notes
-     * (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.10).
+     * (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.10).
      *
      * @return {string}
      */

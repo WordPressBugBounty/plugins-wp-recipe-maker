@@ -1,5 +1,5 @@
 /**
- * The rules behind quick entry (docs/plans/20.0.0-recipe-modal.md, section 10.1): which rows
+ * The rules behind quick entry (docs/plans/archive/20.0.0-recipe-modal.md, section 10.1): which rows
  * typed or pasted lines become, and how ingredient lines reach the parser.
  */
 import he from 'he';

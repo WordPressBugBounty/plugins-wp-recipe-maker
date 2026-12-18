@@ -1,5 +1,5 @@
 /**
- * The compact layout of a run of rows (docs/plans/20.0.0-settings-page.md, section 3.4, mockup
+ * The compact layout of a run of rows (docs/plans/archive/20.0.0-settings-page.md, section 3.4, mockup
  * "compact"): texts in a "Where it shows / Text" table, colours and sizes side by side in a grid.
  * Only for runs that are mostly texts, colours and sizes; everything else keeps one row each.
  */

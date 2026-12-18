@@ -116,14 +116,31 @@ class WPRM_Tools_Refresh_Video_Metadata {
 		) );
 	}
 
+	/** Force visitor-driven recovery without losing the age of pre-proxy YouTube data. */
+	private static function mark_refresh_due( $id ) {
+		$saved = get_post_meta( $id, 'wprm_video_metadata_updated', true );
+		if ( ! $saved ) {
+			return;
+		}
+		if ( ! get_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', true ) ) {
+			$metadata = WPRM_Meta_Storage::read_post_meta_array( $id, 'wprm_video_metadata', 'video_metadata' );
+			if ( WPRM_MetadataVideo::without_youtube( $metadata ) !== $metadata ) {
+				add_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', $saved, true );
+				if ( ! get_post_meta( $id, 'wprm_video_metadata_youtube_fetched_at', true ) ) {
+					return;
+				}
+			}
+		}
+		delete_post_meta( $id, 'wprm_video_metadata_updated', $saved );
+	}
+
 	/** Queue each recipe and return the actual scheduling outcome. */
 	public static function refreshing_video_metadata( $posts ) {
 		$entries = array();
 		foreach ( $posts as $post_id ) {
 			$recipe = WPRM_Recipe_Manager::get_recipe( $post_id );
 			if ( $recipe ) {
-				// Keep visitor-driven recovery available when cron or loopback is interrupted.
-				delete_post_meta( $post_id, 'wprm_video_metadata_updated' );
+				self::mark_refresh_due( $post_id );
 			}
 			$result = WPRM_MetadataVideo::schedule_refresh_result( $recipe, true );
 			$entries[] = self::recipe_report( $post_id, $result );
@@ -138,7 +155,7 @@ class WPRM_Tools_Refresh_Video_Metadata {
 		}
 		$recipe = WPRM_Recipe_Manager::get_recipe( $recipe_id );
 		if ( $recipe ) {
-			delete_post_meta( $recipe_id, 'wprm_video_metadata_updated' );
+			self::mark_refresh_due( $recipe_id );
 		}
 		$result = WPRM_MetadataVideo::schedule_refresh_result( $recipe, true, false );
 		$state = WPRM_MetadataVideo::get_refresh_state( $recipe_id );
@@ -178,6 +195,7 @@ class WPRM_Tools_Refresh_Video_Metadata {
 			'processing' => __( 'A refresh is already running.', 'wp-recipe-maker' ),
 			'locked' => __( 'Recipe is busy. Check status again shortly.', 'wp-recipe-maker' ),
 			'retry_scheduled' => __( 'Waiting for retry backoff to expire.', 'wp-recipe-maker' ),
+			'youtube_disabled' => __( 'YouTube video details are off. Review Video Metadata in Settings to enable them.', 'wp-recipe-maker' ),
 			'no_video' => __( 'Skipped: no usable video source.', 'wp-recipe-maker' ),
 			'invalid_recipe' => __( 'Recipe is missing or inaccessible.', 'wp-recipe-maker' ),
 			'completed' => __( 'Refresh completed and metadata was verified in storage.', 'wp-recipe-maker' ),

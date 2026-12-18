@@ -1,5 +1,6 @@
 import React, { Fragment } from 'react';
 
+import ShoppingGroups from './ShoppingGroups';
 import FieldText from '../fields/FieldText';
 import FieldRadio from '../fields/FieldRadio';
 import ActionChoices from './ActionChoices';
@@ -9,6 +10,13 @@ const ActionsIngredient = (props) => {
     const selectedAction = props.action ? props.action.type : false;
     const actionOptions = [
         { value: 'change-group', label: __wprm( 'Change Shopping List Group' ), default: '' },
+        ...( wprm_admin_modal.shopping_group_suggestions && wprm_admin.addons.elite ? [ {
+            value: 'suggest-groups',
+            label: __wprm( 'Suggest Shopping List Groups' ),
+            describe: __wprm( 'Only exact matches are preselected. Rename a group for this batch or move individual ingredients. Ingredients with a saved group are skipped.' ),
+            button: [ __wprm( 'Apply to %count% ingredient' ), __wprm( 'Apply to %count% ingredients' ) ],
+            default: [],
+        } ] : [] ),
         { value: 'change-link', label: __wprm( 'Change Link' ), default: '' },
         { value: 'change-nofollow', label: __wprm( 'Change Link Nofollow' ), default: 'default' },
         { value: 'create-nutrition', label: __wprm( 'Add as Custom Nutrition Ingredient' ), default: false },
@@ -24,6 +32,9 @@ const ActionsIngredient = (props) => {
                 &&
                 <Fragment>
                     <div className="wprm-admin-modal-bulk-edit-options">
+                        {
+                            'suggest-groups' === selectedAction && <ShoppingGroups { ...props } />
+                        }
                         {
                             'change-group' === selectedAction
                             &&

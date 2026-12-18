@@ -1,6 +1,6 @@
 /**
  * Recipe checks that run in the editor right away, before the server check returns
- * (docs/plans/20.0.0-recipe-modal.md, section 9.2). They use the server checker's issue ids,
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2). They use the server checker's issue ids,
  * so the merged list counts each issue once.
  *
  * Issue shape, shared with POST /wp-recipe-maker/v1/modal/check:

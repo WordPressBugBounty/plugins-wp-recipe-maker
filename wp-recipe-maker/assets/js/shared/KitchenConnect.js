@@ -1,5 +1,5 @@
 /**
- * "Connect to WPRM Kitchen" in a window, without leaving the page (docs/plans/20.0.0-onboarding.md,
+ * "Connect to WPRM Kitchen" in a window, without leaving the page (docs/plans/archive/20.0.0-onboarding.md,
  * round 6, part A). Shared by the onboarding's look step (in the recipe editor's dialog frame) and
  * the Template Editor (in its own dialog); the full WPRM Kitchen page keeps its own panel
  * (admin-settings/settings/special/KitchenConnection.js), which uses callKitchen() too.
@@ -108,9 +108,11 @@ const openSmallWindow = () => {
  * The connection's steps and what each does.
  *
  * @param {Function} onConnected Called once connected, with the status.
+ * @param {string}   entryPoint  Which screen starts the connection ('template_editor', 'onboarding',
+ *                               'dashboard'), passed on to Kitchen for its signup attribution.
  * @return {Object}
  */
-export const useKitchenConnect = ( onConnected ) => {
+export const useKitchenConnect = ( onConnected, entryPoint = '' ) => {
     const [ phase, setPhase ] = useState( 'loading' );
     const [ status, setStatus ] = useState( null );
     const [ failure, setFailure ] = useState( null );
@@ -284,7 +286,7 @@ export const useKitchenConnect = ( onConnected ) => {
         setPhase( 'starting' );
         callbackSeen.current = 0;
         strays.current = 0;
-        callKitchen( '/connect', 'POST', { window: true } ).then( ( data ) => {
+        callKitchen( '/connect', 'POST', entryPoint ? { window: true, entry_point: entryPoint } : { window: true } ).then( ( data ) => {
             setStatus( data );
             if ( ! data.authorize_url || ! onKitchen( data.authorize_url, data.kitchen_origin ) ) {
                 if ( small.current && ! small.current.closed ) {
@@ -363,12 +365,13 @@ export const useKitchenConnect = ( onConnected ) => {
  *
  * @param {Object}   props
  * @param {string}   props.designName  The design the person wants, or ''.
+ * @param {string}   props.entryPoint  Which screen starts the connection (see useKitchenConnect).
  * @param {Function} props.onConnected Once connected, with the status.
  * @param {Function} props.children    ( { title, content, actions, busy, waiting, cancel } ) => frame.
  * @return {JSX.Element}
  */
-export const KitchenConnectPanel = ( { designName = '', onConnected, children } ) => {
-    const connection = useKitchenConnect( onConnected );
+export const KitchenConnectPanel = ( { designName = '', entryPoint = '', onConnected, children } ) => {
+    const connection = useKitchenConnect( onConnected, entryPoint );
     const { phase, status, failure, blocked, authorizeUrl } = connection;
     const busy = [ 'loading', 'starting', 'finishing' ].includes( phase );
     // Finishing here, or in the small window (the server says "completing"): nothing to cancel.

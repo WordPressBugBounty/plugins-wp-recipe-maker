@@ -53,7 +53,7 @@ const toBlocks = ( html ) => {
 };
 
 /**
- * The Notes editor (docs/plans/20.0.0-recipe-modal.md, section 20, item 27): paragraphs,
+ * The Notes editor (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 27): paragraphs,
  * headings, flat lists, links and images, in the editor's own rich text editor with the
  * shared toolbar.
  *

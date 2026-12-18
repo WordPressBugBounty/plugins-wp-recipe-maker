@@ -698,7 +698,7 @@ class WPRM_Template_Manager {
 		$sanitized_template['fonts'] = array_map( 'sanitize_text_field', $fonts );
 
 		// Format version (20.0.0): absent means 1. The Template Editor of 20.0.0 saves 2, see
-		// docs/plans/20.0.0-template-editor.md. Older plugin versions ignore it.
+		// docs/plans/archive/20.0.0-template-editor.md. Older plugin versions ignore it.
 		if ( isset( $template['formatVersion'] ) ) {
 			$sanitized_template['formatVersion'] = max( 1, min( 99, intval( $template['formatVersion'] ) ) );
 		}

@@ -15,7 +15,7 @@ import { getInlineIngredientOptions } from '../inline-ingredient-options';
 import { getCommandState } from '../writing/slash';
 
 /**
- * Commands for the "/" menu (docs/plans/20.0.0-recipe-modal.md, section 10.4), and in 20.1
+ * Commands for the "/" menu (docs/plans/archive/20.0.0-recipe-modal.md, section 10.4), and in 20.1
  * the command palette.
  *
  * A command: { id, label, keywords, surfaces, fields, tool, when( context ), run( context ) }

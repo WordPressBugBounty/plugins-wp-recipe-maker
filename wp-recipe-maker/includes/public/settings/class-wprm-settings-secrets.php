@@ -12,7 +12,7 @@
 /**
  * Which settings hold keys, passwords and connections. The Settings page masks them, Review
  * and History only say "Replaced", an export leaves them out and an import never takes them
- * from a file (docs/plans/20.0.0-settings-page.md, sections 3.4 and 3.9).
+ * from a file (docs/plans/archive/20.0.0-settings-page.md, sections 3.4 and 3.9).
  *
  * @since      20.0.0
  * @package    WP_Recipe_Maker

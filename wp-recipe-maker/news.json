@@ -1,6 +1,12 @@
 {
     "news": [
         {
+            "date": "2026-12-17",
+            "label": "Release",
+            "title": "WP Recipe Maker 20.0.0",
+            "url": "https://bootstrapped.ventures/wp-recipe-maker-20-0-0/"
+        },
+        {
             "date": "2026-12-03",
             "label": "Blog",
             "title": "WP Tasty alternatives for food bloggers",

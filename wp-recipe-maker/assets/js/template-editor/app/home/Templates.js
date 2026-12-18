@@ -20,8 +20,9 @@ import { exampleRecipes, inSentence, placeName, placesShowing, summarizePlaces }
 import PlacesReviewDialog from '../dialogs/PlacesReviewDialog';
 import { useScreenState } from '../historyState';
 import Icon from '../Icon';
+import usePopover from '../popovers';
 import { planUseFor } from '../editor/Editor';
-import { groupOf, GROUPS, Page, PLACE_TITLES, PlanBadge, PreviewScale, PublicationNotice, RecipePicker, TemplatePreview, placeForType, useFillHeight, usePreviewScale } from './common';
+import { groupOf, GROUPS, Page, PLACE_TITLES, PlanBadge, PreviewScale, PublicationNotice, RecipePicker, TemplatePreview, placeForType, usePreviewScale } from './common';
 import ImportDialog from './ImportDialog';
 import { kitchenData, kitchenDesignCards, KitchenDesignActions, KitchenLinks, KitchenRelease } from './Kitchen';
 import { DeleteDialog, DuplicateDialog, ExportDialog, NewTemplateDialog, RenameDialog, TYPE_NAMES } from './LibraryDialogs';
@@ -121,6 +122,7 @@ export default function Templates( { overview, navigate, back, route, onOverview
 	const [ reveal, setReveal ] = useScreenState( 'reveal', null );
 	const [ recipes, setRecipes ] = useState( overview.recipes || { chosen: 'demo', names: {} } );
 	const [ scale, onScale ] = usePreviewScale();
+	const [ details, setDetails ] = useState( false );
 	const [ dialog, setDialog ] = useState( route.importing ? { name: 'import' } : null );
 	const [ previewing, setPreviewing ] = useState( null );
 	const [ published, setPublished ] = useState( null );
@@ -163,6 +165,7 @@ export default function Templates( { overview, navigate, back, route, onOverview
 		.concat( [ { id: 'designs', title: T( 'More designs in WPRM Kitchen' ), items: designs.filter( matches ) } ] )
 		.filter( ( group ) => group.items.length && ( 'all' === source || source === group.id || ( 'kitchen' === source && 'designs' === group.id ) ) );
 	const items = groups.reduce( ( list, group ) => list.concat( group.items ), [] );
+	const [ group ] = groups;
 	const ordered = items.filter( ( item ) => ! item.design );
 
 	// What the place (or the template's first place) shows now.
@@ -258,7 +261,7 @@ export default function Templates( { overview, navigate, back, route, onOverview
 		previewed.current = null;
 	}
 	useEffect( () => {
-		if ( ! selectedSlug ) {
+		if ( ! details || ! selectedSlug ) {
 			return undefined;
 		}
 		let stopped = false;
@@ -270,15 +273,23 @@ export default function Templates( { overview, navigate, back, route, onOverview
 		return () => {
 			stopped = true;
 		};
-	}, [ selectedSlug, overview ] );
+	}, [ details, selectedSlug, overview ] );
 
-	// The list and the preview beside it fill the window down to its bottom, each scrolling on
-	// its own (round 3, note 1).
-	const body = useRef( null );
-	useFillHeight( body );
+	// Only the gallery scrolls independently. Keep its position when returning to the
+	// top of a new preview, without jumping past the filters when already at the top.
+	const side = useRef( null );
+	const grid = useRef( null );
+	const templateDialog = ( name ) => setDialog( { name, template: selected } );
+	const previewTop = ( selecting = true ) => {
+		const panel = side.current;
+		const gallery = grid.current;
+		const stacked = 'sticky' !== getComputedStyle( gallery ).position;
+		if ( ( selecting && stacked ) || panel.getBoundingClientRect().top < gallery.getBoundingClientRect().top ) {
+			panel.scrollIntoView( { block: 'start' } );
+		}
+	};
 
 	// The grid's selected card stays in view when the page opens on it.
-	const grid = useRef( null );
 	useEffect( () => {
 		const card = grid.current ? grid.current.querySelector( '.wprm-te-tcard.is-on' ) : null;
 		if ( card && card.scrollIntoView ) {
@@ -358,76 +369,96 @@ export default function Templates( { overview, navigate, back, route, onOverview
 						</button>
 					) ) }
 				</div>
-				<div className="wprm-te-search">
-					<Icon name="search" size={ 14 } />
-					<input type="search" placeholder={ t( 'Search templates' ) } aria-label={ t( 'Search templates' ) } value={ query } onChange={ ( event ) => setQuery( event.target.value ) } />
-				</div>
 			</div>
-			<div className="wprm-te-templates-body" ref={ body }>
-				<div className="wprm-te-templates-grid-wrap" ref={ grid }>
-					{ ! items.length && <p className="wprm-te-muted">{ t( 'No template found.' ) }</p> }
-					{ groups.map( ( group ) => (
-						<section key={ group.id } className="wprm-te-templates-group">
-							<h2>{ t( group.title ) } <span className="wprm-te-muted">{ group.items.length }</span></h2>
-							<ul className="wprm-te-templates-grid">
-								{ group.items.map( ( item ) => (
-									<li key={ item.slug }>
-										<TemplateCard
-											item={ item }
-											on={ !! selected && selected.slug === item.slug }
-											kind={ kind }
-											place={ place }
-											allPlaces={ allPlaces }
-											drafts={ drafts }
-											recipeId={ exampleRecipes( recipes, recipeType ).chosen }
-											onSelect={ () => select( item ) }
-											onOpen={ () => live( item ) && setPreviewing( item ) }
-										/>
-									</li>
-								) ) }
-							</ul>
-							{ 'designs' === group.id && (
-								<p className="wprm-te-templates-kitchen-note">{ t( 'These designs are not on this site yet. Add one and it shows here like your other templates.' ) }</p>
-							) }
-						</section>
-					) ) }
-					<p className="wprm-te-templates-kitchen"><KitchenLinks /></p>
+			<div className="wprm-te-templates-body">
+				<div className="wprm-te-templates-gallery" ref={ grid }>
+					<div className="wprm-te-gallery-heading">
+						<h2>{ 1 === groups.length ? t( group.title ) : t( 'Templates' ) } <span className="wprm-te-muted">{ items.length }</span></h2>
+						<div className="wprm-te-search">
+							<Icon name="search" size={ 14 } />
+							<input type="search" placeholder={ t( 'Search templates' ) } aria-label={ t( 'Search templates' ) } value={ query } onChange={ ( event ) => { setQuery( event.target.value ); previewTop( false ); } } />
+						</div>
+					</div>
+					<div className="wprm-te-templates-grid-wrap">
+						{ ! items.length && <p className="wprm-te-muted">{ t( 'No template found.' ) }</p> }
+						{ groups.map( ( group ) => (
+							<section key={ group.id } className="wprm-te-templates-group">
+								{ groups.length > 1 && <h2>{ t( group.title ) } <span className="wprm-te-muted">{ group.items.length }</span></h2> }
+								<ul className="wprm-te-templates-grid">
+									{ group.items.map( ( item ) => (
+										<li key={ item.slug }>
+											<TemplateCard
+												item={ item }
+												on={ !! selected && selected.slug === item.slug }
+												kind={ kind }
+												place={ place }
+												allPlaces={ allPlaces }
+												drafts={ drafts }
+												recipeId={ exampleRecipes( recipes, recipeType ).chosen }
+												onSelect={ () => { select( item ); previewTop(); } }
+												onOpen={ () => live( item ) && setPreviewing( item ) }
+											/>
+										</li>
+									) ) }
+								</ul>
+								{ 'designs' === group.id && (
+									<p className="wprm-te-templates-kitchen-note">{ t( 'These designs are not on this site yet. Add one and it shows here like your other templates.' ) }</p>
+								) }
+							</section>
+						) ) }
+						<p className="wprm-te-templates-kitchen"><KitchenLinks /></p>
+					</div>
 				</div>
-				<aside className="wprm-te-templates-side" aria-label={ selected ? selected.name : t( 'Template' ) }>
+				<aside ref={ side } tabIndex={ -1 } className="wprm-te-templates-side" aria-label={ selected ? selected.name : t( 'Template' ) }>
 					{ selected && selected.design && <DesignDetails item={ selected } onPreview={ selected.reference ? () => setPreviewing( selected ) : null } onAdded={ designAdded } /> }
 					{ selected && ! selected.design && (
 						<TemplateDetails
+							key={ selected.slug }
 							template={ selected }
 							place={ place }
 							allPlaces={ allPlaces }
 							drafts={ drafts }
-							references={ references[ selected.slug ] }
 							kitchen={ kitchen }
 							placeTitle={ placeTitle }
 							onUse={ useFor }
 							onCustomize={ customize }
 							onPreview={ () => setPreviewing( selected ) }
-							onDialog={ ( name ) => setDialog( { name, template: selected } ) }
-							onWhereUsed={ () => navigate( { name: 'whereUsed' } ) }
+							onDialog={ templateDialog }
 						/>
 					) }
+					{ selected && selected.design && ! selected.reference && <DesignInfo item={ selected } /> }
 					{ /* One preview for every template: choosing another one draws it into the same frame. */ }
 					{ ( ordered.length > 0 || previewed.current ) && (
 						<div className={ `wprm-te-templates-preview${ ! live( selected ) ? ' is-hidden' : '' }` }>
 							<div className="wprm-te-home-preview-bar">
-								<span className="wprm-te-muted">{ t( 'What readers see' ) }</span>
+								<button type="button" className="button-link wprm-te-details-toggle" aria-expanded={ details } onClick={ () => setDetails( ! details ) }>
+									<Icon name="info" size={ 15 } /> { t( 'Template details' ) }
+								</button>
 								<span className="wprm-te-push" />
 								<PreviewScale scale={ scale } />
 								<RecipePicker recipes={ recipes } recipeType={ recipeType } onRecipes={ setRecipes } />
 							</div>
+							{ selected && ! selected.design && (
+								<TemplateInfo
+									template={ selected }
+									place={ place }
+									allPlaces={ allPlaces }
+									references={ references[ selected.slug ] }
+									open={ details }
+									onDialog={ templateDialog }
+									onWhereUsed={ () => navigate( { name: 'whereUsed' } ) }
+								/>
+							) }
+							{ selected && selected.design && selected.reference && details && <DesignInfo item={ selected } /> }
 							<div className="wprm-te-home-canvas">
 								{ previewed.current && (
-									<TemplatePreview slug={ previewed.current.slug } place={ placeForType( previewed.current.type ) } recipeId={ exampleRecipes( recipes, recipeType ).chosen } title={ previewed.current.name } onScale={ onScale } />
+									<TemplatePreview fullHeight slug={ previewed.current.slug } place={ placeForType( previewed.current.type ) } recipeId={ exampleRecipes( recipes, recipeType ).chosen } title={ previewed.current.name } onScale={ onScale } />
 								) }
 							</div>
 							{ selected && selected.design && selected.needsPremium && (
 								<p className="wprm-te-templates-preview-note">{ t( 'This design uses WP Recipe Maker Premium features, which this preview leaves out.' ) }</p>
 							) }
+							<button type="button" className="button-link wprm-te-preview-top" onClick={ () => { previewTop(); side.current.focus( { preventScroll: true } ); } }><Icon name="chevronUp" size={ 16 } /> { t( 'Back to preview top' ) }</button>
 						</div>
 					) }
 				</aside>
@@ -505,6 +536,28 @@ export default function Templates( { overview, navigate, back, route, onOverview
  * @return {JSX.Element} Card.
  */
 function TemplateCard( { item, on, kind, place, allPlaces, drafts, recipeId, onSelect, onOpen } ) {
+	const picturePlace = placeForType( item.type );
+	const isRecipe = 'recipe' === picturePlace;
+	const picture = useRef( null );
+	useEffect( () => {
+		picture.current.scrollTop = 0;
+	}, [ on, recipeId ] );
+
+	// The button keeps keyboard focus, including while its selected picture scrolls.
+	const scrollPicture = ( event ) => {
+		if ( event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ) {
+			return;
+		}
+		const box = picture.current;
+		const steps = { ArrowUp: -40, ArrowDown: 40, PageUp: -box.clientHeight, PageDown: box.clientHeight, Home: -box.scrollHeight, End: box.scrollHeight };
+		const before = box.scrollTop;
+		if ( steps[ event.key ] ) {
+			box.scrollTop += steps[ event.key ];
+			if ( before !== box.scrollTop ) {
+				event.preventDefault();
+			}
+		}
+	};
 	let about = '';
 	if ( item.design ) {
 		about = t( 'In WPRM Kitchen' );
@@ -527,12 +580,14 @@ function TemplateCard( { item, on, kind, place, allPlaces, drafts, recipeId, onS
 			aria-description={ [ item.design ? ( item.premium ? t( 'Premium' ) : t( 'Free' ) ) : ( item.premium ? t( 'Premium' ) : '' ), about ].filter( Boolean ).join( ', ' ) || undefined }
 			onClick={ onSelect }
 			onDoubleClick={ onOpen }
+			onKeyDown={ on && isRecipe ? scrollPicture : undefined }
 		>
-			<span className="wprm-te-tcard-picture">
+			<span ref={ picture } className={ `wprm-te-tcard-picture${ isRecipe ? ' is-recipe' : '' }` }>
 				{ item.design && ! item.reference && <img src={ item.image } alt="" loading="lazy" /> }
-				{ item.design && item.reference && <Thumbnail template={ { slug: item.reference, name: item.name, revision: item.release } } place={ placeForType( item.type ) } recipeId={ recipeId } fallback={ item.image } failedNote={ false } /> }
-				{ ! item.design && <Thumbnail template={ item } place={ placeForType( item.type ) } recipeId={ recipeId } /> }
+				{ item.design && item.reference && <Thumbnail template={ { slug: item.reference, name: item.name, revision: item.release } } place={ picturePlace } fullCard={ isRecipe } recipeId={ recipeId } fallback={ item.image } failedNote={ false } /> }
+				{ ! item.design && <Thumbnail template={ item } place={ picturePlace } fullCard={ isRecipe } recipeId={ recipeId } /> }
 			</span>
+			{ on && <span className="wprm-te-tcard-check"><Icon name="check" size={ 14 } /></span> }
 			<span className="wprm-te-tcard-text">
 				<span className="wprm-te-tcard-title">
 					<span className="wprm-te-tcard-name">{ item.name }</span>
@@ -548,18 +603,19 @@ function TemplateCard( { item, on, kind, place, allPlaces, drafts, recipeId, onS
 	);
 }
 
-/**
- * What can be done with the chosen template, and what uses it.
- *
- * @param {object} props Props.
- * @return {JSX.Element} Details.
- */
-function TemplateDetails( { template, place, allPlaces, drafts, references, kitchen, placeTitle, onUse, onCustomize, onPreview, onDialog, onWhereUsed } ) {
-	const used = placesShowing( allPlaces, template.slug ).filter( ( entry ) => entry.available );
+// Keep the name and primary actions visible while reading the recipe.
+function TemplateDetails( { template, place, allPlaces, drafts, kitchen, placeTitle, onUse, onCustomize, onPreview, onDialog } ) {
+	const [ menu, setMenu ] = useState( false );
+	const trigger = useRef( null );
+	const menuBox = usePopover( menu, () => setMenu( false ) );
+	const openDialog = ( name ) => {
+		setMenu( false );
+		trigger.current.focus();
+		onDialog( name );
+	};
 	const own = 'database' === template.location;
 	const draft = drafts[ template.slug ];
 	const usePlace = place || allPlaces.find( ( entry ) => entry.id === mainPlace( template.type ) );
-	const group = GROUPS.find( ( entry ) => entry.id === groupOf( template ) ) || GROUPS[ 3 ];
 	const canUse = template.available && usePlace && usePlace.available && usePlace.template !== template.slug && ( ! place || place.templateType === template.type );
 	return (
 		<section className="wprm-te-templates-details">
@@ -568,14 +624,76 @@ function TemplateDetails( { template, place, allPlaces, drafts, references, kitc
 				<PlanBadge plan={ template.premium ? 'premium' : null } />
 				{ draft && <span className="wprm-te-badge-draft">{ t( 'Draft' ) }</span> }
 			</header>
-			<p className="wprm-te-templates-facts">
-				<span>{ t( TYPE_NAMES[ template.type ] || template.type ) }</span>
-				<span aria-hidden="true"> · </span>
-				<span>{ t( group.title ) }</span>
-				<span aria-hidden="true"> · </span>
-				<code className="wprm-te-slug" data-wprm-te-tip={ t( 'Template slug, for shortcodes and code' ) }>{ template.slug }</code>
-			</p>
-			<p className="wprm-te-library-used">{ usageText( used, references ) }</p>
+			<div className="wprm-te-templates-actions">
+				{ canUse && (
+					<button type="button" className="button button-primary" onClick={ () => onUse( template ) }>{ t( 'Use for %place%', { place: placeTitle( usePlace ) } ) }</button>
+				) }
+				{ template.available && (
+					<button type="button" className={ `button${ canUse ? '' : ' button-primary' }` } onClick={ () => onCustomize( template ) }>
+						{ draft ? t( 'Resume your draft' ) : ( canUse && place ? t( 'Customize first' ) : t( 'Customize' ) ) }
+					</button>
+				) }
+				<button type="button" className="button wprm-te-full-preview" aria-label={ t( 'Full preview' ) } onClick={ onPreview }><Icon name="eye" size={ 16 } /> <span>{ t( 'Full preview' ) }</span></button>
+				{ ( template.available || own ) && (
+					<div
+						className="wprm-te-menu-wrap"
+						ref={ menuBox }
+						onBlur={ ( event ) => {
+							if ( event.relatedTarget && ! event.currentTarget.contains( event.relatedTarget ) ) {
+								setMenu( false );
+							}
+						} }
+						onKeyDown={ ( event ) => {
+							if ( 'Escape' === event.key ) {
+								trigger.current.focus();
+							}
+						} }
+					>
+						<button type="button" className="button" ref={ trigger } aria-label={ t( 'More for this template' ) } aria-expanded={ menu } onClick={ () => setMenu( ! menu ) }>
+							<Icon name="more" size={ 18 } />
+						</button>
+						{ menu && (
+							<ul className="wprm-te-menu">
+								{ template.available && <li><button type="button" onClick={ () => openDialog( 'duplicate' ) }><Icon name="duplicate" size={ 14 } /> { t( 'Duplicate' ) }</button></li> }
+								{ own && <li><button type="button" onClick={ () => openDialog( 'rename' ) }><Icon name="pencil" size={ 14 } /> { t( 'Rename' ) }</button></li> }
+								{ template.available && <li><button type="button" onClick={ () => openDialog( 'export' ) }><Icon name="download" size={ 14 } /> { t( 'Export' ) }</button></li> }
+								{ own && kitchen.url && kitchen.connected && (
+									<li><a href={ `${ kitchen.url }/app/templates?view=sites&site=${ encodeURIComponent( kitchen.connection_id ) }&slug=${ encodeURIComponent( template.slug ) }#template-${ encodeURIComponent( template.slug ) }` } target="_blank" rel="noopener noreferrer">
+										{ t( 'Save to Kitchen' ) } <Icon name="external" size={ 12 } />
+									</a></li>
+								) }
+								{ own && <li><button type="button" className="wprm-te-button-danger" onClick={ () => openDialog( 'delete' ) }><Icon name="trash" size={ 14 } /> { t( 'Delete' ) }</button></li> }
+							</ul>
+						) }
+					</div>
+				) }
+			</div>
+		</section>
+	);
+}
+
+function TemplateInfo( { template, place, allPlaces, references, open, onDialog, onWhereUsed } ) {
+	const used = placesShowing( allPlaces, template.slug ).filter( ( entry ) => entry.available );
+	const group = GROUPS.find( ( entry ) => entry.id === groupOf( template ) ) || GROUPS[ 3 ];
+	return (
+		<div className={ `wprm-te-template-info${ open ? ' is-open' : '' }` }>
+			{ open && (
+				<>
+					<p className="wprm-te-templates-facts">
+						<span>{ t( TYPE_NAMES[ template.type ] || template.type ) }</span>
+						<span aria-hidden="true"> · </span>
+						<span>{ t( group.title ) }</span>
+						<span aria-hidden="true"> · </span>
+						<code className="wprm-te-slug" data-wprm-te-tip={ t( 'Template slug, for shortcodes and code' ) }>{ template.slug }</code>
+					</p>
+					<p className="wprm-te-library-used">{ usageText( used, references ) }</p>
+					{ ! place && (
+						<p className="wprm-te-templates-where">
+							<button type="button" className="button-link" onClick={ onWhereUsed }>{ t( 'Choose the places it is used for' ) }</button>
+						</p>
+					) }
+				</>
+			) }
 			{ ! template.available && (
 				<div className="wprm-te-notice is-warning" role="status">
 					<Icon name="lock" />
@@ -590,35 +708,8 @@ function TemplateDetails( { template, place, allPlaces, drafts, references, kitc
 					<button type="button" className="button button-compact" onClick={ () => onDialog( 'duplicate' ) }>{ t( 'Duplicate to fix' ) }</button>
 				</div>
 			) }
-			{ template.kitchen && <KitchenRelease slug={ template.slug } /> }
-			<div className="wprm-te-templates-actions">
-				{ canUse && (
-					<button type="button" className="button button-primary" onClick={ () => onUse( template ) }>{ t( 'Use for %place%', { place: placeTitle( usePlace ) } ) }</button>
-				) }
-				{ template.available && (
-					<button type="button" className={ `button${ canUse ? '' : ' button-primary' }` } onClick={ () => onCustomize( template ) }>
-						{ draft ? t( 'Resume your draft' ) : ( canUse && place ? t( 'Customize first' ) : t( 'Customize' ) ) }
-					</button>
-				) }
-				<button type="button" className="button" onClick={ onPreview }><Icon name="eye" size={ 16 } /> { t( 'Full preview' ) }</button>
-			</div>
-			<div className="wprm-te-templates-more" role="group" aria-label={ t( 'More for this template' ) }>
-				{ template.available && <button type="button" className="button button-compact" onClick={ () => onDialog( 'duplicate' ) }><Icon name="duplicate" size={ 14 } /> { t( 'Duplicate' ) }</button> }
-				{ own && <button type="button" className="button button-compact" onClick={ () => onDialog( 'rename' ) }><Icon name="pencil" size={ 14 } /> { t( 'Rename' ) }</button> }
-				{ template.available && <button type="button" className="button button-compact" onClick={ () => onDialog( 'export' ) }><Icon name="download" size={ 14 } /> { t( 'Export' ) }</button> }
-				{ own && kitchen.url && kitchen.connected && (
-					<a className="button button-compact" href={ `${ kitchen.url }/app/templates?view=sites&site=${ encodeURIComponent( kitchen.connection_id ) }&slug=${ encodeURIComponent( template.slug ) }#template-${ encodeURIComponent( template.slug ) }` } target="_blank" rel="noopener noreferrer">
-						{ t( 'Save to Kitchen' ) } <Icon name="external" size={ 12 } />
-					</a>
-				) }
-				{ own && <button type="button" className="button button-compact wprm-te-button-danger" onClick={ () => onDialog( 'delete' ) }><Icon name="trash" size={ 14 } /> { t( 'Delete' ) }</button> }
-			</div>
-			{ ! place && (
-				<p className="wprm-te-templates-where">
-					<button type="button" className="button-link" onClick={ onWhereUsed }>{ t( 'Choose the places it is used for' ) }</button>
-				</p>
-			) }
-		</section>
+			{ template.kitchen && <KitchenRelease key={ template.slug } slug={ template.slug } /> }
+		</div>
 	);
 }
 
@@ -631,6 +722,21 @@ function TemplateDetails( { template, place, allPlaces, drafts, references, kitc
  * @return {JSX.Element} Details.
  */
 function DesignDetails( { item, onPreview, onAdded } ) {
+	return (
+		<section className="wprm-te-templates-details is-design">
+			<header className="wprm-te-library-details-header">
+				<h2>{ item.name }</h2>
+				<ItemPlan item={ item } />
+			</header>
+			<div className="wprm-te-templates-actions">
+				<KitchenDesignActions item={ item } onAdded={ onAdded } />
+				{ onPreview && <button type="button" className="button wprm-te-full-preview" aria-label={ t( 'Full preview' ) } onClick={ onPreview }><Icon name="eye" size={ 16 } /> <span>{ t( 'Full preview' ) }</span></button> }
+			</div>
+		</section>
+	);
+}
+
+function DesignInfo( { item } ) {
 	let about;
 	if ( item.needsPremium ) {
 		about = t( 'A premium design from WPRM Kitchen. It needs WP Recipe Maker Premium.' );
@@ -642,11 +748,7 @@ function DesignDetails( { item, onPreview, onAdded } ) {
 		about = t( 'A design from WPRM Kitchen. To add it, connect this site to WPRM Kitchen once; it then shows here, ready to use and customize like any other template.' );
 	}
 	return (
-		<section className="wprm-te-templates-details is-design">
-			<header className="wprm-te-library-details-header">
-				<h2>{ item.name }</h2>
-				<ItemPlan item={ item } />
-			</header>
+		<div className="wprm-te-template-info is-open">
 			<p className="wprm-te-templates-facts">
 				<span>{ t( TYPE_NAMES[ item.type ] || 'Recipe card' ) }</span>
 				<span aria-hidden="true"> · </span>
@@ -654,15 +756,11 @@ function DesignDetails( { item, onPreview, onAdded } ) {
 			</p>
 			{ item.description && <p className="wprm-te-templates-description">{ item.description }</p> }
 			<p>{ about }</p>
-			<div className="wprm-te-templates-actions">
-				<KitchenDesignActions item={ item } onAdded={ onAdded } />
-				{ onPreview && <button type="button" className="button" onClick={ onPreview }><Icon name="eye" size={ 16 } /> { t( 'Full preview' ) }</button> }
-			</div>
 			{ ! item.reference && (
 				<div className="wprm-te-templates-design-picture">
 					<img src={ item.image } alt={ t( 'Picture of %name%', { name: item.name } ) } />
 				</div>
 			) }
-		</section>
+		</div>
 	);
 }

@@ -8,7 +8,7 @@ import { QUICK_CHARACTERS } from './index';
 /**
  * The text toolbar while no text field has the cursor: the same buttons, greyed out, so the
  * toolbar has one place and nothing moves when a field takes or leaves the focus
- * (docs/plans/20.0.0-recipe-modal.md, section 20, item 24). It only shows what the toolbar
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 24). It only shows what the toolbar
  * looks like; assistive technology gets the real toolbar once a field has the focus.
  */
 const IdleToolbar = () => (

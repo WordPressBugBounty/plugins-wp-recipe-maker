@@ -9,7 +9,7 @@ import { getUnreadableSectionNote } from './UnreadableFieldsBanner';
 
 /**
  * One section of the editor with its header: the label and the views of the section's
- * tools as text tabs, only when there are two or more (docs/plans/20.0.0-recipe-modal.md,
+ * tools as text tabs, only when there are two or more (docs/plans/archive/20.0.0-recipe-modal.md,
  * section 4.4). Tools are switched in Editor preferences (section 20, item 30); a view that
  * is off there and shows because the recipe uses it says so, with "Turn on".
  *

@@ -8,10 +8,13 @@
 .wprm-recipe-template-columns-name-stars-container {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
 	min-width: 150px;
 }
-.wprm-recipe-template-columns-name-stars-container .wprm-recipe-name {
-	margin-right: 5px;
+/* The rating gradients have no width and shouldn't consume a second gap. */
+.wprm-recipe-template-columns-name-stars-container > svg[width="0"] {
+	position: absolute;
 }
 .wprm-recipe-template-columns-main {
 	clear: both;
@@ -34,10 +37,6 @@
 	flex: 2;
 }
 
-.rtl .wprm-recipe-template-columns-name-stars-container .wprm-recipe-name {
-	margin-left: 5px;
-	margin-right: 0;
-}
 .rtl .wprm-recipe-template-columns-left { 
 	margin-left: 10px;
 	margin-right: 0;

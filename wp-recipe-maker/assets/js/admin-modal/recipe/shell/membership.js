@@ -1,5 +1,5 @@
 /**
- * Session rules for what the editor shows (docs/plans/20.0.0-recipe-modal.md, section 4.3).
+ * Session rules for what the editor shows (docs/plans/archive/20.0.0-recipe-modal.md, section 4.3).
  *
  * Latches remember, for the rest of the session, which sections, tools and fields were shown
  * because they had content or because the user added or revealed them. So a section that is

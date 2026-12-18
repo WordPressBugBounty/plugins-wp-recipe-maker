@@ -10,7 +10,7 @@
  */
 
 /**
- * The rules of docs/plans/20.0.0-onboarding.md, part 2:
+ * The rules of docs/plans/archive/20.0.0-onboarding.md, part 2:
  *
  * - Whether a site started on 20.0.0 or later is decided once and stored in the option
  *   wprm_onboarding_site. Activating the plugin on a site without any WP Recipe Maker data

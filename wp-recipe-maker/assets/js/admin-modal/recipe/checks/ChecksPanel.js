@@ -74,7 +74,7 @@ const CardField = ( { field } ) => {
 };
 
 /**
- * Checks (docs/plans/20.0.0-recipe-modal.md, section 9.2 and section 20, item 26): one
+ * Checks (docs/plans/archive/20.0.0-recipe-modal.md, section 9.2 and section 20, item 26): one
  * place for everything that needs a look. A review the user opens, not a scoreboard.
  *
  * First what changed since a value was set, one card each: what changed, the value that may

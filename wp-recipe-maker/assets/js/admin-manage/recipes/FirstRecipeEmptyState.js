@@ -6,7 +6,7 @@ import { __wprm } from 'Shared/Translations';
 
 /**
  * The Manage page of a site without recipes: the same three ways in as Home's start (mockup c1c),
- * plus the import of another plugin's recipes (docs/plans/20.0.0-onboarding.md, section 6).
+ * plus the import of another plugin's recipes (docs/plans/archive/20.0.0-onboarding.md, section 6).
  * With access to Home, pasting and the example go to Home's guided start, which also puts the
  * recipe in a post; without it, pasting opens the editor here.
  *

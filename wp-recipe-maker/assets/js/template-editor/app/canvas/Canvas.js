@@ -397,6 +397,7 @@ export default function Canvas( props ) {
 		place,
 		width,
 		editable = true,
+		fullHeight = false,
 		selection,
 		hover,
 		marked: markedBlocks = [],
@@ -424,8 +425,8 @@ export default function Canvas( props ) {
 		freshness: givenFreshness = null,
 		onRetry = null,
 	} = props;
-	// The editable canvas scrolls with the stage around it (see the top of this file).
-	const outside = editable;
+	// The editor scrolls the stage. The template library scrolls the whole page.
+	const outside = editable || fullHeight;
 	const scale = width && fitTo && width > fitTo ? fitTo / width : 1;
 	const frame = useRef( null );
 	const layer = useRef( null );

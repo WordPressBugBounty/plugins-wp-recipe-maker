@@ -21,7 +21,7 @@ import { countFilled, hasContent } from './has-content';
 import { getModeTools } from './tools';
 
 /**
- * Built-in sections of the recipe editor (docs/plans/20.0.0-recipe-modal.md, section 4.1 and
+ * Built-in sections of the recipe editor (docs/plans/archive/20.0.0-recipe-modal.md, section 4.1 and
  * section 20, item 18). The editor is one sheet: every section sits in its place, in this
  * order, and stays light while the recipe doesn't use it.
  *

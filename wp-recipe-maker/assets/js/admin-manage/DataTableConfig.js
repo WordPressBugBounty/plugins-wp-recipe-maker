@@ -117,7 +117,7 @@ let datatables = {
             }
             openSeoTargetFromUrl( urlParams, () => datatable.refreshData() );
         },
-        // The Manage page (docs/plans/20.0.0-manage-page.md).
+        // The Manage page (docs/plans/archive/20.0.0-manage-page.md).
         primaryColumn: 'name',
         // Newest first, on a column that is shown (the old table sorted on the ID).
         defaultSort: [ { id: 'date', desc: true } ],
@@ -484,7 +484,7 @@ datatables.rating = {
         type: 'rating',
     },
     createButton: false,
-    // The recipe names a rating (docs/plans/20.0.0-manage-page.md, polish round).
+    // The recipe names a rating (docs/plans/archive/20.0.0-manage-page.md, polish round).
     primaryColumn: 'recipe_id',
     // A rating only stores the ID of its recipe: the route looks the recipes up by name (WPRM_Manage_Recipe_Search).
     search: 'server',

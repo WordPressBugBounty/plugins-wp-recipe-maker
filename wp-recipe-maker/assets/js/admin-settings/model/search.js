@@ -1,5 +1,5 @@
 /**
- * Search (docs/plans/20.0.0-settings-page.md, section 3.7). Covers every setting, also the ones
+ * Search (docs/plans/archive/20.0.0-settings-page.md, section 3.7). Covers every setting, also the ones
  * that wait for a switch, are paid or moved, with their names, descriptions, choices, ids,
  * section and chapter names and other words for the same thing; plus the things on this page
  * that are not settings, and settings that live on another screen.

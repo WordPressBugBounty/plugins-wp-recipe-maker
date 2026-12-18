@@ -17,7 +17,7 @@ const formatConverted = ( amount ) => {
 
 /**
  * Cards for Checks about converted amounts and product amounts that may be out of date
- * (docs/plans/20.0.0-recipe-modal.md, section 20, item 26): one per ingredient or equipment
+ * (docs/plans/archive/20.0.0-recipe-modal.md, section 20, item 26): one per ingredient or equipment
  * row that changed since the value was set. The card can correct the value, work it out in
  * proportion when only the amount changed, or keep it as it is ("Mark as OK").
  *

@@ -9,6 +9,7 @@ import DialogContents from '../general/DialogContents';
  *
  * Args:
  * - `designName`: the WPRM Kitchen design the person wants, for the texts.
+ * - `entryPoint`: the screen that opened this window ('onboarding', 'dashboard'), for Kitchen.
  * - `onConnected( status )`: once connected; the window has closed itself.
  * - `onClose()`: closed without connecting.
  *
@@ -57,6 +58,7 @@ const KitchenConnect = forwardRef( ( props, ref ) => {
     return (
         <KitchenConnectPanel
             designName={ args.designName || '' }
+            entryPoint={ args.entryPoint || '' }
             onConnected={ ( status ) => close( () => args.onConnected && args.onConnected( status ) ) }
         >
             {

@@ -10,7 +10,7 @@
  */
 
 /**
- * Data of the Help page (mockups s-help and s-check, docs/plans/20.0.0-onboarding.md, stage 2 D),
+ * Data of the Help page (mockups s-help and s-check, docs/plans/archive/20.0.0-onboarding.md, stage 2 D),
  * at the old "FAQ & Support" address (admin.php?page=wprm_faq).
  *
  * - The answers follow the editor this site uses and what the person may do.

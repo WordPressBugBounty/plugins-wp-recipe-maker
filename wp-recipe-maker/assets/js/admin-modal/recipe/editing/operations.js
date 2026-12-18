@@ -1,6 +1,6 @@
 /**
  * Operations on ingredient and equipment rows that more than one editor needs: the table,
- * quick entry and later Text view (docs/plans/20.0.0-recipe-modal-phase-1.md, section 3.10).
+ * quick entry and later Text view (docs/plans/archive/20.0.0-recipe-modal-phase-1.md, section 3.10).
  *
  * Every function takes rows and returns new rows; none changes its input.
  */
